@@ -217,6 +217,9 @@ class Market(GeneralPlayer):
             "volume": total_volume,
             "net_demand": net_demand,
             "round": round_num,
+            # Same field set as the LLM / Rag variants' broadcasts: the replay
+            # UI and analysis read ``fundamental`` from the broadcast.
+            "fundamental": fundamental_value,
         }
 
         return {
