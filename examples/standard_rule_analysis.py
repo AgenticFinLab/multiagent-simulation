@@ -289,8 +289,14 @@ def _ensure_fundamentals_from_config(
     data: Dict[str, Any],
     config: Dict[str, Any],
 ) -> None:
-    """Populate missing fundamentals from coordinator config when possible."""
-    if data["fundamentals"] or not data["market_prices"]:
+    """Populate missing fundamentals from coordinator config when possible.
+
+    Missing rounds are filled individually; a partially populated series is
+    kept.  The LLM variants record the fundamental in the turn payload but not
+    in a history buffer, so the initial round was absent and every downstream
+    metric failed on "Price and fundamental series lengths differ".
+    """
+    if not data["market_prices"]:
         return
 
     extras = _coordinator_extras(config)
@@ -299,10 +305,10 @@ def _ensure_fundamentals_from_config(
 
     base_value = float(extras["fundamental_value"])
     growth = float(extras["fundamental_growth"]) if "fundamental_growth" in extras else 0.0
-    data["fundamentals"] = {
-        round_num: base_value * ((1.0 + growth) ** round_num)
-        for round_num in sorted(data["market_prices"])
-    }
+    fundamentals = data["fundamentals"]
+    for round_num in sorted(data["market_prices"]):
+        if round_num not in fundamentals:
+            fundamentals[round_num] = base_value * ((1.0 + growth) ** round_num)
 
 
 def calculate_standard_metrics(data: Dict[str, Any]) -> Dict[str, Any]:

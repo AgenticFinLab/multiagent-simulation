@@ -1,7 +1,10 @@
 # =============================================================================
 # HerdEffectRuleLLM Topology Configuration
 # =============================================================================
-# Star topology: Market broadcasts to all investors, investors send orders to market
+# Star topology: Market broadcasts to all investors, investors send orders to market.
+# Every investor MUST have a reverse edge to the market, otherwise it has no
+# outbound targets and its orders are silently dropped (the original file only
+# declared market -> investors, so no investor ever traded).
 # =============================================================================
 
 type: star
@@ -11,17 +14,23 @@ sources:
 
 connections:
   market:
-    # Market broadcasts to all investors.
-    # Instance keys must match the fully-expanded player keys
-    # produced by expand_player_instances() — base key + '_' + index.
-    - rulellm_momentum_investor_1
-    - rulellm_momentum_investor_2
-    - rulellm_momentum_investor_3
-    - rulellm_contrarian_investor_1
-    - rulellm_contrarian_investor_2
-    - rulellm_risk_averse_investor_1
-    - rulellm_risk_averse_investor_2
-    - rulellm_aggressive_investor_1
-    - rulellm_aggressive_investor_2
-    - rulellm_noise_trader_1
-    - rulellm_noise_trader_2
+    - rulellm_momentum_investor
+    - rulellm_contrarian_investor
+    - rulellm_risk_averse_investor
+    - rulellm_aggressive_investor
+    - rulellm_noise_trader
+
+  rulellm_momentum_investor:
+    - market
+
+  rulellm_contrarian_investor:
+    - market
+
+  rulellm_risk_averse_investor:
+    - market
+
+  rulellm_aggressive_investor:
+    - market
+
+  rulellm_noise_trader:
+    - market

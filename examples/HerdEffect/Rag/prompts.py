@@ -26,7 +26,7 @@ Agents:
     - Rag Noise Trader         → Random trading with mean reversion
 """
 
-from masim.format.limit_order import FORMAT_TAIL
+from masim.format.maker_taker_order import FORMAT_TAIL
 
 # =============================================================================
 # RagLLM Momentum Investor

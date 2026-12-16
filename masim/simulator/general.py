@@ -443,6 +443,24 @@ class GeneralSimulator(BaseSimulator):
             topology_futures.append(h.set_topology.remote(local_slice))
         ray.get(topology_futures)
 
+        # Fail-visible guard: a player with no outbound targets can never send
+        # a message. That used to be silent — HerdEffect/RuleLLM shipped a
+        # topology with only the coordinator -> investor half of a star, so the
+        # run "succeeded" while no investor ever traded. Warn loudly instead.
+        silent = [
+            pid
+            for pid in self.player_persona_handles
+            if not self.topology.get_targets(pid)
+        ]
+        if silent:
+            logger.warning(
+                "    %d player(s) have no outbound topology targets and will "
+                "never send a message: %s",
+                len(silent),
+                ", ".join(sorted(silent)[:12])
+                + (" …" if len(silent) > 12 else ""),
+            )
+
         # Step 2: send each actor only its target handles (pre-filtered subset)
         peer_futures = []
         for player_id, h in self.player_persona_handles.items():

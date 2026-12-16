@@ -47,6 +47,7 @@ from typing import Any, Dict, List, Optional
 from masim.player.general import GeneralPlayer
 from masim.player.base import Action, Observation, StepResult
 from masim.utils.history import HistoryBuffer
+from masim.utils.rng import derive_rng
 
 logger = logging.getLogger("HerdEffect")
 
@@ -86,6 +87,9 @@ class Market(GeneralPlayer):
         if "price" not in self.state.custom_state:
             extras = self.config.extras
             self.state.custom_state["price"] = extras["initial_price"]
+            self.state.custom_state["_rng"] = derive_rng(
+                self.config.extras.get("seed"), salt=self.config.identity
+            )
 
             record_path = extras["record_path"]
             base_path = os.path.join(record_path, self.config.identity)
@@ -154,7 +158,7 @@ class Market(GeneralPlayer):
 
         # Market noise
         noise_std = extras["noise_std"]
-        noise = random.gauss(0, noise_std)
+        noise = self.state.custom_state["_rng"].gauss(0, noise_std)
 
         # New clearing price
         new_price = max(1.0, current_price + price_impact + mean_reversion + noise)
@@ -257,6 +261,9 @@ class BaseInvestor(GeneralPlayer):
         # Initialize
         if "cash" not in self.state.custom_state:
             extras = self.config.extras
+            self.state.custom_state["_rng"] = derive_rng(
+                self.config.extras.get("seed"), salt=self.config.identity
+            )
             self.state.custom_state["cash"] = extras["initial_cash"]
             self.state.custom_state["position"] = extras["initial_position"]
 
@@ -401,7 +408,7 @@ class ContrarianInvestor(BaseInvestor):
         noise_std = extras["noise_std"]
 
         # P = F + ε (bid around fundamental)
-        bid_price = fundamental + random.gauss(0, noise_std)
+        bid_price = fundamental + self.state.custom_state["_rng"].gauss(0, noise_std)
         bid_price = max(1.0, bid_price)
 
         # Q = β × (F - P) / P × cash / bid_price
@@ -486,11 +493,11 @@ class NoiseTrader(BaseInvestor):
         position_mean_reversion = extras["position_mean_reversion"]
 
         # P ~ N(P_last, σ²)
-        bid_price = price + random.gauss(0, price_noise_std)
+        bid_price = price + self.state.custom_state["_rng"].gauss(0, price_noise_std)
         bid_price = max(1.0, bid_price)
 
         # Q ~ N(0, σ²) - position × mean_reversion
-        random_qty = random.gauss(0, qty_noise_std)
+        random_qty = self.state.custom_state["_rng"].gauss(0, qty_noise_std)
         mean_reversion = -position * position_mean_reversion
         quantity = random_qty + mean_reversion
 

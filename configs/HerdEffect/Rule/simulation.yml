@@ -12,6 +12,8 @@ setting:
   description: "Multi-strategy investors interacting with market"
   total_rounds: 200
   round_history_limit: 3
+  # Run-level seed → per-agent salted RNG (masim.utils.rng).
+  seed: 42
   record_path: "EXPERIMENT/HerdEffect/Rule/records"
   save_diagram_interval: 100  # Save diagram every N rounds (0 = disabled)
 

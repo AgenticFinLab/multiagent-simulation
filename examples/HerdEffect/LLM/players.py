@@ -43,6 +43,7 @@ from dotenv import load_dotenv
 from masim.player.general import GeneralPlayer
 from masim.player.base import Action, Observation, StepResult
 from masim.utils.history import HistoryBuffer
+from masim.utils.rng import derive_rng
 
 from lmbase.inference.api_call import LangChainAPIInference
 from lmbase.inference.base import InferInput
@@ -93,6 +94,9 @@ class Market(GeneralPlayer):
             custom_state_hot_limit = extras["custom_state_hot_limit"]
             initial_price = extras["initial_price"]
 
+            self.state.custom_state["_rng"] = derive_rng(
+                self.config.extras.get("seed"), salt=self.config.identity
+            )
             self.state.custom_state["price"] = initial_price
             self.state.custom_state["price_history"] = HistoryBuffer(
                 folder=os.path.join(base_path, "price"),
@@ -142,7 +146,7 @@ class Market(GeneralPlayer):
         # Price dynamics
         price_impact = supply_elasticity * net_demand
         mean_reversion = mean_reversion_rate * (fundamental_value - current_price)
-        noise = random.gauss(0, noise_std)
+        noise = self.state.custom_state["_rng"].gauss(0, noise_std)
 
         new_price = max(1.0, current_price + price_impact + mean_reversion + noise)
         price_return = (new_price - current_price) / current_price
@@ -402,6 +406,17 @@ Respond with ONLY valid JSON:
 
         bid_price = float(decision["bid_price"])
         quantity = float(decision["quantity"])
+
+        # The decision schema requires a POSITIVE quantity for both buy and
+        # sell (validator: quantity > 0 for buy/sell), so the sign has to come
+        # from `action`. Using the raw quantity executed every sell as a buy.
+        action = str(decision.get("action", "hold")).strip().lower()
+        if action == "sell":
+            quantity = -abs(quantity)
+        elif action == "buy":
+            quantity = abs(quantity)
+        else:  # hold
+            quantity = 0.0
 
         # Guard: LLMs sometimes output bid_price=0 for hold actions.
         # Use the current market price so recorded bids stay meaningful.

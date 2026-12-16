@@ -393,11 +393,17 @@ class ResourceManager:
         local_res = private_knowledge.get("local_resources", {})
         local_uri = local_res.get("local_uri", "")
         if not local_uri:
-            # Auto-generate: EXPERIMENT/<scenario>/agents/<agent_id>/
+            # Auto-generate: <scenario root>/agents/<agent_id>/
+            #
+            # Path(*parts[:3]) rather than os.path.join(*parts[:3]): with an
+            # ABSOLUTE record_path the split yields a leading '' part, and
+            # joining drops the root -- an absolute /tmp/run/records silently
+            # produced the RELATIVE tmp/run/agents/<id> inside the repository
+            # (568 MB of RAG indexes in one HerdEffect run).
             if record_path:
-                path_parts = record_path.split(os.sep)
+                path_parts = Path(record_path).parts
                 if len(path_parts) >= 3:
-                    scenario = os.path.join(*path_parts[:3])
+                    scenario = str(Path(*path_parts[:3]))
                 else:
                     scenario = record_path
             else:

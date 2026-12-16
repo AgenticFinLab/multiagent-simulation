@@ -42,6 +42,7 @@ from lmbase.inference.base import InferInput
 from masim.player.general import GeneralPlayer
 from masim.player.base import Action, Observation, StepResult
 from masim.utils.history import HistoryBuffer
+from masim.utils.rng import derive_rng
 
 logger = logging.getLogger("HerdEffectRuleLLM")
 
@@ -115,6 +116,9 @@ class Market(GeneralPlayer):
         if "price" not in self.state.custom_state:
             extras = self.config.extras
             self.state.custom_state["price"] = extras["initial_price"]
+            self.state.custom_state["_rng"] = derive_rng(
+                self.config.extras.get("seed"), salt=self.config.identity
+            )
 
             record_path = extras["record_path"]
             base_path = os.path.join(record_path, self.config.identity)
@@ -170,7 +174,7 @@ class Market(GeneralPlayer):
         mean_reversion = mean_reversion_rate * (fundamental_value - current_price)
 
         noise_std = extras["noise_std"]
-        noise = random.gauss(0, noise_std)
+        noise = self.state.custom_state["_rng"].gauss(0, noise_std)
 
         new_price = max(1.0, current_price + price_impact + mean_reversion + noise)
         price_return = (new_price - current_price) / current_price
@@ -409,11 +413,21 @@ class BaseLLMInvestor(GeneralPlayer):
             }
 
         # Extract decision
-        action = decision["action"]
+        action = str(decision["action"]).strip().lower()
         bid_price = float(decision["bid_price"])
         quantity = float(decision["quantity"])
         reasoning = decision["reasoning"]
         analysis = decision["analysis"]
+
+        # The schema requires a POSITIVE quantity for both buy and sell, so the
+        # sign must come from `action`; using the raw quantity executed every
+        # sell as a buy.
+        if action == "sell":
+            quantity = -abs(quantity)
+        elif action == "buy":
+            quantity = abs(quantity)
+        else:  # hold
+            quantity = 0.0
 
         # Execute trade
         if quantity > 0:

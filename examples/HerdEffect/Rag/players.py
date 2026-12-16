@@ -60,6 +60,7 @@ from lmbase.inference.api_call import LangChainAPIInference
 from lmbase.inference.base import InferInput
 
 from masim.utils.llm_utils import parse_llm_response_with_thinking
+from masim.format.maker_taker_order import validate_decision as validate_maker_taker_decision
 from masim.knowledge import (
     KnowledgeLoader,
     KnowledgeQuery,
@@ -70,6 +71,7 @@ from masim.knowledge.manager import KnowledgeManager
 from masim.player.base import Action, Observation, StepResult
 from masim.player.general import GeneralPlayer
 from masim.utils.history import HistoryBuffer
+from masim.utils.rng import derive_rng
 
 logger = logging.getLogger("HerdEffectRag")
 
@@ -120,7 +122,9 @@ class Market(GeneralPlayer):
 
             self.state.custom_state["price"] = extras["initial_price"]
             self.state.custom_state["liquidity"] = 100.0
-            self.state.custom_state["_random"] = random
+            self.state.custom_state["_random"] = derive_rng(
+                self.config.extras.get("seed"), salt=self.config.identity
+            )
 
             self.state.custom_state["price_history"] = HistoryBuffer(
                 folder=os.path.join(base_path, "price"),
@@ -626,8 +630,29 @@ class RagLLMInvestor(GeneralPlayer):
                 round_num=round_num,
                 agent_id=self.config.identity,
             )
-            result = rag_store.query(query)
-            rag_context = result.formatted_text
+            try:
+                result = rag_store.query(query)
+                rag_context = result.formatted_text
+            except Exception as exc:
+                # Retrieval is best-effort: an embedding outage (bad key,
+                # rate limit, network) must degrade to the documented
+                # ``_RAG_FALLBACK`` context rather than kill the actor and
+                # abort the whole simulation. Log once per agent so a
+                # persistent failure does not flood the driver log.
+                already_logged = self.state.custom_state.get(
+                    "rag_failure_logged"
+                )
+                if not already_logged:
+                    logger.warning(
+                        "[%s] R%d RAG retrieval unavailable (%s: %s); "
+                        "falling back to no-knowledge context.",
+                        self.config.identity,
+                        round_num,
+                        type(exc).__name__,
+                        str(exc)[:160],
+                    )
+                    self.state.custom_state["rag_failure_logged"] = True
+                rag_context = ""
 
         if not rag_context:
             rag_context = _RAG_FALLBACK
@@ -698,6 +723,7 @@ class RagLLMInvestor(GeneralPlayer):
                 infer_input = InferInput(system_msg=system_prompt, user_msg=user_prompt)
                 infer_output = llm_client.run([infer_input]).outputs[0]
                 decision = self._parse_llm_response(infer_output.response)
+                validate_maker_taker_decision(decision)
                 break
             except Exception as exc:
                 last_error = exc
@@ -709,12 +735,46 @@ class RagLLMInvestor(GeneralPlayer):
                     )
 
         if decision is None:
-            raise RuntimeError(
-                f"[{self.identity}] LLM failed after {max_retries} retries: {last_error}"
+            # Degrade like the LLM / RuleLLM variants instead of killing the
+            # actor: an API outage should produce a no-trade round, not abort
+            # the whole simulation.
+            logger.warning(
+                "[%s] R%d LLM unavailable; emitting noop (skip trade this round).",
+                self.identity,
+                round_num,
             )
+            noop_order = {
+                "bid_price": float(market_data["price"]),
+                "quantity": 0.0,
+                "strategy": strategy_name,
+                "investor": self.identity,
+                "reasoning": "llm_fallback_noop",
+                "analysis": "",
+                "provides_liquidity": False,
+                "rag_context": self.state.custom_state.get("last_rag_context", ""),
+                "cash": self.state.custom_state["cash"],
+                "position": self.state.custom_state["position"],
+                "_skipped_reason": "llm_fallback_noop",
+            }
+            return {
+                **noop_order,
+                "outbound_messages": [
+                    {"payload": noop_order, "content_type": "investor_bid"}
+                ],
+            }
 
         bid_price = float(decision["bid_price"])
         quantity = float(decision["quantity"])
+        action = str(decision.get("action", "hold")).strip().lower()
+        # The schema requires a POSITIVE quantity for both buy and sell, so the
+        # sign must come from `action`; using the raw quantity would execute
+        # every sell as a buy.
+        if action == "sell":
+            quantity = -abs(quantity)
+        elif action == "buy":
+            quantity = abs(quantity)
+        else:
+            quantity = 0.0
         quantity = self._apply_constraints(bid_price, quantity)
 
         # Execute trade
