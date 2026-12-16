@@ -1,7 +1,7 @@
 """Discovery-based agent catalog for the Customized Simulation Builder.
 
 This module replaces the former ``agent_catalog.yml`` + loader pair with a
-*pure introspection* layer over :mod:`masim.agents`. Every piece of metadata
+*pure introspection* layer over :mod:`agent_library`. Every piece of metadata
 the marketplace UI and bundle writer need now lives **on the canonical agent
 classes themselves**, so there is exactly one source of truth and no risk of
 drift between a sidecar YAML and the code.
@@ -49,7 +49,7 @@ from masim.agents._base import CanonicalLLMPlayer, CanonicalRulePlayer
 from masim.agents._coordinator_base import CanonicalMarketCoordinator
 
 
-_AGENTS_PACKAGE = "masim.agents"
+_AGENTS_PACKAGE = "agent_library"
 
 
 @dataclass(frozen=True)
@@ -89,7 +89,7 @@ class AgentEntry:
 
 
 def _iter_agent_modules() -> Iterable:
-    """Yield each importable sub-module under :mod:`masim.agents`.
+    """Yield each importable sub-module under :mod:`agent_library`.
 
     Walks recursively into sub-packages (``finance/``, ``market/``,
     ``opinion/``) so that modules like ``agent_library.finance.noise_trader``
@@ -135,7 +135,7 @@ def _class_path(cls) -> str:
 
 @lru_cache(maxsize=1)
 def load_agent_catalog(path: Optional[str] = None) -> dict[str, AgentEntry]:
-    """Return ``{archetype: AgentEntry}`` discovered from :mod:`masim.agents`.
+    """Return ``{archetype: AgentEntry}`` discovered from :mod:`agent_library`.
 
     The ``path`` parameter is accepted for backwards compatibility but is
     ignored — the catalog is now derived from class metadata, not a YAML file.

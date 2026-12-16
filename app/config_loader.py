@@ -782,7 +782,13 @@ def get_agents_info(scenario_name: str) -> List[Dict[str, Any]]:
         if not isinstance(config, dict):
             continue
 
+        # Non-player top-level sections live in the same file: ``knowledge:``
+        # (Rag variants) and ``topology:`` carry no ``class`` and are not
+        # players. Listing them produced a phantom "knowledge" agent card
+        # with an empty class in the marketplace.
         class_str = config.get("class", "")
+        if not class_str:
+            continue
         # Extract the class name after the last ':'
         class_name = class_str.split(":")[-1] if ":" in class_str else class_str
         # Strip LLM prefix for principle lookup (LLMFoo -> Foo also checked)
@@ -855,6 +861,10 @@ def get_agent_roster(scenario_name: str) -> List[Dict[str, Any]]:
         if not isinstance(config, dict):
             continue
         if base_key == "market":
+            continue
+        # Only real players have a ``class``; ``knowledge:`` / ``topology:``
+        # are configuration sections that happen to live in players.yml.
+        if not config.get("class"):
             continue
         role = ""
         if "config" in config and isinstance(config["config"], dict):
