@@ -24,8 +24,8 @@ masim/
 The former `examples/`, `configs/`, `agent_library/`, `evaluation/`,
 `tests/`, `app/`, `scripts/`, `third-part/`, `masim/agents/`,
 `masim/format/`, `masim/execution/`, `masim/knowledge/` and
-`masim/player/portfolio.py` are removed.  `docs/` contains only the current
-repository map (`docs/README.md`, `docs/structure.md`).
+`masim/player/portfolio.py` are removed.  `docs/` is kept as design reference
+and historical notes; some of it describes the pre-cleanup design.
 
 ## Checking the tree
 
