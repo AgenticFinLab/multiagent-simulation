@@ -76,7 +76,12 @@ level 和 dispatch 完成之后才写。
 存在但没有被调用，**actor 状态会从配置重新初始化**。需要状态恢复时应在使用
 者层实现 checkpoint 接线（见 [10-boundaries-and-open-questions.md](10-boundaries-and-open-questions.md)）。
 
-## 6. 观测与日志
+## 6. 详细文件格式与可视化
+
+文件格式示例、`HistoryBuffer` 的 `batch_*` 键含义、读取方式以及当前唯一的拓扑图
+可视化入口，见 [12-data-storage-and-visualization.md](12-data-storage-and-visualization.md)。
+
+## 7. 观测与日志
 
 - `MonitoringProxy`：每个 player 的 `metrics/`、`events/` HistoryBuffer 和计时器；
 - `GeneralSimulator`/`PlayerPersona` 的 Python logger（`masim.*`）记录 setup、轮次、

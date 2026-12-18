@@ -18,6 +18,7 @@
 10. [09-state-and-observability.md](09-state-and-observability.md) — 状态、记录键、指标与续跑
 11. [10-boundaries-and-open-questions.md](10-boundaries-and-open-questions.md) — 已知边界、未完成项与升级建议
 12. [11-glossary.md](11-glossary.md) — 术语表
+13. [12-data-storage-and-visualization.md](12-data-storage-and-visualization.md) — 数据保存、文件格式与可视化
 
 ## 一句话结构
 

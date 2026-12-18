@@ -127,7 +127,7 @@ operate(round, level, bootstrap)
         perceive → decide → act
 ```
 
-**谁拥有什么**（完整契约见 [`docs/framework-contract.md`](../framework-contract.md)）：
+**谁拥有什么**（完整契约见 [`docs/structure/03-player.md`](../structure/03-player.md)）：
 
 | 阶段 | 框架负责 | 子类可覆盖（唯一合法扩展点） |
 |---|---|---|
