@@ -1,6 +1,8 @@
 # 框架契约 · Player 生命周期与线格式（Framework Contract）
 
-> **范围说明（`simu-improve` 收缩后）**：仓库只保留 3 个样例与 11 个 archetype。
+> **范围说明（`simu-improve` 收缩后）**：仓库只保留 3 个样例；原 `agent_library/`
+> 中的 11 个 archetype 已移入 `examples/AnchoringEffect/archetypes/`，
+> `evaluation/`、`tests/` 与 `scripts/` 已删除（文中的审计脚本引用为历史）。
 > 文中 209 archetype / 180 players / 175 legacy 等数字是**收缩前基线**，
 > 用于说明契约的适用范围与历史差距，不代表当前目录内容。
 
@@ -8,7 +10,7 @@
 > `masim/player/general.py` 的 `on_fill` 文档、以及 `scripts/audit_scenario_contract.py` 的检查项都引用本文件。
 >
 > 适用范围：所有金融场景的 `players.py`（`examples/{Scenario}/{Rule,LLM,RuleLLM,Rag}/`）与所有可复用
-> archetype（`agent_library/{finance,market,opinion}/`）。
+> archetype（例如 `examples/AnchoringEffect/archetypes/`）。
 >
 > 术语：**契约（contract）**= 框架保证；**扩展点（hook）**= 子类被允许覆盖的方法。
 

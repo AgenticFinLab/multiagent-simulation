@@ -20,7 +20,7 @@ Public surface
   — the format schema constants; these are what
   :meth:`InvestorOrder.to_dict` guarantees.
 
-Contract summary (mirrors ``agent_library/defines`` §I/O Contract)
+Contract summary (mirrors the example archetype profile)
 ----------------------------------------------------------------
 
 Required fields on the wire (dict form):

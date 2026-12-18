@@ -5,7 +5,6 @@ Provides utility modules:
 - ray_utils:     Ray cluster initialization and actor naming helpers
 - topology:      NetworkX-based topology graph for message routing
 - history:       Memory-efficient history buffer with disk persistence
-- result_loader: Generic simulation result loading from record directories
 """
 
 from masim.utils.config import (
@@ -19,16 +18,6 @@ from masim.utils.config import (
 from masim.utils.ray_utils import (
     ensure_ray,
     get_actor_name,
-)
-from masim.utils.result_loader import (
-    SimulationResults,
-    PlayerResults,
-    TurnStore,
-    MessageStore,
-    BatchStore,
-    TopologyView,
-    load_results,
-    load_simulation_data,  # deprecated alias
 )
 from masim.utils.history import (
     HistoryBuffer,
@@ -51,15 +40,6 @@ __all__ = [
     # Ray utilities
     "ensure_ray",
     "get_actor_name",
-    # Result loader utilities
-    "SimulationResults",
-    "PlayerResults",
-    "TurnStore",
-    "MessageStore",
-    "BatchStore",
-    "TopologyView",
-    "load_results",
-    "load_simulation_data",
     # History utilities
     "HistoryBuffer",
     "create_history_buffer",

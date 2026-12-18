@@ -173,7 +173,7 @@
 # =============================================================================
 market:
   # REQUIRED: archetype — binds this scenario to a canonical market
-  # coordinator profile at agent_library/defines/market/{archetype}.md. See
+  # coordinator profile at archetype profile{archetype}.md. See
   # for the field contract and
   # the 9-archetype canonical set. Value MUST equal one of:
   #   stock-standard-price-impact, opinion-echo-chamber-clustering,
@@ -181,7 +181,7 @@ market:
   #   bond-yield-spread-inverse, crypto-algostable-depeg,
   #   derivatives-vol-feedback, deposit-bank-run-diamond-dybvig,
   #   credit-minsky-cycle.
-  archetype: stock-standard-price-impact  # -> agent_library/defines/market/stock-standard-price-impact.md
+  archetype: stock-standard-price-impact  # -> archetype profile
   name: "Market"
   class: "examples.[SCENARIO_NAME].[Variant].players:Market"
   # REQUIRED: num_instances — always 1 for market (single coordinator)

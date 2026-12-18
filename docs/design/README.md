@@ -8,7 +8,8 @@
 > 数字是**收缩前基线**，用于保留设计动机与差距记录，不代表当前目录内容；
 > 当前目录地图见 [`docs/structure.md`](../structure.md)。
 > `masim/world/` 与 `masim/platform/world/` 已在后续收缩中移除；本文中将 World
-> 描述为「已落地」的段落均为历史基线。
+> 描述为「已落地」的段落均为历史基线。`agent_library/`、`evaluation/`、`tests/`、
+> `app/`、`scripts/` 也已在根目录清理中删除，具体 archetype 已内嵌到对应样例。
 
 ## 0. 文档分工（避免"多份权威"）
 

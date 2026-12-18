@@ -72,7 +72,7 @@ knowledge:
 # Market (Coordinator) — rule-based, identical to Rule variant
 # -----------------------------------------------------------------------------
 market:
-  archetype: stock-standard-price-impact  # -> agent_library/defines/market/stock-standard-price-impact.md
+  archetype: stock-standard-price-impact  # -> archetype profile
   name: "Market"
   class: "examples.AnchoringEffect.Rag.players:Market"
   num_instances: 1

@@ -16,10 +16,9 @@ Mixins supplied here and mixed into the bases: ``SeededRngMixin`` (per-agent
 salted RNG), ``MarketPerceptionMixin`` (per-source market signals),
 ``BookkeepingMixin`` (portfolio + fill model).
 
-The concrete archetype library — 209 implementations and their profiles — is
-**not** part of the platform and lives in the top-level ``agent_library``
-package. A scenario imports its players from there, or defines its own by
-subclassing one of the bases above.
+Concrete archetypes are **not** part of the platform and live with the example
+that uses them (e.g. ``examples/AnchoringEffect/archetypes``). A scenario can
+define its own players there by subclassing one of the bases above.
 """
 
 
@@ -34,9 +33,8 @@ from masim.agents._rag_base import (
 )
 from masim.agents._coordinator_base import CanonicalMarketCoordinator as CanonicalMarketCoordinator
 
-# The template surface, explicitly. The concrete archetype library builds its
-# own ``__all__`` in ``agent_library``; keeping this list static means a typo in
-# a re-export is caught here rather than at a scenario's import time.
+# The template surface is explicit: keeping this list static means a typo in a
+# re-export is caught here rather than at a scenario's import time.
 __all__ = [
     "StandardMarketState",
     "CanonicalRulePlayer",

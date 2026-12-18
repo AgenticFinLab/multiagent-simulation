@@ -48,15 +48,14 @@ setuptools.setup(
     version=get_version(),
     author="",
     license="Apache-2.0",
-    description="Packaged version of financial trend tracer for visual language models",
+    description="MASim: a multi-agent simulation framework",
     long_description=get_long_description(),
     long_description_content_type="text/markdown",
     url="https://github.com/AgenticFinLab/multiagent-simulation",
-    packages=setuptools.find_packages(exclude=["tests"]),
+    packages=setuptools.find_packages(),
     python_requires=">=3.11",
     install_requires=get_requirements(),
     extras_require={
-        "tests": ["pytest"],
         # Optional heavy stack for the Rag variants (document parsing +
         # embedding/retrieval). The platform core never imports it, so a
         # Rule/LLM user does not have to install llama-index at all.

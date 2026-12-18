@@ -28,7 +28,7 @@ import" policy (see :mod:`masim.agents._base`,
 
 from __future__ import annotations
 
-from agent_library import (
+from examples.AnchoringEffect.archetypes import (
     MarketStockStandardPriceImpact as Market,
     RuleAnchoredTrader as AnchoredTrader,
     RuleContrarianTrader as ContrarianTrader,

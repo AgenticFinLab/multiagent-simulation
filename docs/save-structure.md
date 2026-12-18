@@ -1,5 +1,7 @@
 # Simulation Save Structure
 
+> **范围说明**：分析脚本与 `evaluation/` 库已在本轮收缩中移除；本文中关于 `analysis.py` / 分析产物的段落为历史说明，当前代码只负责模拟与记录落盘。
+
 This file documents how a simulation run saves data to disk: how paths are determined from the config file, what directory and file structure is written, what format each file uses, and how to read it back in `analysis.py`.
 
 ---

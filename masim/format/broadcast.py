@@ -33,7 +33,7 @@ one monolithic dataclass.  The validation is equally strict:
 - No NaN or Inf in any numeric field.
 - No undeclared keys (strict mode; disables with ``strict=False``).
 
-Contract summary (mirrors ``agent_library/defines/market/*.md`` §Shared State)
+Contract summary (mirrors the example archetype profile §Shared State)
 -----------------------------------------------------------------------------
 
 Each coordinator archetype defines its broadcast as a flat dict; the field
@@ -165,82 +165,12 @@ STOCK_STANDARD_PRICE_IMPACT_SCHEMA = BroadcastSchema(
     ),
 )
 
-# -- 2. Information SIS Contagion (9 fields) --
-
-INFORMATION_SIS_CONTAGION_SCHEMA = BroadcastSchema(
-    strategy="information-sis-contagion",
-    fields=(
-        _float_field("belief", min_val=0.0, max_val=1.0,
-                     desc="Current population belief B(t+1) ∈ [0,1]"),
-        _float_field("prev_belief", min_val=0.0, max_val=1.0,
-                     desc="Previous belief B(t)"),
-        _float_field("belief_change",
-                     desc="B(t+1) − B(t); may be negative"),
-        _float_field("distortion", min_val=0.0, max_val=1.0,
-                     desc="Information distortion D(t+1) ∈ [0,1]"),
-        _float_field("truth_value", min_val=0.0, max_val=1.0,
-                     desc="Ground truth value of the rumor ∈ [0,1]"),
-        _int_field("num_spreaders", min_val=0,
-                   desc="Count of spreading agents this round"),
-        _int_field("num_correctors", min_val=0,
-                   desc="Count of correcting agents this round"),
-        _float_field("net_spread_intensity",
-                     desc="Net spreading intensity; may be negative"),
-        _int_field("round", min_val=0, desc="Current round number"),
-    ),
-)
-
-# ---------------------------------------------------------------------------
-# Coordinator inbound-order action-type registry
-# ---------------------------------------------------------------------------
-#
-# Every canonical coordinator that admits action-typed orders (as opposed to
-# the pure buy/sell/hold enum in InvestorOrder) declares its accepted action
-# strings here. This is the single source of truth for those enums —
-# coordinator implementations MUST reference COORDINATOR_ACTION_TYPES rather
-# than define private frozensets that can silently drift from the profile.
-#
-# Format contract (2026-07-24): coordinators call
-# ``get_coordinator_action_types(STRATEGY)`` in their aggregation loop and
-# raise a ValueError on unknown action_type — the .md profile in
-# agent_library/defines/market/ is authoritative and this map mirrors it.
-
-COORDINATOR_ACTION_TYPES: Dict[str, FrozenSet[str]] = {
-    # Investor-order-based coordinators admit buy / sell / hold via
-    # InvestorOrder — their action-type enum is INVESTOR_ORDER_ACTION_VALUES
-    # and is checked by validate_order, NOT here.
-    "information-sis-contagion": frozenset({"spread", "correct", "ignore"}),
-}
-
-
-def get_coordinator_action_types(strategy: str) -> FrozenSet[str]:
-    """Return the accepted ``action_type`` enum for a coordinator archetype.
-
-    Raises:
-        KeyError: if the strategy does not have a dedicated action-type
-            enum (i.e. it uses the InvestorOrder buy/sell/hold enum
-            instead — those coordinators MUST NOT call this function).
-    """
-    if strategy not in COORDINATOR_ACTION_TYPES:
-        raise KeyError(
-            f"No coordinator action-type enum registered for {strategy!r}. "
-            f"Only coordinators that admit non-InvestorOrder action strings "
-            f"should call this function. Registered: "
-            f"{sorted(COORDINATOR_ACTION_TYPES.keys())}"
-        )
-    return COORDINATOR_ACTION_TYPES[strategy]
-
-
 # ---------------------------------------------------------------------------
 # Schema registry
 # ---------------------------------------------------------------------------
 
 BROADCAST_SCHEMAS: Dict[str, BroadcastSchema] = {
-    s.strategy: s
-    for s in (
-        STOCK_STANDARD_PRICE_IMPACT_SCHEMA,
-        INFORMATION_SIS_CONTAGION_SCHEMA,
-    )
+    STOCK_STANDARD_PRICE_IMPACT_SCHEMA.strategy: STOCK_STANDARD_PRICE_IMPACT_SCHEMA,
 }
 
 
@@ -494,10 +424,7 @@ __all__ = [
     "FieldSpec",
     "BroadcastSchema",
     "BROADCAST_SCHEMAS",
-    "COORDINATOR_ACTION_TYPES",
-    "get_coordinator_action_types",
     "STOCK_STANDARD_PRICE_IMPACT_SCHEMA",
-    "INFORMATION_SIS_CONTAGION_SCHEMA",
     "validate_broadcast",
     "MarketBroadcast",
     "get_broadcast_schema",
