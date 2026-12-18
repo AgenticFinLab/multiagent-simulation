@@ -235,4 +235,4 @@ MASim 让大量异构 agent 在共享世界里**持续感知、决策、行动�
 1. **先看三张图**：本文的能力矩阵 → [`architecture-layers.png`](diagrams/architecture-layers.png) → [`round-execution-flow.png`](diagrams/round-execution-flow.png)
 2. **想改代码**：读 [`architecture.md`](architecture.md) 的对应小节 + [`framework-contract.md`](../framework-contract.md)
 3. **想做场景**：[`docs/structure.md`](../structure.md) §5；从 `configs/TEMPLATES/full/` 开始，参照 3 个保留样例
-4. **想推进平台演进**：[`docs/hybrid-design/`](../hybrid-design/README.md) + [`hybrid_design_comparison/`](../hybrid_design_comparison/MAF_MASIM_design_comparison.md)
+4. **想推进平台演进**：[`docs/hybrid-design/`](../hybrid-design/README.md)
