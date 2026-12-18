@@ -1,7 +1,7 @@
 # MASim 结构文档
 
 > 本目录描述 **当前 `simu-improve` 分支的通用框架核心**（`masim/` 的六个模块），
-> 内容以仓库中的实际代码为准。`docs/design/` 等旧文档描述的是收缩前的 MASim
+> 内容以仓库中的实际代码为准。`docs/structure/design/` 等旧文档描述的是收缩前的 MASim
 > （含领域层和已删除模块），只作为历史设计参考。
 
 ## 阅读顺序
@@ -19,6 +19,15 @@
 11. [10-boundaries-and-open-questions.md](10-boundaries-and-open-questions.md) — 已知边界、未完成项与升级建议
 12. [11-glossary.md](11-glossary.md) — 术语表
 13. [12-data-storage-and-visualization.md](12-data-storage-and-visualization.md) — 数据保存、文件格式与可视化
+
+## 历史设计资料
+
+- [design/README.md](design/README.md) — 收缩前的 MASim 设计原则（含已删除领域层的说明）
+- [design/architecture.md](design/architecture.md) — 收缩前的架构与运行时细节 + 图集
+- `diagrams/` — 收缩前的 MASim 架构与分布式流水线图片
+
+这些是**历史设计**，不代表当前 6 个基础模块的行为；当前结构与接口以上面的
+00–12 篇文档为准。
 
 ## 一句话结构
 

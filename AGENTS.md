@@ -58,5 +58,5 @@ and raises `NameError` on first import. That is why the import sweep matters.
   `records/`).  Sharing one directory across actors silently drops records,
   because BlockBasedStoreManager treats a duplicate key as an update.
 - `docs/structure/` is the current structure documentation derived from the
-  code. `docs/design/` and older docs describe the pre-cleanup design and should
+  code. `docs/structure/design/` and older docs describe the pre-cleanup design and should
   be treated as historical.

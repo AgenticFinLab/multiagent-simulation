@@ -6,7 +6,7 @@
 > **范围说明（`simu-improve` 收缩后）**：仓库现在只保留 3 个代表性样例与
 > 11 个 archetype。本文中出现的 45 场景 / 209 archetype / 180 players 等
 > 数字是**收缩前基线**，用于保留设计动机与差距记录，不代表当前目录内容；
-> 当前目录地图见 [`docs/structure/README.md`](../structure/README.md)。
+> 当前目录地图见 [`docs/structure/README.md`](../README.md)。
 > 本分支后来又做了整体收缩：`examples/`、`configs/` 已删除，`masim/` 只保留
 > `player` / `persona` / `proxy` / `communication` / `simulator` / `utils` 六个
 > 基础模块。`agents`、`format`、`execution`、`knowledge`、`world`、`platform`
@@ -17,10 +17,10 @@
 
 | 文档 | 回答的问题 | 不含 |
 |------|-----------|------|
-| **本文 `docs/design/README.md`** | 为什么这样设计？有哪些原则与取舍？ | 目录清单、接口签名 |
-| [`docs/design/architecture.md`](architecture.md) | 架构与运行时的**细节**：一轮怎么跑、消息怎么走、状态怎么存（含全部图） | 设计动机 |
-| [`docs/structure/README.md`](../structure/README.md) | 仓库的**地图**：目录、模块、场景、配置、命令（现状 vs 目标） | 设计原理 |
-| [`docs/structure/03-player.md`](../structure/03-player.md) | 当前 Player 的数据契约与生命周期 | 全局架构 |
+| **本文 `docs/structure/design/README.md`** | 为什么这样设计？有哪些原则与取舍？ | 目录清单、接口签名 |
+| [`docs/structure/design/architecture.md`](architecture.md) | 架构与运行时的**细节**：一轮怎么跑、消息怎么走、状态怎么存（含全部图） | 设计动机 |
+| [`docs/structure/README.md`](../README.md) | 仓库的**地图**：目录、模块、场景、配置、命令（现状 vs 目标） | 设计原理 |
+| [`docs/structure/03-player.md`](../03-player.md) | 当前 Player 的数据契约与生命周期 | 全局架构 |
 
 约定：本文出现的每一个数字与锚点都可在仓库中复核；**「现状」与「目标」分开标注**（见 §5）。
 
@@ -52,7 +52,7 @@ MASim 让大量异构 agent 在共享世界里**持续感知、决策、行动�
 
 **为什么**：如果按"能力"分类 agent（trader / market / observer），每加一种能力就要加一层继承；按"输出"分类则只有一种契约，协调者退化为 `role: coordinator` + 不同的拓扑边。
 
-**落点**：[`masim/player/base.py:114`](../../masim/player/base.py#L114)（`Action`）、[:205](../../masim/player/base.py#L205)（`Info`）、[:482](../../masim/player/base.py#L482)（`BasePlayer`）；四种 canonical 基类在 [`masim/agents/_base.py:430`](../../masim/agents/_base.py#L430)。
+**落点**：[`masim/player/base.py:114`](../../../masim/player/base.py#L114)（`Action`）、[:205](../../../masim/player/base.py#L205)（`Info`）、[:482](../../../masim/player/base.py#L482)（`BasePlayer`）；四种 canonical 基类在 [`masim/agents/_base.py:430`](../../../masim/agents/_base.py#L430)。
 
 **代价**：统一的 `perceive → decide → act` 对"复合 agent / 组织"表达力不足——这正是 Part 2 要用 `AgentRuntime.children()/aggregate()` 补的洞。
 
@@ -62,7 +62,7 @@ MASim 让大量异构 agent 在共享世界里**持续感知、决策、行动�
 
 **为什么**：把基础设施从领域逻辑里彻底剥离后，Player 可以脱离 Ray 单独构造与测试；反过来，Ray 的序列化/生命周期问题不会渗进策略代码。
 
-**落点**：[`masim/persona/general.py:95`](../../masim/persona/general.py#L95)（`PlayerPersona`）、[`masim/proxy/general.py:60`](../../masim/proxy/general.py#L60)（`SendReceiveProxy`）/ [:205](../../masim/proxy/general.py#L205)（`StorageProxy`）。
+**落点**：[`masim/persona/general.py:95`](../../../masim/persona/general.py#L95)（`PlayerPersona`）、[`masim/proxy/general.py:60`](../../../masim/proxy/general.py#L60)（`SendReceiveProxy`）/ [:205](../../../masim/proxy/general.py#L205)（`StorageProxy`）。
 
 **代价与偏差**：Simulator 仍然 `import PlayerConfig` 并反射 `PARAM_SPECS` 做参数预检——这是**刻意的实用主义**（在创建 Ray actor 之前就失败，比运行中途炸掉便宜得多）。纯粹的"零知识"不成立，但收益更大。
 
@@ -72,7 +72,7 @@ MASim 让大量异构 agent 在共享世界里**持续感知、决策、行动�
 
 **为什么**：隐式的"广播给所有邻居"在 10² 规模还能用，到 10⁴ 就变成 O(N²) 且不可解释。显式边让投递量、依赖关系、复现性都可推导。
 
-**落点**：[`masim/utils/topology.py:27`](../../masim/utils/topology.py#L27)，分层在 [:133](../../masim/utils/topology.py#L133)；每个 actor 只收到**自己的** targets/senders 切片（而不是整张图）。
+**落点**：[`masim/utils/topology.py:27`](../../../masim/utils/topology.py#L27)，分层在 [:133](../../../masim/utils/topology.py#L133)；每个 actor 只收到**自己的** targets/senders 切片（而不是整张图）。
 
 **代价**：新增交互必须改 YAML；同层边与反馈边需要自定义就绪逻辑（见 architecture.md §3）。
 
@@ -82,7 +82,7 @@ MASim 让大量异构 agent 在共享世界里**持续感知、决策、行动�
 
 **为什么**：LLM 延迟方差极大，若用真实时间就会让"谁先看到谁"变得不可复现。逻辑时间让"同轮同层并行、跨层有序"成为可复现的语义。
 
-**落点**：`ExecutionClock` / `RoundPhase`（[`masim/simulator/base.py`](../../masim/simulator/base.py)）、轮循环 [`masim/simulator/general.py:608`](../../masim/simulator/general.py#L608)。
+**落点**：`ExecutionClock` / `RoundPhase`（[`masim/simulator/base.py`](../../../masim/simulator/base.py)）、轮循环 [`masim/simulator/general.py:608`](../../../masim/simulator/general.py#L608)。
 
 **代价**：整轮被最慢的 agent 拖住（Amdahl）。异步/降级**是使用者的策略**，平台只提供接口（决策 D6）——因为"旧意图能不能用"是领域问题。
 
@@ -102,7 +102,7 @@ MASim 让大量异构 agent 在共享世界里**持续感知、决策、行动�
 
 **为什么**：下单语义（非 HOLD 必须正价、按现金/持仓裁剪、现金与仓位恰好变更一次）只要有两份实现，就一定会漂移；而漂移在这类框架里表现为**静默的记账错误**。
 
-**落点**：[`masim/format/finalize.py:68/148/226/290/352`](../../masim/format/finalize.py#L68)；Rule 与 LLM 的 `act()` 共用 [`masim/agents/_base.py:332`](../../masim/agents/_base.py#L332) 的 `_apply_fill_and_emit_action()`。
+**落点**：[`masim/format/finalize.py:68/148/226/290/352`](../../../masim/format/finalize.py#L68)；Rule 与 LLM 的 `act()` 共用 [`masim/agents/_base.py:332`](../../../masim/agents/_base.py#L332) 的 `_apply_fill_and_emit_action()`。
 
 **代价**：类之间的差异被"参数化"了，读单个场景时不如手写直白；换来的是语义不可能分叉。
 
@@ -128,7 +128,7 @@ MASim 让大量异构 agent 在共享世界里**持续感知、决策、行动�
 
 **为什么**：随机流若共享，agent 之间就有隐式耦合（A 多抽一次随机数会改变 B 的行为），且无法并行复现。加盐保证"同 seed + 同配置 → 逐位一致"。
 
-**落点**：[`masim/utils/rng.py:21`](../../masim/utils/rng.py#L21)、`SeededRngMixin`（[`masim/agents/_base.py:406`](../../masim/agents/_base.py#L406)）、`run_manifest.json`（记录 seed / 轮数 / git commit / player 类清单）、原子 checkpoint（[`resume_scanner.py:158`](../../masim/simulator/resume_scanner.py#L158)）。
+**落点**：[`masim/utils/rng.py:21`](../../../masim/utils/rng.py#L21)、`SeededRngMixin`（[`masim/agents/_base.py:406`](../../../masim/agents/_base.py#L406)）、`run_manifest.json`（记录 seed / 轮数 / git commit / player 类清单）、原子 checkpoint（[`resume_scanner.py:158`](../../../masim/simulator/resume_scanner.py#L158)）。
 
 **代价**：全局 `random` 被禁用（唯一例外：LLM API key 轮换，它不应消耗仿真随机流）；未设 `seed` 的运行仍然不确定——**目前 195 个配置里只有 4 个设了 seed**（§6 缺口 G2）。
 
@@ -155,7 +155,7 @@ MASim 让大量异构 agent 在共享世界里**持续感知、决策、行动�
 
 **为什么**：本项目此前最大的风险不是代码 bug，而是**文档把目标态写成现状**——例如"45 场景已迁移 canonical 契约"（实际 1/180）、"框架统一收敛在 `_apply_fill_and_emit_action`"（实际 175/180 场景自己实现了 `act()`）、被引用 5 次却并不存在的 `docs/framework-contract.md`。这类偏差会直接污染技术选型判断。
 
-**落点**：能力矩阵（§5）、[`scripts/audit_scenario_contract.py`](../../scripts/audit_scenario_contract.py) 的迁移进度表、[`scripts/check_module_imports.py`](../../scripts/check_module_imports.py)、CI 双门禁。
+**落点**：能力矩阵（§5）、[`scripts/audit_scenario_contract.py`](../../../scripts/audit_scenario_contract.py) 的迁移进度表、[`scripts/check_module_imports.py`](../../../scripts/check_module_imports.py)、CI 双门禁。
 
 **代价**：维护成本（数字会过期），所以凡是能自动生成的数字一律自动打印，而不是手写进正文。
 
@@ -232,5 +232,5 @@ MASim 让大量异构 agent 在共享世界里**持续感知、决策、行动�
 ## 8. 推荐阅读路径
 
 1. **先看三张图**：本文的能力矩阵 → [`architecture-layers.png`](diagrams/architecture-layers.png) → [`round-execution-flow.png`](diagrams/round-execution-flow.png)
-2. **想改代码**：读 [`architecture.md`](architecture.md) 的对应小节 + [`docs/structure/03-player.md`](../structure/03-player.md)
-3. **想做场景**：[`docs/structure/README.md`](../structure/README.md) §5；从 `configs/TEMPLATES/full/` 开始，参照 3 个保留样例
+2. **想改代码**：读 [`architecture.md`](architecture.md) 的对应小节 + [`docs/structure/03-player.md`](../03-player.md)
+3. **想做场景**：[`docs/structure/README.md`](../README.md) §5；从 `configs/TEMPLATES/full/` 开始，参照 3 个保留样例

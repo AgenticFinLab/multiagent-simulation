@@ -13,7 +13,7 @@
 | `simulator/` | 配置校验、拓扑分层调度、轮次生命周期、指标、续跑 |
 | `utils/` | 配置加载、拓扑图、HistoryBuffer、Ray 工具、块存储懒加载 |
 
-没有 `examples/`、`configs/`、`tests/` 和领域层实现。`docs/design/` 是收缩前的
+没有 `examples/`、`configs/`、`tests/` 和领域层实现。`docs/structure/design/` 是收缩前的
 历史设计；当前结构以 `docs/structure/` 为准。
 
 ## 2. 三层抽象

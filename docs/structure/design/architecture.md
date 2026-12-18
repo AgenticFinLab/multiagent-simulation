@@ -30,11 +30,11 @@
 
 | 层 | 组成 | 关键锚点 | 职责边界 |
 |---|---|---|---|
-| ① 入口层 | `examples/*/*/run_*.py` shim、Streamlit UI、`configs/*.yml` | [`masim/simulator/general.py`](../../masim/simulator/general.py) 的 `run()` | 解析参数、加载并校验配置、打印 banner |
-| ② 编排层 | `GeneralSimulator` / `BaseSimulator` / `GeneralSimulationRunner` | [:188](../../masim/simulator/general.py#L188) / [`base.py`](../../masim/simulator/base.py) | 创建 actor、推进轮次、层级调度、收尾 |
-| ③ 运行时单元 | `PlayerPersona`(Ray actor) → `BasePlayer` + 4 个 canonical 基类 | [`persona/general.py:95`](../../masim/persona/general.py#L95) / [`agents/_base.py:430`](../../masim/agents/_base.py#L430) | 一轮之内：校验就绪 → 投递入向 Info → 执行 `turn()` |
-| ④ 基础设施代理 | `SendReceiveProxy` / `StorageProxy` / `MonitoringProxy` | [`proxy/general.py:60`](../../masim/proxy/general.py#L60) / [:205](../../masim/proxy/general.py#L205) | 队列与就绪状态、落盘、指标 |
-| ⑤ 存储与知识 | `HistoryBuffer` + `BlockBasedStoreManager`、`masim/knowledge`、Ray object store | [`utils/history.py`](../../masim/utils/history.py)、[`utils/store_backend.py`](../../masim/utils/store_backend.py) | 热/温/冷分层持久化、RAG 检索 |
+| ① 入口层 | `examples/*/*/run_*.py` shim、Streamlit UI、`configs/*.yml` | [`masim/simulator/general.py`](../../../masim/simulator/general.py) 的 `run()` | 解析参数、加载并校验配置、打印 banner |
+| ② 编排层 | `GeneralSimulator` / `BaseSimulator` / `GeneralSimulationRunner` | [:188](../../../masim/simulator/general.py#L188) / [`base.py`](../../../masim/simulator/base.py) | 创建 actor、推进轮次、层级调度、收尾 |
+| ③ 运行时单元 | `PlayerPersona`(Ray actor) → `BasePlayer` + 4 个 canonical 基类 | [`persona/general.py:95`](../../../masim/persona/general.py#L95) / [`agents/_base.py:430`](../../../masim/agents/_base.py#L430) | 一轮之内：校验就绪 → 投递入向 Info → 执行 `turn()` |
+| ④ 基础设施代理 | `SendReceiveProxy` / `StorageProxy` / `MonitoringProxy` | [`proxy/general.py:60`](../../../masim/proxy/general.py#L60) / [:205](../../../masim/proxy/general.py#L205) | 队列与就绪状态、落盘、指标 |
+| ⑤ 存储与知识 | `HistoryBuffer` + `BlockBasedStoreManager`、`masim/knowledge`、Ray object store | [`utils/history.py`](../../../masim/utils/history.py)、[`utils/store_backend.py`](../../../masim/utils/store_backend.py) | 热/温/冷分层持久化、RAG 检索 |
 
 **两条横切**：
 
@@ -74,10 +74,10 @@ CLI/UI → load_config(!include + ${VAR}) → pydantic 边界校验 → Simulati
 
 | 阶段 | 方法 | 做什么 | 锚点 |
 |---|---|---|---|
-| EXECUTE | `phase_execute` | 对本层所有 actor 并发提交 `operate(round, level, bootstrap)`；立即返回 futures | [:471](../../masim/simulator/general.py#L471) |
-| COLLECT | `phase_collect` | **单次** `ray.get(refs)` 收齐 `(TurnResult, pending_infos)` | [:505](../../masim/simulator/general.py#L505) |
-| DISPATCH | `phase_dispatch` | `build_message_from_info` → `encode_and_deliver` → 目标 actor `receive_message`，再单次 `ray.get` 等投递完成 | [:544](../../masim/simulator/general.py#L544) |
-| RECORD（轮尾，非 phase 方法） | — | 限流画拓扑图 + `history.append` + 原子写 `.masim-progress.json` | [:608](../../masim/simulator/general.py#L608) |
+| EXECUTE | `phase_execute` | 对本层所有 actor 并发提交 `operate(round, level, bootstrap)`；立即返回 futures | [:471](../../../masim/simulator/general.py#L471) |
+| COLLECT | `phase_collect` | **单次** `ray.get(refs)` 收齐 `(TurnResult, pending_infos)` | [:505](../../../masim/simulator/general.py#L505) |
+| DISPATCH | `phase_dispatch` | `build_message_from_info` → `encode_and_deliver` → 目标 actor `receive_message`，再单次 `ray.get` 等投递完成 | [:544](../../../masim/simulator/general.py#L544) |
+| RECORD（轮尾，非 phase 方法） | — | 限流画拓扑图 + `history.append` + 原子写 `.masim-progress.json` | [:608](../../../masim/simulator/general.py#L608) |
 
 **关键语义**：
 
@@ -96,11 +96,11 @@ CLI/UI → load_config(!include + ${VAR}) → pydantic 边界校验 → Simulati
 
 | 层 | 类型 | 承载 | 锚点 |
 |---|---|---|---|
-| Player | `Info` | 业务内容：`payload` / `content_type` / `extras`；方向无关 | [`player/base.py:205`](../../masim/player/base.py#L205) |
-| Channel | `Message` | 路由信封：`sender_id` / `recipient_id` / `timestamp` / `priority` / `extras` | [`communication/base.py:112`](../../masim/communication/base.py#L112) |
-| Wire | `SimPacket` | 线格式：`encoded`(JSON) + 收发者，可记录可传输 | [`communication/base.py:194`](../../masim/communication/base.py#L194) |
+| Player | `Info` | 业务内容：`payload` / `content_type` / `extras`；方向无关 | [`player/base.py:205`](../../../masim/player/base.py#L205) |
+| Channel | `Message` | 路由信封：`sender_id` / `recipient_id` / `timestamp` / `priority` / `extras` | [`communication/base.py:112`](../../../masim/communication/base.py#L112) |
+| Wire | `SimPacket` | 线格式：`encoded`(JSON) + 收发者，可记录可传输 | [`communication/base.py:194`](../../../masim/communication/base.py#L194) |
 
-**转换只在一处**：[`build_message_from_info()`](../../masim/communication/general.py#L33) 把 Info 包成 `{content, content_type, extras}` 信封，并把 `round_num` 写入 `Message.extras`。
+**转换只在一处**：[`build_message_from_info()`](../../../masim/communication/general.py#L33) 把 Info 包成 `{content, content_type, extras}` 信封，并把 `round_num` 写入 `Message.extras`。
 
 **投递是"按目标复制"，不是广播**：Simulator 遍历发送者的 `targets` 列表，为每个目标生成一条 Message。
 
@@ -127,7 +127,7 @@ operate(round, level, bootstrap)
         perceive → decide → act
 ```
 
-**谁拥有什么**（完整契约见 [`docs/structure/03-player.md`](../structure/03-player.md)）：
+**谁拥有什么**（完整契约见 [`docs/structure/03-player.md`](../03-player.md)）：
 
 | 阶段 | 框架负责 | 子类可覆盖（唯一合法扩展点） |
 |---|---|---|
@@ -140,10 +140,10 @@ operate(round, level, bootstrap)
 
 | 基类 | 锚点 | 用途 |
 |---|---|---|
-| `CanonicalRulePlayer` | [`_base.py:430`](../../masim/agents/_base.py#L430) | 确定性公式型 investor |
-| `CanonicalLLMPlayer` | [`_base.py:621`](../../masim/agents/_base.py#L621) | LLM 决策型 investor |
-| `CanonicalRagPlayer` | [`_rag_base.py:64`](../../masim/agents/_rag_base.py#L64) | LLM + 检索上下文 |
-| `CanonicalMarketCoordinator` | [`_coordinator_base.py:57`](../../masim/agents/_coordinator_base.py#L57) | 市场/价格形成协调者（始终规则执行） |
+| `CanonicalRulePlayer` | [`_base.py:430`](../../../masim/agents/_base.py#L430) | 确定性公式型 investor |
+| `CanonicalLLMPlayer` | [`_base.py:621`](../../../masim/agents/_base.py#L621) | LLM 决策型 investor |
+| `CanonicalRagPlayer` | [`_rag_base.py:64`](../../../masim/agents/_rag_base.py#L64) | LLM + 检索上下文 |
+| `CanonicalMarketCoordinator` | [`_coordinator_base.py:57`](../../../masim/agents/_coordinator_base.py#L57) | 市场/价格形成协调者（始终规则执行） |
 
 **方向是反转的**：investor 消费广播、产出订单；coordinator 消费订单、产出广播。
 
@@ -200,10 +200,10 @@ agent.act()
 | 概念 | 实现 | 锚点 |
 |---|---|---|
 | 拓扑定义 | `topology.yml` 的 `sources` + `connections`（显式有向边） | `configs/*/topology.yml` |
-| 邻接查询 | `get_targets()` / `get_senders()` | [`topology.py:83/97`](../../masim/utils/topology.py#L83) |
-| 执行分层 | `get_execution_levels()`（BFS） | [:133](../../masim/utils/topology.py#L133) |
-| 就绪判定 | `is_received_ready(round, received_senders, level, bootstrap)` | [`player/general.py:275`](../../masim/player/general.py#L275) |
-| 强制点 | `PlayerPersona.operate()` 返回 False 即抛 `RuntimeError` | [`persona/general.py:233`](../../masim/persona/general.py#L233) |
+| 邻接查询 | `get_targets()` / `get_senders()` | [`topology.py:83/97`](../../../masim/utils/topology.py#L83) |
+| 执行分层 | `get_execution_levels()`（BFS） | [:133](../../../masim/utils/topology.py#L133) |
+| 就绪判定 | `is_received_ready(round, received_senders, level, bootstrap)` | [`player/general.py:275`](../../../masim/player/general.py#L275) |
+| 强制点 | `PlayerPersona.operate()` 返回 False 即抛 `RuntimeError` | [`persona/general.py:233`](../../../masim/persona/general.py#L233) |
 
 **规则**：
 
@@ -249,7 +249,7 @@ detect_resume_round(record_path)   # 优先读 .masim-progress.json，其次环�
 
 `.masim-progress.json` 用 `fsync + os.replace` 原子写，因此崩溃永远不会留下半个标记。
 
-**仍存在的限制**：`save_state/load_state` 在框架里已实现，但**没有任何调用者**，所以续跑不会恢复现金/仓位。因此 `--resume` 只对"剩余轮次不依赖当前组合状态"的运行安全（见 [`GeneralSimulator.run()`](../../masim/simulator/general.py) 的 docstring）。
+**仍存在的限制**：`save_state/load_state` 在框架里已实现，但**没有任何调用者**，所以续跑不会恢复现金/仓位。因此 `--resume` 只对"剩余轮次不依赖当前组合状态"的运行安全（见 [`GeneralSimulator.run()`](../../../masim/simulator/general.py) 的 docstring）。
 
 ---
 
@@ -332,7 +332,7 @@ run_*.py -c configs/... ─→ 产物目录 ─→ analysis.py ─→ summary.js
                             └─ .masim-progress.json      （原子进度标记，续跑依据）
 ```
 
-读取用 [`masim.utils.load_results()`](../../masim/utils/result_loader.py)；`analysis.py` 是**独立第二步**（`run()` 不会自动调用它）。
+读取用 [`masim.utils.load_results()`](../../../masim/utils/result_loader.py)；`analysis.py` 是**独立第二步**（`run()` 不会自动调用它）。
 
 **三层验收（重要：不是同一件事）**：
 
@@ -391,7 +391,7 @@ PYTHONPATH=. python -m unittest discover -s tests -t tests -p "test_*.py"       
 PYTHONPATH=. python -m unittest discover -s examples/uTests -t . -p "test_*.py"  # 151 按部分验收
 python scripts/audit_scenario_contract.py --scope archetypes --no-legacy-info
 python scripts/audit_scenario_contract.py --scope scenarios --scenario AnchoringEffect --no-legacy-info
-python scripts/check_diagrams.py docs/design/diagrams        # 图布局（文字重叠）
+python scripts/check_diagrams.py docs/structure/design/diagrams        # 图布局（文字重叠）
 
 # 规模化观测
 cat EXPERIMENT/{Scenario}/{Mech}/monitoring/run_metrics.json | head -40

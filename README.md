@@ -25,7 +25,7 @@ The former `examples/`, `configs/`, `agent_library/`, `evaluation/`,
 `tests/`, `app/`, `scripts/`, `third-part/`, `masim/agents/`,
 `masim/format/`, `masim/execution/`, `masim/knowledge/` and
 `masim/player/portfolio.py` are removed.  `docs/structure/` is the current code-derived structure documentation;
-`docs/design/` is kept as historical design reference.
+`docs/structure/design/` is kept as historical design reference.
 
 ## Checking the tree
 
