@@ -2,7 +2,7 @@
 
 > **历史文档（已过期）**：本文描述的是收缩前的金融 Player 契约。`examples/`、`agent_library/`、`format/`、`execution/`、`agents/` 等均已删除，当前 `masim/` 只保留通用基础模块；本文仅作为后续升级的参考，不代表当前代码。
 
-> **本文是 Player 生命周期的权威契约**：`docs/structure.md` §2、`masim/player/general.py` 的 `on_fill` 文档、
+> **本文是 Player 生命周期的权威契约**：`docs/structure/README.md` §2、`masim/player/general.py` 的 `on_fill` 文档、
 > 以及 `scripts/audit_scenario_contract.py` 的检查项都引用本文件。
 >
 > 适用范围：所有金融场景的 `players.py`（`examples/{Scenario}/{Rule,LLM,RuleLLM,Rag}/`）与所有可复用
@@ -128,7 +128,7 @@ perceive()   decide()   act()
 
 > `PARAM_SPECS` 用于 `validate_archetype_extras()`（`_base.py`）在 actor 创建**之前**做参数预检。
 > 目前只有 10/209 个 archetype 声明了它，因此绝大多数 archetype 的 `extras` 没有类型/范围校验
-> —— 这是已知待补项（见 `docs/structure.md`）。
+> —— 这是已知待补项（见 `docs/structure/README.md`）。
 
 ---
 
@@ -228,4 +228,4 @@ canonical 类（`examples/AnchoringEffect/Rag/players.py`）；**4** 个是合�
 | 市场状态契约 | `masim/format/state.py` |
 | 随机性 | `masim/utils/rng.py` |
 | 断言脚本 | `scripts/audit_scenario_contract.py` |
-| 结构与模块总览 | `docs/structure.md` |
+| 结构与模块总览 | `docs/structure/README.md` |

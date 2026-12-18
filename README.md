@@ -24,8 +24,8 @@ masim/
 The former `examples/`, `configs/`, `agent_library/`, `evaluation/`,
 `tests/`, `app/`, `scripts/`, `third-part/`, `masim/agents/`,
 `masim/format/`, `masim/execution/`, `masim/knowledge/` and
-`masim/player/portfolio.py` are removed.  `docs/` is kept as design reference
-and historical notes; some of it describes the pre-cleanup design.
+`masim/player/portfolio.py` are removed.  `docs/structure/` is the current code-derived structure documentation;
+`docs/design/` is kept as historical design reference.
 
 ## Checking the tree
 
@@ -39,3 +39,5 @@ for path in pathlib.Path("masim").rglob("*.py"):
 print("imports OK")
 PY
 ```
+
+Structure docs start at [`docs/structure/README.md`](docs/structure/README.md).

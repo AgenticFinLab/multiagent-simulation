@@ -6,7 +6,7 @@
 > **范围说明（`simu-improve` 收缩后）**：仓库现在只保留 3 个代表性样例与
 > 11 个 archetype。本文中出现的 45 场景 / 209 archetype / 180 players 等
 > 数字是**收缩前基线**，用于保留设计动机与差距记录，不代表当前目录内容；
-> 当前目录地图见 [`docs/structure.md`](../structure.md)。
+> 当前目录地图见 [`docs/structure/README.md`](../structure/README.md)。
 > 本分支后来又做了整体收缩：`examples/`、`configs/` 已删除，`masim/` 只保留
 > `player` / `persona` / `proxy` / `communication` / `simulator` / `utils` 六个
 > 基础模块。`agents`、`format`、`execution`、`knowledge`、`world`、`platform`
@@ -19,7 +19,7 @@
 |------|-----------|------|
 | **本文 `docs/design/README.md`** | 为什么这样设计？有哪些原则与取舍？ | 目录清单、接口签名 |
 | [`docs/design/architecture.md`](architecture.md) | 架构与运行时的**细节**：一轮怎么跑、消息怎么走、状态怎么存（含全部图） | 设计动机 |
-| [`docs/structure.md`](../structure.md) | 仓库的**地图**：目录、模块、场景、配置、命令（现状 vs 目标） | 设计原理 |
+| [`docs/structure/README.md`](../structure/README.md) | 仓库的**地图**：目录、模块、场景、配置、命令（现状 vs 目标） | 设计原理 |
 | [`docs/framework-contract.md`](../framework-contract.md) | Player 的**逐条契约**：扩展点、线格式、审计项、迁移步骤 | 全局架构 |
 
 约定：本文出现的每一个数字与锚点都可在仓库中复核；**「现状」与「目标」分开标注**（见 §5）。
@@ -233,4 +233,4 @@ MASim 让大量异构 agent 在共享世界里**持续感知、决策、行动�
 
 1. **先看三张图**：本文的能力矩阵 → [`architecture-layers.png`](diagrams/architecture-layers.png) → [`round-execution-flow.png`](diagrams/round-execution-flow.png)
 2. **想改代码**：读 [`architecture.md`](architecture.md) 的对应小节 + [`framework-contract.md`](../framework-contract.md)
-3. **想做场景**：[`docs/structure.md`](../structure.md) §5；从 `configs/TEMPLATES/full/` 开始，参照 3 个保留样例
+3. **想做场景**：[`docs/structure/README.md`](../structure/README.md) §5；从 `configs/TEMPLATES/full/` 开始，参照 3 个保留样例
