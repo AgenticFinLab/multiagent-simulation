@@ -30,7 +30,7 @@ Usage:
     from masim.simulator.base import SimulationConfig
     from masim.utils.config import load_config
 
-    yaml_config = load_config("configs/Demo/simulation.yml")
+    yaml_config = load_config("path/to/simulation.yml")
     sim_config = SimulationConfig(**yaml_config)
 
     simulator = GeneralSimulator(sim_config)
@@ -219,7 +219,7 @@ class GeneralSimulator(BaseSimulator):
     level's phase_dispatch to complete before starting phase_execute.
 
     Example:
-        yaml_config = load_config("configs/Demo/simulation.yml")
+        yaml_config = load_config("path/to/simulation.yml")
         sim_config = SimulationConfig(**yaml_config)
         simulator = GeneralSimulator(sim_config)
         await simulator.setup()
@@ -286,29 +286,12 @@ class GeneralSimulator(BaseSimulator):
         for player_id, player_cfg in self.config.players.items():
             player_class = load_class(player_cfg["class"])
             config_data = copy.deepcopy(player_cfg["config"])
-            if self.config.knowledge:
-                extras = config_data.setdefault("extras", {})
-                extras.setdefault("knowledge", copy.deepcopy(self.config.knowledge))
             seed = self.config.setting.get("seed")
             if seed is not None:
                 # setting.seed is the single source of truth for reproducibility;
                 # it is injected into every player's extras so stochastic
-                # archetypes (market noise, noise traders, ...) derive a
-                # deterministic per-agent RNG from it.
+                # players derive a deterministic per-agent RNG from it.
                 config_data.setdefault("extras", {})["seed"] = seed
-
-            # Preflight: validate archetype extras against PARAM_SPECS *before*
-            # spinning up any Ray actor, so a bad parameter fails as a clean
-            # ValueError instead of a mid-run actor traceback.
-            from masim.agents._base import validate_archetype_extras
-
-            specs = getattr(player_class, "PARAM_SPECS", None)
-            if specs:
-                validate_archetype_extras(
-                    getattr(player_class, "STRATEGY", player_id),
-                    config_data.get("extras", {}),
-                    specs,
-                )
 
             player_config = PlayerConfig(
                 name=player_cfg["name"], **config_data
@@ -834,7 +817,7 @@ class GeneralSimulator(BaseSimulator):
         round loop auto-detected completed rounds and silently continued at
         round N+1, which mixes two datasets in one directory *and* re-creates
         every actor from config defaults — ``save_state``/``load_state`` exist
-        but no caller restores them, so portfolios and cash restart from their
+        but no caller restores them, so player state restarts from its
         initial values.  The policy is now:
 
         * default: completed rounds already on disk → raise, so the caller
@@ -1062,16 +1045,16 @@ class GeneralSimulationRunner(BaseSimulationRunner):
     """Scenario runner paired with :class:`GeneralSimulator`.
 
     Handles the full lifecycle of a Ray-backed simulation run driven from
-    a YAML config: knowledge preflight (when needed), simulator setup, round
-    execution, and shutdown. Used both by CLI shims (via the module-level
-    :func:`run` convenience function) and by programmatic callers.
+    a YAML config: simulator setup, round execution, and shutdown. Used by
+    the module-level :func:`run` convenience function and programmatic
+    callers.
 
     Programmatic usage::
 
         from masim.simulator.general import GeneralSimulationRunner
 
         runner = GeneralSimulationRunner.from_config(
-            "configs/AnchoringEffect/Rag/simulation.yml"
+            "path/to/simulation.yml"
         )
         await runner.execute()
     """
@@ -1081,7 +1064,7 @@ class GeneralSimulationRunner(BaseSimulationRunner):
 
 
 # ---------------------------------------------------------------------------
-# CLI shell — imported by every examples/*/run_*.py shim
+# CLI shell — optional entry point for applications
 # ---------------------------------------------------------------------------
 
 _BANNER_WIDTH = 70
@@ -1092,22 +1075,14 @@ def _print_banner(
     variant: str,
     total_rounds: int,
     phenomenon: Optional[str] = None,
-    *,
-    has_knowledge: bool = False,
 ) -> None:
     """Print the standard simulation startup banner."""
     sep = "=" * _BANNER_WIDTH
     print(f"\n{sep}")
-    if has_knowledge:
-        print(f"{scenario} Simulation - {variant} Agents (RAG-Augmented)")
-    else:
-        print(f"{scenario} Simulation - {variant} Agents")
+    print(f"{scenario} Simulation - {variant} Agents")
     print(sep)
     if phenomenon:
         print(f"Phenomenon: {phenomenon}")
-    if has_knowledge:
-        print("Mode:       RAG-Augmented LLM Decision-Making")
-        print("Note:       Documents pre-processed during setup (shared cache).")
     print(f"Rounds:     {total_rounds}")
     print(f"{sep}\n")
 
@@ -1122,19 +1097,18 @@ def run(
 ) -> None:
     """Universal CLI entry point for :class:`GeneralSimulator` scenarios.
 
-    Every ``examples/{Scenario}/{Variant}/run_*.py`` shim calls this
-    function. Knowledge preprocessing is auto-detected from the YAML
-    config content — callers never need to choose between different
-    runners for Rule / LLM / RuleLLM / Rag variants.
+    Application entry points may call this function. Knowledge preprocessing
+    has been removed from the core; the YAML config is loaded, validated and
+    driven through the same runner for any scenario.
 
     Parameters
     ----------
     scenario : str
         Human-readable scenario name printed in the banner
-        (e.g. ``"AnchoringEffect"``).
+        (e.g. ``"my-simulation"``).
     default_config : str
         Config path used when caller omits ``-c``. Always relative to the
-        project root (e.g. ``"configs/AnchoringEffect/Rag/simulation.yml"``).
+        project root (e.g. ``"path/to/simulation.yml"``).
     variant : str, optional
         Variant label for the banner. Auto-detected from the config path
         when omitted (e.g. ``.../LLM/simulation.yml`` → ``"LLM"``).
@@ -1164,7 +1138,7 @@ def run(
     import asyncio
     import traceback
 
-    from masim.simulator.base import detect_variant, extract_knowledge_config
+    from masim.simulator.base import detect_variant
     from masim.simulator.config_schema import validate_simulation_config
     from masim.utils.config import load_config, setup_logging
 
@@ -1190,7 +1164,7 @@ def run(
         help=(
             "Continue an interrupted run from the last completed round found "
             "under setting.record_path. Agent state is re-initialised from "
-            "config (portfolios/cash are NOT restored from disk)."
+            "config (player state is NOT restored from disk)."
         ),
     )
     resume_group.add_argument(
@@ -1214,11 +1188,10 @@ def run(
         config.setting["total_rounds"] = args.rounds
 
     resolved_variant = variant or detect_variant(args.config)
-    has_knowledge = extract_knowledge_config(config) is not None
 
     _print_banner(
         scenario, resolved_variant, config.setting["total_rounds"],
-        phenomenon, has_knowledge=has_knowledge,
+        phenomenon,
     )
 
     # ── Runner lifecycle ─────────────────────────────────────────────────

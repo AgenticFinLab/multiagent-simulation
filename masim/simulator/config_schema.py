@@ -4,9 +4,9 @@ Design rationale
 ----------------
 
 The runtime :class:`~masim.simulator.base.SimulationConfig` is a plain
-``@dataclass`` that wraps seven top-level dicts (``setting``, ``ray``,
-``players``, ``topology``, ``environment``, ``communication``,
-``knowledge``).  Downstream code (Simulator/Persona/Player) reaches into
+``@dataclass`` that wraps six top-level dicts (``setting``, ``ray``,
+``players``, ``topology``, ``environment``, ``communication``).
+Downstream code (Simulator/Persona/Player) reaches into
 those dicts with untyped ``.get(...)`` / ``[key]`` accesses everywhere,
 so tightening the dataclass fields into structured types would ripple
 into hundreds of call sites.
@@ -24,14 +24,14 @@ Usage
 
 >>> from masim.utils.config import load_config
 >>> from masim.simulator.config_schema import validate_simulation_config
->>> cfg = load_config("configs/Demo/simulation.yml")
+>>> cfg = load_config("path/to/simulation.yml")
 >>> validate_simulation_config(cfg)   # raises pydantic.ValidationError on bad shape
 >>> sim_config = SimulationConfig(**cfg)
 
 Or use the convenience helper that combines load + validate:
 
 >>> from masim.simulator.config_schema import load_and_validate_config
->>> sim_config = load_and_validate_config("configs/Demo/simulation.yml")
+>>> sim_config = load_and_validate_config("path/to/simulation.yml")
 
 Contract
 --------
@@ -202,23 +202,13 @@ class EnvironmentSchema(BaseModel):
     workspace: Optional[str] = None
 
 
-class KnowledgeSchema(BaseModel):
-    """``knowledge:`` block — RAG / knowledge-store configuration.
-
-    Optional overall; when present the RAG-store bootstrap in
-    :mod:`masim.knowledge.resource` validates the inner shape.
-    """
-
-    model_config = ConfigDict(extra="allow")
-
-
 # ---------------------------------------------------------------------------
 # Root schema
 # ---------------------------------------------------------------------------
 
 
 class SimulationConfigSchema(BaseModel):
-    """Root schema validating the seven top-level simulation.yml blocks.
+    """Root schema validating the six top-level simulation.yml blocks.
 
     Matches field-for-field with
     :class:`~masim.simulator.base.SimulationConfig`.  Extra top-level
@@ -235,7 +225,6 @@ class SimulationConfigSchema(BaseModel):
     players: Dict[str, PlayerBlockSchema] = Field(default_factory=dict)
     ray: RaySchema = Field(default_factory=RaySchema)
     environment: EnvironmentSchema = Field(default_factory=EnvironmentSchema)
-    knowledge: KnowledgeSchema = Field(default_factory=KnowledgeSchema)
     simulation_id: Optional[str] = None
 
     @field_validator("players")
@@ -350,7 +339,6 @@ def load_and_validate_config(
 __all__ = [
     "CommunicationSchema",
     "EnvironmentSchema",
-    "KnowledgeSchema",
     "PlayerBlockSchema",
     "RaySchema",
     "SettingSchema",

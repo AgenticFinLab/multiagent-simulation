@@ -1,48 +1,28 @@
 # =============================================================================
-# MASIM runtime dependencies
+# MASim framework-core runtime dependencies
 # =============================================================================
-# Only packages actually imported in `masim/` or `examples/` are listed here.
-# Zombie deps removed on 2026-07-27 after a full codebase audit (torch,
-# transformers, selenium, pyarrow, pydot, datasets, graphviz, tenacity, txtai,
-# h5py, wandb, einops, litellm — all zero-import).
+# Only packages imported by the remaining `masim/` core are listed here.
 #
-# NOTE — `lmbase` is a separate GitHub project (`AgenticFinLab/lmbase`) and is
-# NOT on PyPI. `masim` imports it as a HARD dependency in
-# `masim/utils/history.py`, `masim/proxy/general.py`, and
-# `masim/communication/base.py`. Install it FROM SOURCE before running
-# `pip install -e .`:
+# `lmbase` is a separate GitHub project (AgenticFinLab/lmbase), not on PyPI.
+# The core imports it lazily through `masim/utils/store_backend.py`; install it
+# from source before running a simulation that persists records:
 #
 #     git clone https://github.com/AgenticFinLab/lmbase.git /opt/lmbase
 #     pip install -e /opt/lmbase
-#
-# Formatting rules (enforced by setup.py's requirements parser):
-#   * one requirement per line; `#` starts a trailing comment;
-#   * blank lines and comment-only lines are ignored by `get_requirements()`;
-#   * keep the list duplicate-free — setup.py also de-duplicates, but
-#     duplicates here hide version drift between two entries.
 # =============================================================================
 
-# ── Core numeric stack ─────────────────────────────────────────────────────
+# Core numeric stack
 numpy
 
-# ── Simulation runtime ─────────────────────────────────────────────────────
+# Simulation runtime
 ray
 psutil
 pydantic
 
-# ── I/O + config ───────────────────────────────────────────────────────────
+# I/O + config
 python-dotenv
 pyyaml
-httpx
-requests
 
-# ── Visualisation ──────────────────────────────────────────────────────────
+# Topology helpers
 matplotlib
 networkx
-
-# ── RAG stack (masim.knowledge / examples/*/Rag) ───────────────────────────
-PyMuPDF
-# Optional web-search tool for masim/knowledge/loader.py. The import is
-# guarded, so the rest of the framework works without it; it is listed here so
-# a full `pip install -r requirements.txt` yields a complete environment.
-duckduckgo-search

@@ -55,12 +55,6 @@ setuptools.setup(
     packages=setuptools.find_packages(),
     python_requires=">=3.11",
     install_requires=get_requirements(),
-    extras_require={
-        # Optional heavy stack for the Rag variants (document parsing +
-        # embedding/retrieval). The platform core never imports it, so a
-        # Rule/LLM user does not have to install llama-index at all.
-        "rag": get_requirements("requirements-rag.txt"),
-    },
     include_package_data=True,
     options={"bdist_wheel": {"python_tag": "py311"}},
     classifiers=[

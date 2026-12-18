@@ -21,10 +21,7 @@ Module Structure:
               abstract ``BaseSimulationRunner`` that pairs 1:1 with each
               concrete simulator (shared preflight + lifecycle).
 - general.py: Concrete Ray-backed ``GeneralSimulator`` **and** its paired
-              ``GeneralSimulationRunner`` + module-level ``run()`` CLI
-              convenience function (used by every ``examples/*/run_*.py``
-              shim). New simulator variants are expected to follow the
-              same *simulator + runner + run()* co-location pattern.
+              ``GeneralSimulationRunner`` + module-level ``run()`` CLI helper.
 """
 
 # Abstract base classes and type definitions (base.py)
@@ -39,7 +36,6 @@ from masim.simulator.base import (
     # Abstract simulator + runner + shared helpers
     BaseSimulator,
     BaseSimulationRunner,
-    extract_knowledge_config,
     detect_variant,
 )
 
@@ -63,7 +59,6 @@ __all__ = [
     "SimulationConfig",
     "BaseSimulator",
     "BaseSimulationRunner",
-    "extract_knowledge_config",
     "detect_variant",
     # From general.py
     "ensure_ray",

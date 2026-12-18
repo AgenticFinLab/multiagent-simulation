@@ -12,7 +12,7 @@ Usage:
     from masim.utils.config import load_config, setup_logging, load_class
 
     setup_logging()  # Configure logging with sensible defaults
-    cfg = load_config("configs/Demo/simulation.yml")
+    cfg = load_config("path/to/simulation.yml")
     logger.info(cfg["players"])  # Loaded from players.yml via !include
 
     PlayerClass = load_class("mypackage.players:MyPlayer")
@@ -93,11 +93,6 @@ class IncludeLoader(yaml.SafeLoader):
 IncludeLoader.add_constructor("!include", IncludeLoader.include)
 
 
-# Keys that are NOT player definitions when found inside the `players` dict.
-# These are metadata sections that get promoted to config top-level.
-_NON_PLAYER_KEYS = {"knowledge"}
-
-
 def expand_player_instances(config: Dict[str, Any]) -> None:
     """
     Expand player templates into individual named instances.
@@ -122,27 +117,6 @@ def expand_player_instances(config: Dict[str, Any]) -> None:
         config: Full loaded configuration dict (with 'players' and 'topology' keys).
     """
     players = config["players"]
-
-    # ------------------------------------------------------------------
-    # Step 0: Extract non-player metadata keys from players dict
-    # ------------------------------------------------------------------
-    # Keys like 'knowledge' are NOT player definitions.  They are metadata
-    # that belongs in the config top-level.  Extract them before iterating
-    # over player definitions, then promote them to config top-level.
-    # ------------------------------------------------------------------
-    for key in _NON_PLAYER_KEYS:
-        if key in players and key not in config:
-            config[key] = players.pop(key)
-        elif key in players and key in config:
-            # Both exist: players.yml version wins (more specific)
-            import logging
-
-            logging.getLogger("masim.config").warning(
-                "Key '%s' found in both players.yml and simulation.yml; "
-                "using players.yml value",
-                key,
-            )
-            config[key] = players.pop(key)
 
     new_players: Dict[str, Any] = {}
     # Maps each base key to its list of expanded instance keys.
@@ -220,7 +194,7 @@ def load_config(
         Loaded configuration dictionary
 
     Example:
-        cfg = load_config("configs/Demo/simulation.yml")
+        cfg = load_config("path/to/simulation.yml")
 
         # Access nested configs loaded via !include
         players = cfg["players"]
@@ -454,14 +428,7 @@ def load_class(path: str) -> type:
         module_path, cls_name = path.split(":", 1)
     else:
         module_path, cls_name = path.rsplit(".", 1)
-    try:
-        module = importlib.import_module(module_path)
-    except (ModuleNotFoundError, ImportError):
-        # Fallback for CUSTOMIZED_SIMULATION bundle paths whose directory
-        # names contain hyphens (illegal in Python import syntax).
-        from masim.agents._base import _load_module_by_file
-
-        module = _load_module_by_file(module_path)
+    module = importlib.import_module(module_path)
     return getattr(module, cls_name)
 
 
