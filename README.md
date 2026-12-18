@@ -12,8 +12,8 @@ representative examples:
 
 - `masim/` — the framework core. Basic modules only: `player`, `persona`,
   `proxy`, `communication`, `simulator`, `agents` (the four canonical
-  templates), `format`, `execution`, `world`, `knowledge`, `utils`, and the
-  `platform` contract layer.
+  templates), `format`, `execution`, `knowledge`, `utils`, and the `platform`
+  contract layer.
 - `examples/` — three deliberately different example scenarios, the per-part
   acceptance tests (`examples/uTests/`), and the shared RAG source documents
   (`examples/document-sources/`).

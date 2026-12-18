@@ -25,6 +25,6 @@ complete, working instantiations.
 ## Other directories
 
 - `uTests/` — per-platform-part acceptance tests (Agent, Time, Communication,
-  Storage, Execution, Observability, World, Config).
+  Storage, Execution, Observability, Config).
 - `document-sources/` — shared RAG source documents and vector index used by
   the Rag variants.

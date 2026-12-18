@@ -23,7 +23,7 @@
 当前仓库保留：
 
 - **框架核心** `masim/`：`player/` `persona/` `proxy/` `communication/`
-  `simulator/` `agents/` `format/` `execution/` `world/` `knowledge/`
+  `simulator/` `agents/` `format/` `execution/` `knowledge/`
   `utils/` 与 `platform/` 契约层；
 - **3 个样例**：`AnchoringEffect`、`FlashCrash2010`、`RumorSpread`（每个
   Rule / LLM / RuleLLM / Rag 四种机制）；
@@ -62,9 +62,9 @@ YAML 配置
 multiagent-simulation/
 |-- masim/                    # ★ 平台：运行时 + 契约 + 模板
 |   |-- simulator/  player/  persona/  communication/  proxy/
-|   |-- world/  execution/  format/  utils/  knowledge/
+|   |-- execution/  format/  utils/  knowledge/
 |   |-- agents/               # 只放四个 canonical 基类 + mixins
-|   `-- platform/             # 12 个契约包（只定义，不实现）
+|   `-- platform/             # 11 个契约包（只定义，不实现）
 |-- agent_library/            # ★ 具体 archetype 库：11 个实现 + defines
 |-- examples/                 # ★ 3 个样例 + uTests + document-sources
 |-- configs/                  # ★ TEMPLATES/full + 3 个样例配置
@@ -93,10 +93,9 @@ multiagent-simulation/
 | `masim/agents` | 四个 canonical 模板 + mixins | `CanonicalRulePlayer` / `CanonicalLLMPlayer` / `CanonicalRagPlayer` / `CanonicalMarketCoordinator` |
 | `masim/format` | 订单 schema / 广播 schema / prompt / 最终化 | `order.py` / `broadcast.py` / `finalize.py` |
 | `masim/execution` | 执行/结算策略（默认可插拔） | `FillModel` / `SelfFillModel` / `MarketPriceFillModel` |
-| `masim/world` | 共享世界状态（版本提交 + 作用域） | `VersionedSharedState` |
 | `masim/knowledge` | 文档加载、向量索引、RAG | `KnowledgeManager` |
 | `masim/utils` | 配置、拓扑、RNG、Ray、结果读取 | `load_config` / `TopologyGraph` / `load_results` |
-| `masim/platform` | 12 个模块的契约层（ABC + dataclass，只定义） | `masim/platform/*/base.py` |
+| `masim/platform` | 11 个模块的契约层（ABC + dataclass，只定义） | `masim/platform/*/base.py` |
 | `agent_library` | 当前样例用到的 11 个具体 archetype | `finance/` `market/` |
 | `evaluation` | 指标/验证/可视化的独立分析库 | `evaluation.finance` |
 
@@ -129,7 +128,7 @@ multiagent-simulation/
 `players.yml` / `persona.yml` / `topology.yml`。
 
 `examples/uTests/<Part>/` 是按平台部件划分的验收测试（Agent/Time/Communication/Storage/
-Execution/Observability/World/Config）；`examples/document-sources/` 是 Rag 变体共享的
+Execution/Observability/Config）；`examples/document-sources/` 是 Rag 变体共享的
 文档语料与向量索引。
 
 ### 模板与运行
