@@ -350,7 +350,7 @@ run_*.py -c configs/... ─→ 产物目录 ─→ analysis.py ─→ summary.js
 
 ![平台与领域边界](diagrams/platform-domain-boundary.png)
 
-三层边界（决策 D3）：**① 平台自建机制** · **② 复用现成**（LLM 网关 / MAF 协议桥 / 向量库 / 对象存储） · **③ 使用者实现领域**。
+三层边界（决策 D3）：**① 平台自建机制** · **② 复用现成**（LLM 网关 / 向量库 / 对象存储） · **③ 使用者实现领域**。
 
 **契约层现状**（`masim/platform/`，11 个 `base.py`）：
 
@@ -365,7 +365,6 @@ run_*.py -c configs/... ─→ 产物目录 ─→ analysis.py ─→ summary.js
 
 **结论**：契约层描述的是**目标架构**，尚未与运行框架接通。推进方式按 D7「最小改造」：Clock 扩展现有 `ExecutionClock`、Scheduler 重构 `run_round`、SyncPolicy 替换 `ray.get`、Activation 挂在 `phase_execute`，而不是重写。
 
-**与外部方案的关系**：MASim = 世界侧（时间/拓扑/消息/状态/Ray），MAF = 能力侧（协议桥/编排/隔离/Telemetry 思想），Muhan 方案 = 另一套竞争终态。三者共享"世界与决策分离"，但有三项规则不能同时叠加：**时间与后果顺序**、**生效状态归属**、**失败与预算策略**。
 
 ---
 

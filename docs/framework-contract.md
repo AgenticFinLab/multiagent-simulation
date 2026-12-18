@@ -2,8 +2,8 @@
 
 > **历史文档（已过期）**：本文描述的是收缩前的金融 Player 契约。`examples/`、`agent_library/`、`format/`、`execution/`、`agents/` 等均已删除，当前 `masim/` 只保留通用基础模块；本文仅作为后续升级的参考，不代表当前代码。
 
-> **本文是 Player 生命周期的权威契约**：`docs/structure.md` §2、`docs/llm-coding-rules.md` §11、
-> `masim/player/general.py` 的 `on_fill` 文档、以及 `scripts/audit_scenario_contract.py` 的检查项都引用本文件。
+> **本文是 Player 生命周期的权威契约**：`docs/structure.md` §2、`masim/player/general.py` 的 `on_fill` 文档、
+> 以及 `scripts/audit_scenario_contract.py` 的检查项都引用本文件。
 >
 > 适用范围：所有金融场景的 `players.py`（`examples/{Scenario}/{Rule,LLM,RuleLLM,Rag}/`）与所有可复用
 > archetype（例如 `examples/AnchoringEffect/archetypes/`）。
@@ -153,7 +153,7 @@ perceive()   decide()   act()
 `require_positive_bid_price()`、更新 `cash`/`position`、触发 `on_fill`、构造 `Action`。
 
 **禁止**：在场景代码中复刻“非正价就取 `market_data["price"]`”的静默回退
-（`docs/llm-coding-rules.md` §11.5 有正则级禁令）。
+。
 
 ---
 
@@ -228,5 +228,4 @@ canonical 类（`examples/AnchoringEffect/Rag/players.py`）；**4** 个是合�
 | 市场状态契约 | `masim/format/state.py` |
 | 随机性 | `masim/utils/rng.py` |
 | 断言脚本 | `scripts/audit_scenario_contract.py` |
-| 代码规范（§11 契约条款） | `docs/llm-coding-rules.md` |
 | 结构与模块总览 | `docs/structure.md` |

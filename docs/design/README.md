@@ -21,7 +21,6 @@
 | [`docs/design/architecture.md`](architecture.md) | 架构与运行时的**细节**：一轮怎么跑、消息怎么走、状态怎么存（含全部图） | 设计动机 |
 | [`docs/structure.md`](../structure.md) | 仓库的**地图**：目录、模块、场景、配置、命令（现状 vs 目标） | 设计原理 |
 | [`docs/framework-contract.md`](../framework-contract.md) | Player 的**逐条契约**：扩展点、线格式、审计项、迁移步骤 | 全局架构 |
-| [`docs/hybrid-design/`](../hybrid-design/README.md) | **演进设计**：契约层与领域无关平台的 D1–D10 决策 | 现有实现细节 |
 
 约定：本文出现的每一个数字与锚点都可在仓库中复核；**「现状」与「目标」分开标注**（见 §5）。
 
@@ -93,7 +92,7 @@ MASim 让大量异构 agent 在共享世界里**持续感知、决策、行动�
 
 **为什么**：契约与实现分离后，"平台要长成什么" 这件事可以被独立评审，而不被现有实现绑架；同时避免"实现继承实现"的继承爆炸。
 
-**落点**：`masim/platform/` 11 个契约包（收缩前）；规则见 [`docs/hybrid-design/FRAMEWORK-IMPLEMENTATION-RULE.md`](../hybrid-design/FRAMEWORK-IMPLEMENTATION-RULE.md)。实测 48/50 个方法体为 `...`（2 处例外：`on_fill` 默认空实现、`IsolationKey.scope()` 是格式化逻辑）。
+**落点**：`masim/platform/` 11 个契约包（收缩前）。实测 48/50 个方法体为 `...`（2 处例外：`on_fill` 默认空实现、`IsolationKey.scope()` 是格式化逻辑）。
 
 **代价**：目前是**并行宇宙**——契约层零 importer、零实现（见 §5）。写契约的收益在实现接通前是潜在的。
 
@@ -235,4 +234,3 @@ MASim 让大量异构 agent 在共享世界里**持续感知、决策、行动�
 1. **先看三张图**：本文的能力矩阵 → [`architecture-layers.png`](diagrams/architecture-layers.png) → [`round-execution-flow.png`](diagrams/round-execution-flow.png)
 2. **想改代码**：读 [`architecture.md`](architecture.md) 的对应小节 + [`framework-contract.md`](../framework-contract.md)
 3. **想做场景**：[`docs/structure.md`](../structure.md) §5；从 `configs/TEMPLATES/full/` 开始，参照 3 个保留样例
-4. **想推进平台演进**：[`docs/hybrid-design/`](../hybrid-design/README.md)

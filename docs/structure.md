@@ -2,7 +2,7 @@
 
 > `simu-improve` 当前分支是**待升级的通用框架骨架**：只保留 `masim/` 的通用
 > 运行时模块，已移除所有领域层（agent 模板、订单/成交、RAG 知识库）、`examples/`、
-> `configs/`、`tests/`、`app/` 等。`docs/design/`、`docs/hybrid-design/` 等保留下来
+> `configs/`、`tests/`、`app/` 等。`docs/design/` 等保留下来
 > 的设计文档大多描述**收缩前**的 MASim，作为后续升级的参考，不等于当前代码。
 
 ---
@@ -71,5 +71,4 @@ GeneralSimulator.run_round(round)
 |------|------|
 | 设计原则（历史，说明为什么这样设计） | [`docs/design/README.md`](design/README.md) |
 | 运行时细节（历史，含旧模块细节） | [`docs/design/architecture.md`](design/architecture.md) |
-| 演进设计（历史蓝图） | [`docs/hybrid-design/README.md`](hybrid-design/README.md) |
 | 工作约定 | [`AGENTS.md`](../AGENTS.md) |
