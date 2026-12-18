@@ -254,7 +254,7 @@ Before submitting code, verify:
 ## 9. Research-Specific Rules
 
 ### 9.1 Literature Documentation
-- Document all papers in `reference.md`
+- Document relevant references in the project notes
 - Include expert analysis, not just summaries
 - Cite sources for all claims
 
