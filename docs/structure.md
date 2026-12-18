@@ -22,8 +22,7 @@
 当前仓库只保留：
 
 - **框架核心** `masim/`：`player/`、`persona/`、`proxy/`、`communication/`、
-  `simulator/`、`agents/`、`format/`、`execution/`、`knowledge/`、`utils/`、
-  `platform/`（11 个契约包）；
+  `simulator/`、`agents/`、`format/`、`execution/`、`knowledge/`、`utils/`；
 - **3 个样例**：`AnchoringEffect`、`FlashCrash2010`、`RumorSpread`（每个
   Rule / LLM / RuleLLM / Rag 四种机制）；
 - **模板**：`configs/TEMPLATES/full/`（四份配置骨架）；
@@ -61,8 +60,7 @@ multiagent-simulation/
 |-- masim/                    # ★ 平台：运行时 + 契约 + 模板
 |   |-- simulator/  player/  persona/  communication/  proxy/
 |   |-- execution/  format/  utils/  knowledge/
-|   |-- agents/               # 四个 canonical 基类 + mixins
-|   `-- platform/             # 11 个契约包（只定义，不实现）
+|   `-- agents/               # 四个 canonical 基类 + mixins
 |-- examples/                 # ★ 3 个样例 + document-sources
 |-- configs/                  # ★ TEMPLATES/full + 3 个样例配置
 |-- docs/                     # 设计、架构、契约、运行文档
@@ -85,10 +83,9 @@ multiagent-simulation/
 | `masim/proxy` | 通信/存储/监控代理 | `SendReceiveProxy` / `StorageProxy` / `MonitoringProxy` |
 | `masim/agents` | 四个 canonical 模板 + mixins | `CanonicalRulePlayer` 等 |
 | `masim/format` | 订单 schema / 广播 schema / prompt / 最终化 | `order.py` / `broadcast.py` / `finalize.py` |
-| `masim/execution` | 执行/结算策略（可插拔） | `FillModel` / `SelfFillModel` / `MarketPriceFillModel` |
+| `masim/execution` | 执行/结算契约与策略（可插拔） | `base.py`（`FillModel` 契约）/ `SelfFillModel` / `MarketPriceFillModel` |
 | `masim/knowledge` | 文档加载、向量索引、RAG | `KnowledgeManager` |
 | `masim/utils` | 配置、拓扑、RNG、Ray、LLM 解析 | `load_config` / `TopologyGraph` |
-| `masim/platform` | 11 个模块的契约层（ABC + dataclass，只定义） | `masim/platform/*/base.py` |
 
 `masim/` 是平台核心，不得 import `examples/`。样例可以 import `masim`。
 
@@ -164,4 +161,4 @@ PY
 | 演进设计 D1–D10 | [`docs/hybrid-design/`](hybrid-design/README.md) |
 | 工作约定 | [`AGENTS.md`](../AGENTS.md) |
 | 运行与产物结构 | [`docs/run-simulation.md`](run-simulation.md) / [`docs/save-structure.md`](save-structure.md) |
-| 契约代码 | `masim/platform/*/base.py` |
+| 执行契约 | `masim/execution/base.py` |

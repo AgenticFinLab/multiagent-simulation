@@ -5,7 +5,7 @@
 - :class:`~masim.execution.self_fill.MarketPriceFillModel` — an example policy
   that settles at the observable market price with optional slippage.
 
-The contract they implement is :class:`masim.platform.execution.base.FillModel`.
+The contract they implement is :class:`masim.execution.base.FillModel`.
 """
 
 from masim.execution.self_fill import MarketPriceFillModel, SelfFillModel

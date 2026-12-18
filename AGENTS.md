@@ -52,9 +52,9 @@ and raises `NameError` on first import. That is why the import sweep matters.
   `examples/` may import `masim`. Concrete archetypes live with the example
   that uses them (e.g. `examples/AnchoringEffect/archetypes/`) — there is no
   shared archetype library in this branch.
-- `masim/platform/*/base.py` are **contracts only** (ABC + dataclass +
-  annotations + docstrings, method bodies `...`). Behaviour goes in
-  implementations.
+- The execution contract (`masim/execution/base.py`) is **definitions only**
+  (ABC + dataclass + annotations + docstrings, method bodies `...`).  Behaviour
+  goes in `masim/execution/self_fill.py`.
 - Financial players derive from `CanonicalRulePlayer` / `CanonicalLLMPlayer` /
   `CanonicalRagPlayer` / `CanonicalMarketCoordinator` and MUST NOT override
   `perceive()` / `decide()` / `act()`. Use `decide_order()`, `on_market_data()`,
@@ -71,7 +71,7 @@ and raises `NameError` on first import. That is why the import sweep matters.
   `masim.player.portfolio.Portfolio.apply_fill()`. Never write
   `custom_state["cash"]` / `["position"]` directly.
 - An order becomes a fill **only** through the agent's `FillModel`
-  (`masim/platform/execution/base.py`). The default
+  (`masim/execution/base.py`). The default
   `SelfFillModel` reproduces the historical agent-side fill; a scenario swaps
   the policy with `extras.fill_model` ("module:Class" or an instance), or an
   archetype overrides the `FILL_MODEL` class attribute.

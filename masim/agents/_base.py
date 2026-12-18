@@ -358,7 +358,7 @@ def _apply_fill_and_emit_action(
         settlement value (archetypes filter HOLD out anyway).
     """
     from masim.format.finalize import require_positive_bid_price
-    from masim.platform.execution.base import MarketView, OrderIntent
+    from masim.execution.base import MarketView, OrderIntent
 
     for required in ("action", "quantity", "bid_price"):
         if required not in decision_payload:
@@ -492,7 +492,7 @@ class BookkeepingMixin:
     ``portfolio`` is the only sanctioned way cash/position change (see
     :class:`masim.player.portfolio.Portfolio`); ``fill_model`` is the
     swappable policy that turns an order into an execution report (see
-    :class:`masim.platform.execution.base.FillModel`). Both are resolved
+    :class:`masim.execution.base.FillModel`). Both are resolved
     lazily so that importing a model costs nothing until the agent trades.
     """
 
@@ -526,7 +526,7 @@ def _resolve_fill_model(agent) -> "FillModel":
        fill so existing scenarios are unaffected.
     """
     from masim.execution.self_fill import SelfFillModel
-    from masim.platform.execution.base import FillModel
+    from masim.execution.base import FillModel
 
     # Lightweight agents (test doubles, hand-rolled players) may expose neither
     # ``config`` nor ``extras``; treat that as "no override configured".

@@ -12,7 +12,7 @@ configuration template, and three representative examples:
 
 - `masim/` — framework core: `player`, `persona`, `proxy`, `communication`,
   `simulator`, `agents` (four canonical templates), `format`, `execution`,
-  `knowledge`, `utils`, and the `platform` contract layer.
+  `knowledge`, and `utils`.
 - `examples/` — three deliberately different example scenarios and the shared
   RAG source documents (`examples/document-sources/`).  The concrete
   archetypes used by `AnchoringEffect` live next to that example in

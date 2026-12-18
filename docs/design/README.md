@@ -10,6 +10,8 @@
 > `masim/world/` 与 `masim/platform/world/` 已在后续收缩中移除；本文中将 World
 > 描述为「已落地」的段落均为历史基线。`agent_library/`、`evaluation/`、`tests/`、
 > `app/`、`scripts/` 也已在根目录清理中删除，具体 archetype 已内嵌到对应样例。
+> `masim/platform/` 的 10 个仅设计契约已删除；唯一在运行路径上的 execution 契约
+> 已迁入 `masim/execution/base.py`。下文对 `platform/` 的描述均为历史。
 
 ## 0. 文档分工（避免"多份权威"）
 
@@ -91,7 +93,7 @@ MASim 让大量异构 agent 在共享世界里**持续感知、决策、行动�
 
 **为什么**：契约与实现分离后，"平台要长成什么" 这件事可以被独立评审，而不被现有实现绑架；同时避免"实现继承实现"的继承爆炸。
 
-**落点**：[`masim/platform/`](../../masim/platform) 11 个契约包；规则见 [`docs/hybrid-design/FRAMEWORK-IMPLEMENTATION-RULE.md`](../hybrid-design/FRAMEWORK-IMPLEMENTATION-RULE.md)。实测 48/50 个方法体为 `...`（2 处例外：`on_fill` 默认空实现、`IsolationKey.scope()` 是格式化逻辑）。
+**落点**：`masim/platform/` 11 个契约包（收缩前）；规则见 [`docs/hybrid-design/FRAMEWORK-IMPLEMENTATION-RULE.md`](../hybrid-design/FRAMEWORK-IMPLEMENTATION-RULE.md)。实测 48/50 个方法体为 `...`（2 处例外：`on_fill` 默认空实现、`IsolationKey.scope()` 是格式化逻辑）。
 
 **代价**：目前是**并行宇宙**——契约层零 importer、零实现（见 §5）。写契约的收益在实现接通前是潜在的。
 
@@ -140,7 +142,7 @@ MASim 让大量异构 agent 在共享世界里**持续感知、决策、行动�
 
 **为什么**：把"规则"写进平台，会让平台只能承载那一种规则。旧实现把**自成交**这条策略硬编码进 agent，直接后果是① 微观结构类场景在平台上无法表达（而它是项目四层目标之一）② 成交价与市价可以无限背离——实测平均 1.14%、最大 4.5%，且按策略类型系统性偏移，污染所有 PnL 类指标。
 
-**落点**：`masim/platform/execution/base.py`（契约）、`masim/execution/self_fill.py`（默认策略 `SelfFillModel` = 历史行为；示例策略 `MarketPriceFillModel`）、`masim/player/portfolio.py`（唯一账本入口）；选择顺序 `extras.fill_model` → `FILL_MODEL` 类属性 → 默认。
+**落点**：`masim/execution/base.py`（契约，原在 platform/ 下）、`masim/execution/self_fill.py`（默认策略 `SelfFillModel` = 历史行为；示例策略 `MarketPriceFillModel`）、`masim/player/portfolio.py`（唯一账本入口）；选择顺序 `extras.fill_model` → `FILL_MODEL` 类属性 → 默认。
 
 **代价**：多一层间接，且默认仍是自成交——**账本可信度取决于场景是否换模型**。这是刻意的：先用默认值保证既有实验逐位不变，再让新场景显式选择。
 

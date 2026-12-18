@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from masim.platform.execution.base import Fill
+from masim.execution.base import Fill
 
 
 class Portfolio:

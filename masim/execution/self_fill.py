@@ -17,7 +17,7 @@ Two policies ship with the platform:
     Useful for microstructure-shaped studies; it is **not** a matching engine.
 
 A domain that needs queueing, an order book or uniform-price clearing implements
-:class:`~masim.platform.execution.base.FillModel` itself and is referenced from a
+:class:`~masim.execution.base.FillModel` itself and is referenced from a
 scenario's ``extras.fill_model``.
 """
 
@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from typing import List
 
-from masim.platform.execution.base import Fill, FillModel, MarketView, OrderIntent
+from masim.execution.base import Fill, FillModel, MarketView, OrderIntent
 
 
 class SelfFillModel(FillModel):

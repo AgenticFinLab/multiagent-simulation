@@ -180,29 +180,3 @@ class FillModel(ABC):
     ) -> List[Fill]:
         """Settle ``intents`` against the world described by ``view``."""
         ...
-
-
-class PortfolioView(ABC):
-    """Read-only view of an agent's private bookkeeping for the platform.
-
-    Exists so the platform can audit and persist a book without exposing a
-    mutation path; mutation happens only through
-    :meth:`~masim.player.portfolio.Portfolio.apply_fill`.
-    """
-
-    @property
-    @abstractmethod
-    def cash(self) -> float:
-        """Current cash balance."""
-        ...
-
-    @property
-    @abstractmethod
-    def position(self) -> float:
-        """Current signed position size."""
-        ...
-
-    @abstractmethod
-    def equity(self, mark_price: Optional[float] = None) -> float:
-        """Mark-to-market value of the book at ``mark_price``."""
-        ...
