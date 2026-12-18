@@ -57,5 +57,6 @@ and raises `NameError` on first import. That is why the import sweep matters.
 - `monitoring/` and `checkpoints/` are namespaced per player id (like
   `records/`).  Sharing one directory across actors silently drops records,
   because BlockBasedStoreManager treats a duplicate key as an update.
-- `docs/` holds design notes; large parts describe the pre-cleanup design and
-  should be treated as historical until the framework upgrade updates them.
+- `docs/` contains only the current repository map (`docs/structure.md`) and its
+  index (`docs/README.md`).  Old design documents were removed with the domain
+  layers.
