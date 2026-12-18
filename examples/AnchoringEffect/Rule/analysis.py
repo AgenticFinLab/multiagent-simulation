@@ -50,7 +50,7 @@ from examples.AnchoringEffect.metrics import REGISTRY
 #   * Standard metrics  → evaluation.finance.{timeseries,behavioral,microstructure}
 #   * Scenario metrics  → examples.AnchoringEffect.metrics (registry-driven)
 # See ``masim/evaluation/README.md`` for the authoritative catalogue and
-# ``masim/skills/implement-simulation-skill/10-evaluation-architecture.md``
+# ``evaluation/README.md``
 # for the migration rule.  Nothing in this file re-implements a function
 # that already lives under ``evaluation``.
 # ---------------------------------------------------------------------------

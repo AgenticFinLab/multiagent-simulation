@@ -7,8 +7,8 @@
 | Name        | FlashCrash2010                                                                                                                       |
 | Domain      | finance                                                                                                                              |
 | Phenomenon  | HFT market-maker withdrawal and order-book depth collapse amplify a single large sell programme into a system-wide liquidity vacuum. |
-| Pipeline    | masim/skills/polish-simulation-pipeline.md                                                                                           |
-| Target Spec | masim/skills/define-simulation-scenario-skill.md                                                                                     |
+| Pipeline    | docs/design/architecture.md                                                                                           |
+| Target Spec | docs/design/README.md                                                                                     |
 
 ## §2 Phenomenon Statement
 

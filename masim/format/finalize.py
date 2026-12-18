@@ -32,18 +32,13 @@ Public helpers
 * :func:`finalize_rule_order` — Rule-path finaliser (fills bid_price from
   ``state.price`` when the subclass omitted / zero-defaulted it — the
   original Rule-path semantics, unchanged).
-* :func:`finalize_llm_order` — LLM-path finaliser (category-aware:
-  limit_order / maker_taker_order MUST arrive with ``bid_price > 0``
-  because the LLM schema validator already enforced this; the substitute
-  from ``state.price`` is allowed only for participation_order where
-  ``bid_price`` is not part of the schema).
+* :func:`finalize_llm_order` — LLM-path finaliser: limit_order /
+  maker_taker_order MUST arrive with ``bid_price > 0`` because the LLM
+  schema validator already enforced this.
 * :func:`emit_order_envelope` — build the wire dict (payload +
   ``outbound_messages``) that the pipeline consumes.
 
 There is intentionally **no silent-fill anywhere in this module**.
-Every substitution that does occur (participation_order fills bid_price
-from state.price) is *explicit*, category-scoped, and documented at the
-substitution site.
 """
 
 from __future__ import annotations
@@ -85,8 +80,7 @@ def require_positive_bid_price(
     Silent fallback to ``state.price`` — historically implemented ad-hoc
     inside individual scenarios — is explicitly forbidden here; callers
     that need a category-aware substitution should go through
-    :func:`finalize_llm_order` which documents the participation_order
-    exception in one place.
+    :func:`finalize_llm_order`.
 
     Parameters
     ----------
@@ -305,24 +299,16 @@ def finalize_llm_order(
       arriving here with ``bid_price <= 0`` indicates the validator was
       bypassed — raise :class:`ValueError` rather than paper over it
       with ``state.price``.
-    * ``participation_order``: this category intentionally omits
-      ``bid_price`` from the LLM schema; substitute ``state.price``
-      *explicitly* so downstream cash bookkeeping still has a numeric
-      reference.  The substitution is documented here (single site) and
-      is category-gated.
     """
     original_action = order.action
 
-    if category == "participation_order":
-        bid_price = float(state.price)
-    else:
-        if original_action in (BUY, SELL):
-            require_positive_bid_price(
-                order.bid_price,
-                original_action,
-                context=f"finalize_llm_order[{category}]/{strategy or 'unknown'}",
-            )
-        bid_price = float(order.bid_price)
+    if original_action in (BUY, SELL):
+        require_positive_bid_price(
+            order.bid_price,
+            original_action,
+            context=f"finalize_llm_order[{category}]/{strategy or 'unknown'}",
+        )
+    bid_price = float(order.bid_price)
 
     finalized = clip_order_to_liquidity(
         order,

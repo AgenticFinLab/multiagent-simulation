@@ -165,34 +165,7 @@ STOCK_STANDARD_PRICE_IMPACT_SCHEMA = BroadcastSchema(
     ),
 )
 
-# -- 2. Opinion Echo-Chamber Clustering (10 fields) --
-
-OPINION_ECHO_CHAMBER_CLUSTERING_SCHEMA = BroadcastSchema(
-    strategy="opinion-echo-chamber-clustering",
-    fields=(
-        _float_field("polarization", min_val=0.0, max_val=1.0,
-                     desc="Current polarization index P(t+1) ∈ [0,1]"),
-        _float_field("prev_polarization", min_val=0.0, max_val=1.0,
-                     desc="Previous polarization P(t)"),
-        _float_field("polarization_change",
-                     desc="P(t+1) − P(t); may be negative"),
-        _float_field("mean_opinion",
-                     desc="Population mean opinion (signed)"),
-        _float_field("cluster_separation", min_val=0.0,
-                     desc="mean(right) − mean(left) separation ≥ 0"),
-        _float_field("cross_cutting_exposure", min_val=0.0, max_val=1.0,
-                     desc="Fraction of moderate agents ∈ [0,1]"),
-        _int_field("num_polarizers", min_val=0,
-                   desc="Count of agents polarizing this round"),
-        _int_field("num_depolarizers", min_val=0,
-                   desc="Count of agents depolarizing this round"),
-        _float_field("net_polarization_intensity",
-                     desc="Net polarization intensity; may be negative"),
-        _int_field("round", min_val=0, desc="Current round number"),
-    ),
-)
-
-# -- 3. Information SIS Contagion (9 fields) --
+# -- 2. Information SIS Contagion (9 fields) --
 
 INFORMATION_SIS_CONTAGION_SCHEMA = BroadcastSchema(
     strategy="information-sis-contagion",
@@ -217,213 +190,6 @@ INFORMATION_SIS_CONTAGION_SCHEMA = BroadcastSchema(
     ),
 )
 
-# -- 4. FX Currency Peg and Attack (12 fields) --
-
-FX_CURRENCY_PEG_AND_ATTACK_SCHEMA = BroadcastSchema(
-    strategy="fx-currency-peg-and-attack",
-    fields=(
-        _float_field("exchange_rate", min_val=0.0,
-                     desc="Current exchange rate R(t+1) ≥ rate_floor"),
-        _float_field("prev_exchange_rate", min_val=0.0,
-                     desc="Previous exchange rate R(t)"),
-        _float_field("fundamental", min_val=0.0,
-                     desc="Fundamental rate F"),
-        _float_field("peg_rate", min_val=0.0,
-                     desc="Official peg rate"),
-        _float_field("deviation",
-                     desc="(R − F) / F; may be negative"),
-        _float_field("volume", min_val=0.0,
-                     desc="Estimated FX trading volume"),
-        _float_field("net_pressure",
-                     desc="Net attack/defend pressure; may be negative"),
-        _float_field("reserves", min_val=0.0,
-                     desc="CB foreign reserves ≥ 0"),
-        _str_field("peg_status", allowed=("defending", "broken"),
-                   desc="Peg regime status"),
-        _int_field("num_attackers", min_val=0,
-                   desc="Count of attacking agents this round"),
-        _int_field("num_defenders", min_val=0,
-                   desc="Count of defending agents this round"),
-        _int_field("round", min_val=0, desc="Current round number"),
-    ),
-)
-
-# -- 5. Bond Yield Spread Inverse (12 fields) --
-
-BOND_YIELD_SPREAD_INVERSE_SCHEMA = BroadcastSchema(
-    strategy="bond-yield-spread-inverse",
-    fields=(
-        _float_field("bond_price", min_val=0.0,
-                     desc="Current bond price P(t+1)"),
-        _float_field("prev_bond_price", min_val=0.0,
-                     desc="Previous bond price P(t)"),
-        _float_field("price_change",
-                     desc="P(t+1) − P(t); may be negative"),
-        _float_field("fundamental", min_val=0.0,
-                     desc="Fundamental bond price F(t)"),
-        _float_field("implied_spread", min_val=0.0,
-                     desc="Implied yield spread = 1/P − 1 ≥ 0"),
-        _float_field("deviation",
-                     desc="(P − F) / F; may be negative"),
-        _float_field("volume", min_val=0.0,
-                     desc="Estimated trading volume"),
-        _int_field("num_buyers", min_val=0,
-                   desc="Count of buy-side agents"),
-        _int_field("num_sellers", min_val=0,
-                   desc="Count of sell-side agents"),
-        _float_field("net_demand",
-                     desc="buy_qty − sell_qty; may be negative"),
-        _bool_field("cb_intervention_active",
-                    desc="Whether CB intervention is currently active"),
-        _int_field("round", min_val=0, desc="Current round number"),
-    ),
-)
-
-# -- 6. Crypto Algostable Depeg (12 fields) --
-
-CRYPTO_ALGOSTABLE_DEPEG_SCHEMA = BroadcastSchema(
-    strategy="crypto-algostable-depeg",
-    fields=(
-        _float_field("luna_price", min_val=0.0,
-                     desc="Current LUNA price L(t+1)"),
-        _float_field("prev_luna_price", min_val=0.0,
-                     desc="Previous LUNA price L(t)"),
-        _float_field("ust_price", min_val=0.0,
-                     desc="Current UST price U(t+1)"),
-        _float_field("prev_ust_price", min_val=0.0,
-                     desc="Previous UST price U(t)"),
-        _float_field("luna_supply", min_val=0.0,
-                     desc="Current LUNA supply"),
-        _float_field("prev_luna_supply", min_val=0.0,
-                     desc="Previous LUNA supply"),
-        _float_field("ust_depeg_amount",
-                     desc="UST deviation from peg; may be negative"),
-        _float_field("arb_flow_this_round",
-                     desc="Arbitrage flow this round; may be negative"),
-        _float_field("anchor_tvl", min_val=0.0,
-                     desc="Anchor protocol TVL ≥ 0"),
-        _int_field("num_burners", min_val=0,
-                   desc="Count of LUNA burners this round"),
-        _int_field("num_minters", min_val=0,
-                   desc="Count of LUNA minters this round"),
-        _int_field("round", min_val=0, desc="Current round number"),
-    ),
-)
-
-# -- 7. Derivatives Vol-Feedback (14 fields) --
-
-DERIVATIVES_VOL_FEEDBACK_SCHEMA = BroadcastSchema(
-    strategy="derivatives-vol-feedback",
-    fields=(
-        _float_field("vix_level", min_val=0.0,
-                     desc="Current VIX level V(t+1)"),
-        _float_field("prev_vix_level", min_val=0.0,
-                     desc="Previous VIX level V(t)"),
-        _float_field("xiv_price", min_val=0.0,
-                     desc="Current XIV price X(t+1)"),
-        _float_field("prev_xiv_price", min_val=0.0,
-                     desc="Previous XIV price X(t)"),
-        _float_field("xiv_notional", min_val=0.0,
-                     desc="Current XIV notional N(t+1) ≥ 0"),
-        _float_field("prev_xiv_notional", min_val=0.0,
-                     desc="Previous XIV notional N(t)"),
-        _float_field("hedge_flow_this_round",
-                     desc="Hedge flow Δ this round; may be negative"),
-        _str_field("xiv_nav_status",
-                   allowed=("normal", "warning", "triggered", "terminated"),
-                   desc="XIV NAV status — 4-element closed set"),
-        _int_field("num_vol_buyers", min_val=0,
-                   desc="Count of vol-buying agents"),
-        _int_field("num_vol_sellers", min_val=0,
-                   desc="Count of vol-selling agents"),
-        _float_field("net_vol_demand",
-                     desc="Net vol demand; may be negative"),
-        _int_field("num_hedgers", min_val=0,
-                   desc="Count of hedging agents"),
-        _bool_field("terminated",
-                    desc="One-way termination latch (never True → False)"),
-        _int_field("round", min_val=0, desc="Current round number"),
-    ),
-)
-
-# -- 8. Deposit Bank-Run Diamond-Dybvig (13 fields) --
-
-DEPOSIT_BANK_RUN_DIAMOND_DYBVIG_SCHEMA = BroadcastSchema(
-    strategy="deposit-bank-run-diamond-dybvig",
-    fields=(
-        _float_field("withdrawal_fraction", min_val=0.0, max_val=1.0,
-                     desc="Cumulative withdrawal fraction W(t+1) ∈ [0,1]"),
-        _float_field("prev_withdrawal_fraction", min_val=0.0, max_val=1.0,
-                     desc="Previous withdrawal fraction W(t)"),
-        _float_field("withdrawal_rate_this_round", min_val=0.0,
-                     desc="Net withdrawal intensity this round"),
-        _float_field("solvency_ratio", min_val=0.0, max_val=1.0,
-                     desc="Solvency ratio = (1−W)·(1−MTM) ∈ [0,1]"),
-        _float_field("prev_solvency_ratio", min_val=0.0, max_val=1.0,
-                     desc="Previous solvency ratio"),
-        _float_field("bond_mtm_loss", min_val=0.0, max_val=1.0,
-                     desc="Bond mark-to-market loss fraction ∈ [0,1]"),
-        _str_field("regime_status",
-                   allowed=("solvent", "stressed", "failed"),
-                   desc="Regime status — 3-element closed set; failed is one-way latch"),
-        _int_field("num_withdrawers", min_val=0,
-                   desc="Count of withdrawing depositors this round"),
-        _int_field("num_holders", min_val=0,
-                   desc="Count of holding depositors this round"),
-        _int_field("num_returners", min_val=0,
-                   desc="Count of returning depositors this round"),
-        _bool_field("panic_indicator",
-                    desc="True iff W ≥ panic_threshold"),
-        _float_field("haircut_applied", min_val=0.0, max_val=1.0,
-                     desc="Haircut fraction applied (0 until regime_status='failed')"),
-        _int_field("round", min_val=0, desc="Current round number"),
-    ),
-)
-
-# -- 9. Credit Minsky-Cycle (15 fields + 1 conditional) --
-
-CREDIT_MINSKY_CYCLE_SCHEMA = BroadcastSchema(
-    strategy="credit-minsky-cycle",
-    fields=(
-        _float_field("credit_price", min_val=0.0,
-                     desc="Current credit instrument price P(t+1)"),
-        _float_field("prev_credit_price", min_val=0.0,
-                     desc="Previous credit price P(t)"),
-        _float_field("price_change",
-                     desc="P(t+1) − P(t); may be negative"),
-        _float_field("fundamental_credit_price", min_val=0.0,
-                     desc="Fundamental credit price F"),
-        _float_field("aggregate_leverage", min_val=0.0,
-                     desc="Aggregate leverage L(t+1) ≥ 0"),
-        _float_field("prev_aggregate_leverage", min_val=0.0,
-                     desc="Previous leverage L(t)"),
-        _str_field("minsky_regime",
-                   allowed=("hedge", "speculative", "ponzi"),
-                   desc="Minsky regime — 3-element closed set; deterministic on L"),
-        _str_field("prev_minsky_regime",
-                   allowed=("hedge", "speculative", "ponzi"),
-                   desc="Previous Minsky regime"),
-        _bool_field("regime_transition_this_round",
-                    desc="True iff minsky_regime != prev_minsky_regime"),
-        _int_field("num_borrowers", min_val=0,
-                   desc="Count of borrowing agents"),
-        _int_field("num_lenders", min_val=0,
-                   desc="Count of lending agents (repaying)"),
-        _int_field("num_extenders", min_val=0,
-                   desc="Count of credit-extending agents"),
-        _int_field("num_contractors", min_val=0,
-                   desc="Count of credit-contracting agents"),
-        _float_field("net_credit_demand",
-                     desc="Net credit demand; may be negative"),
-        _int_field("round", min_val=0, desc="Current round number"),
-    ),
-    conditional_fields=(
-        _float_field("mbs_price", min_val=0.0, required=False,
-                     desc="MBS price (present only when mbs_enabled=True)"),
-    ),
-)
-
-
 # ---------------------------------------------------------------------------
 # Coordinator inbound-order action-type registry
 # ---------------------------------------------------------------------------
@@ -440,17 +206,10 @@ CREDIT_MINSKY_CYCLE_SCHEMA = BroadcastSchema(
 # agent_library/defines/market/ is authoritative and this map mirrors it.
 
 COORDINATOR_ACTION_TYPES: Dict[str, FrozenSet[str]] = {
-    # Investor-order-based coordinators (stock, fx, bond, crypto, derivatives,
-    # credit) admit buy / sell / hold via InvestorOrder — their action-type
-    # enum is INVESTOR_ORDER_ACTION_VALUES and is checked by validate_order,
-    # NOT here. They are intentionally absent from this map.
-    "opinion-echo-chamber-clustering": frozenset(
-        {"polarize", "depolarize", "neutral"}
-    ),
+    # Investor-order-based coordinators admit buy / sell / hold via
+    # InvestorOrder — their action-type enum is INVESTOR_ORDER_ACTION_VALUES
+    # and is checked by validate_order, NOT here.
     "information-sis-contagion": frozenset({"spread", "correct", "ignore"}),
-    "deposit-bank-run-diamond-dybvig": frozenset(
-        {"withdraw", "hold", "return", "panic_withdraw"}
-    ),
 }
 
 
@@ -480,14 +239,7 @@ BROADCAST_SCHEMAS: Dict[str, BroadcastSchema] = {
     s.strategy: s
     for s in (
         STOCK_STANDARD_PRICE_IMPACT_SCHEMA,
-        OPINION_ECHO_CHAMBER_CLUSTERING_SCHEMA,
         INFORMATION_SIS_CONTAGION_SCHEMA,
-        FX_CURRENCY_PEG_AND_ATTACK_SCHEMA,
-        BOND_YIELD_SPREAD_INVERSE_SCHEMA,
-        CRYPTO_ALGOSTABLE_DEPEG_SCHEMA,
-        DERIVATIVES_VOL_FEEDBACK_SCHEMA,
-        DEPOSIT_BANK_RUN_DIAMOND_DYBVIG_SCHEMA,
-        CREDIT_MINSKY_CYCLE_SCHEMA,
     )
 }
 
@@ -745,14 +497,7 @@ __all__ = [
     "COORDINATOR_ACTION_TYPES",
     "get_coordinator_action_types",
     "STOCK_STANDARD_PRICE_IMPACT_SCHEMA",
-    "OPINION_ECHO_CHAMBER_CLUSTERING_SCHEMA",
     "INFORMATION_SIS_CONTAGION_SCHEMA",
-    "FX_CURRENCY_PEG_AND_ATTACK_SCHEMA",
-    "BOND_YIELD_SPREAD_INVERSE_SCHEMA",
-    "CRYPTO_ALGOSTABLE_DEPEG_SCHEMA",
-    "DERIVATIVES_VOL_FEEDBACK_SCHEMA",
-    "DEPOSIT_BANK_RUN_DIAMOND_DYBVIG_SCHEMA",
-    "CREDIT_MINSKY_CYCLE_SCHEMA",
     "validate_broadcast",
     "MarketBroadcast",
     "get_broadcast_schema",

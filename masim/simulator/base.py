@@ -491,7 +491,7 @@ class BaseSimulationRunner(ABC):
     Programmatic embedding (notebook / pytest / Streamlit)::
 
         runner = GeneralSimulationRunner.from_config(
-            "configs/FlashCrash/Rag/simulation.yml"
+            "configs/AnchoringEffect/Rag/simulation.yml"
         )
         await runner.execute()
 

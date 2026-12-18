@@ -11,7 +11,7 @@ detect_resume_round(record_path) -> int
     Return the highest completed round number found under ``record_path``.
     Consults, in order:
         1. ``.masim-progress.json``                  — atomic progress marker
-        2. ``environment/messages/msg_block_*.json`` — EchoChamber compatibility
+        2. ``environment/messages/msg_block_*.json`` — legacy-run compatibility
         3. ``market/turns/turn_block_*.json``        — coordinator turn blocks
         4. ``market/<store>/batch_block_*.json``     — HistoryBuffer cold storage
 
@@ -52,7 +52,7 @@ def detect_resume_round(record_path: str) -> int:
 
     Consultation order (see module docstring for details):
         1. Atomic progress marker file.
-        2. EchoChamber environment/messages fallback.
+        2. Legacy environment/messages fallback.
         3. Coordinator turns/ directory (``turn_block_*.json``).
         4. HistoryBuffer / block-based cold storage (``batch_*.json``).
 
@@ -68,10 +68,10 @@ def detect_resume_round(record_path: str) -> int:
     except (OSError, ValueError, TypeError, KeyError, json.JSONDecodeError):
         pass
 
-    # Compatibility recovery for EchoChamber runs created before the
-    # progress marker existed.  The environment receives the final-level
-    # actions; the largest persisted round is therefore the last round
-    # that made it through the simulation pipeline.
+    # Compatibility recovery for runs created before the progress marker
+    # existed.  The environment receives the final-level actions; the largest
+    # persisted round is therefore the last round that made it through the
+    # simulation pipeline.
     environment_messages = os.path.join(record_path, "environment", "messages")
     recovered_round = max_persisted_message_round(environment_messages)
     if recovered_round:

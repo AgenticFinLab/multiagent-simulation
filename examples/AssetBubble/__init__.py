@@ -1,1 +1,0 @@
-"""Simulation scenario group package."""

@@ -10,10 +10,10 @@ jobs:
   # Contract audit. Three tiers:
   #   1. the fully migrated reference scenario  -> GATED (must stay clean)
   #   2. the reusable archetype library         -> GATED (must stay clean)
-  #   3. the legacy scenario corpus             -> informational baseline
-  # Tier 3 stays non-gating because 175/180 players.py files still derive from
-  # GeneralPlayer; its counts are printed and uploaded so the migration backlog
-  # is visible and cannot grow unnoticed.
+  #   3. the remaining example corpus           -> informational baseline
+  # Tier 3 stays non-gating because some retained legacy examples still derive
+  # from GeneralPlayer; its counts are printed and uploaded so the migration
+  # backlog is visible and cannot grow unnoticed.
   # ---------------------------------------------------------------------------
   audit:
     runs-on: ubuntu-latest

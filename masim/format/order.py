@@ -265,11 +265,11 @@ class InvestorOrder:
         action = str(decision["action"]).lower().strip()
         quantity = float(decision.get("quantity", 0.0) or 0.0)
 
-        # ``bid_price`` is only part of some categories (limit_order,
-        # maker_taker_order); it is absent from participation_order. The
+        # ``bid_price`` is part of the retained order categories
+        # (limit_order, maker_taker_order).
         # validator has already enforced this — here we simply mirror what
         # the validator accepted, defaulting to 0.0 when the field is not in
-        # the schema at all (participation_order market coordinators ignore
+        # the schema at all (market coordinators ignore
         # bid_price anyway).
         bid_price_raw = decision.get("bid_price")
         bid_price = float(bid_price_raw) if bid_price_raw is not None else 0.0

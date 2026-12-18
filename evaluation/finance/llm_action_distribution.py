@@ -1,13 +1,10 @@
 """Shared LLM action-distribution audit (implement-simulation-skill §7.2).
 
-Every LLM variant is required by the review skill
-(``masim/skills/implement-simulation-skill/09-step5-to-10-review.md``
-§7.2) to expose ``analyze_action_distribution(agent_records) -> dict``.
-
-Historically each scenario carried its own copy of this function which
-lead to drift.  Per Step 7.1 of the same skill ("evaluation-first"),
-the reusable helper lives here and each scenario's LLM analysis module
-simply re-exports it.
+Every LLM variant is expected to expose
+``analyze_action_distribution(agent_records) -> dict`` so action coverage is
+comparable across variants.  Historically each scenario carried its own copy
+of this function, which led to drift; the reusable helper now lives here and
+each scenario's LLM analysis module simply re-exports it.
 
 The function accepts either
 

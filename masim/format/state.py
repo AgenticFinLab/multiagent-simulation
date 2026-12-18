@@ -12,7 +12,7 @@ broadcast ``market_data`` payloads with at least the fields enumerated in
 :data:`REQUIRED_BROADCAST_FIELDS`. Canonical agents read *only* these
 fields, which is what makes them portable between scenarios.
 
-Niche scenarios (e.g. FlashCrash with ``microstructure_book``) attach
+Niche scenarios (e.g. FlashCrash2010 with ``microstructure_book``) attach
 extra fields to the same payload; canonical agents ignore them by
 consulting them through :attr:`StandardMarketState.raw`.
 

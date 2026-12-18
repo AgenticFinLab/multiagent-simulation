@@ -1143,7 +1143,7 @@ class GeneralSimulationRunner(BaseSimulationRunner):
         from masim.simulator.general import GeneralSimulationRunner
 
         runner = GeneralSimulationRunner.from_config(
-            "configs/FlashCrash/Rag/simulation.yml"
+            "configs/AnchoringEffect/Rag/simulation.yml"
         )
         await runner.execute()
     """
@@ -1203,10 +1203,10 @@ def run(
     ----------
     scenario : str
         Human-readable scenario name printed in the banner
-        (e.g. ``"FlashCrash"``).
+        (e.g. ``"AnchoringEffect"``).
     default_config : str
         Config path used when caller omits ``-c``. Always relative to the
-        project root (e.g. ``"configs/FlashCrash/Rag/simulation.yml"``).
+        project root (e.g. ``"configs/AnchoringEffect/Rag/simulation.yml"``).
     variant : str, optional
         Variant label for the banner. Auto-detected from the config path
         when omitted (e.g. ``.../LLM/simulation.yml`` → ``"LLM"``).

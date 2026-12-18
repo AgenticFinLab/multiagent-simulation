@@ -52,14 +52,7 @@ from .broadcast import (
     COORDINATOR_ACTION_TYPES,
     get_coordinator_action_types,
     STOCK_STANDARD_PRICE_IMPACT_SCHEMA,
-    OPINION_ECHO_CHAMBER_CLUSTERING_SCHEMA,
     INFORMATION_SIS_CONTAGION_SCHEMA,
-    FX_CURRENCY_PEG_AND_ATTACK_SCHEMA,
-    BOND_YIELD_SPREAD_INVERSE_SCHEMA,
-    CRYPTO_ALGOSTABLE_DEPEG_SCHEMA,
-    DERIVATIVES_VOL_FEEDBACK_SCHEMA,
-    DEPOSIT_BANK_RUN_DIAMOND_DYBVIG_SCHEMA,
-    CREDIT_MINSKY_CYCLE_SCHEMA,
     validate_broadcast,
     MarketBroadcast,
     get_broadcast_schema,
@@ -88,45 +81,33 @@ from .base_prompts import (
 #
 #     LLM_XXX_SYS = _XXX_PERSONA + "\n\n" + FORMAT_TAIL
 #
-# where ``FORMAT_TAIL`` is imported from one of these three category modules.
+# where ``FORMAT_TAIL`` is imported from one of the two category modules.
 # The category to use is looked up by scenario slug in
 # :data:`SCENARIO_ORDER_FORMAT`; runtime code (:mod:`masim.agents._base`) uses
 # :func:`get_order_format` to plug ``validate_decision`` into
 # :func:`masim.utils.llm_utils.robust_llm_call` so a schema-invalid LLM
 # response is *retried*, never silently defaulted.
-from . import limit_order, maker_taker_order, participation_order
+from . import limit_order, maker_taker_order
 from types import ModuleType
 from typing import Any as _Any, Mapping as _Mapping
 
 SCENARIO_ORDER_FORMAT: dict[str, str] = {
-    # 🧠 Behavioral Biases — canonical limit-order market
-    "HerdEffect":           "limit_order",
-    "DispositionEffect":    "limit_order",
-    "OverconfidenceBias":   "limit_order",
-    "AnchoringEffect":      "limit_order",
-    # 💥 Market Mechanisms
-    "AssetBubble":          "limit_order",
-    "MomentumEffect":       "limit_order",
-    "FlashCrash2010":       "maker_taker_order",  # HFT: needs provides_liquidity
-    "HerdingInformation":   "limit_order",
-    # 📉 Historical Crises
-    "DotComBubble":         "limit_order",
-    "GFC2008":              "limit_order",
-    "GameStopShortSqueeze": "limit_order",
-    "SVBBankRun":           "participation_order",  # bank-run proxy: no bid_price
+    # Retained scenarios with a decision schema.
+    "AnchoringEffect": "limit_order",
+    # HFT: needs provides_liquidity.
+    "FlashCrash2010": "maker_taker_order",
 }
 
 _ORDER_FORMAT_MODULES: dict[str, ModuleType] = {
     "limit_order": limit_order,
     "maker_taker_order": maker_taker_order,
-    "participation_order": participation_order,
 }
 
 
 def get_order_format(scenario_or_name: str) -> ModuleType:
     """Return the category module for a scenario slug OR a raw category name.
 
-    Callers can pass either a scenario slug ("HerdEffect") or the category
+    Callers can pass either a scenario slug ("AnchoringEffect") or the category
     name directly ("limit_order"). Raises :class:`KeyError` if neither
     matches — no silent fallback, so a missing registry entry surfaces
     immediately.
@@ -184,14 +165,7 @@ __all__ = [
     "COORDINATOR_ACTION_TYPES",
     "get_coordinator_action_types",
     "STOCK_STANDARD_PRICE_IMPACT_SCHEMA",
-    "OPINION_ECHO_CHAMBER_CLUSTERING_SCHEMA",
     "INFORMATION_SIS_CONTAGION_SCHEMA",
-    "FX_CURRENCY_PEG_AND_ATTACK_SCHEMA",
-    "BOND_YIELD_SPREAD_INVERSE_SCHEMA",
-    "CRYPTO_ALGOSTABLE_DEPEG_SCHEMA",
-    "DERIVATIVES_VOL_FEEDBACK_SCHEMA",
-    "DEPOSIT_BANK_RUN_DIAMOND_DYBVIG_SCHEMA",
-    "CREDIT_MINSKY_CYCLE_SCHEMA",
     # Structured broadcast + validators
     "validate_broadcast",
     "MarketBroadcast",
@@ -211,7 +185,6 @@ __all__ = [
     # Order-format categories (definition-site concatenation model)
     "limit_order",
     "maker_taker_order",
-    "participation_order",
     "SCENARIO_ORDER_FORMAT",
     "get_order_format",
     "validate_llm_decision",

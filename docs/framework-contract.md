@@ -1,5 +1,9 @@
 # 框架契约 · Player 生命周期与线格式（Framework Contract）
 
+> **范围说明（`simu-improve` 收缩后）**：仓库只保留 3 个样例与 11 个 archetype。
+> 文中 209 archetype / 180 players / 175 legacy 等数字是**收缩前基线**，
+> 用于说明契约的适用范围与历史差距，不代表当前目录内容。
+
 > **本文是 Player 生命周期的权威契约**：`docs/structure.md` §2、`docs/llm-coding-rules.md` §11、
 > `masim/player/general.py` 的 `on_fill` 文档、以及 `scripts/audit_scenario_contract.py` 的检查项都引用本文件。
 >
@@ -144,7 +148,7 @@ perceive()   decide()   act()
 | `require_positive_bid_price()` `:68` | 非 HOLD 单正价强校验（fail-loud） |
 | `clip_order_to_liquidity()` `:148` | 按现金/持仓裁剪数量 |
 | `finalize_rule_order()` `:226` | Rule 路径终结器（`bid_price ≤ 0` 时用 `state.price` 补齐，沿用历史语义） |
-| `finalize_llm_order()` `:290` | LLM 路径终结器（分类感知；仅 `participation_order` 允许显式替换） |
+| `finalize_llm_order()` | LLM 路径终结器（`limit_order` / `maker_taker_order` 均要求非 HOLD 单 `bid_price > 0`，不做静默替换） |
 | `emit_order_envelope()` `:352` | 生成线格式 dict（含 `outbound_messages` 信封） |
 
 `_apply_fill_and_emit_action()`（`_base.py:332`）在 `act()` 中做**纵深防御**：再次调用

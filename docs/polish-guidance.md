@@ -1,3 +1,5 @@
+> **范围说明**：本文引用的 `masim/skills/` 已在 `simu-improve` 收缩中移除；本文保留作为历史流程记录。
+
 # Polish Guidance — Upgrading `examples/` Scenarios
 
 ## 1. Objective

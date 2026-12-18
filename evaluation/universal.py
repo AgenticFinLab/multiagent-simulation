@@ -1,8 +1,7 @@
 """Universal Metric Aggregator — the Layer A entry point for scenario analysis.
 
-This module is the single call every scenario's ``analysis.py`` MUST invoke
-to satisfy Polish Hook 9 (universal-baseline coverage) declared in
-``masim/skills/polish-simulation-pipeline.md §8.3``.
+This module is the single call every scenario's ``analysis.py`` SHOULD invoke
+to cover the universal metric baseline (``STANDARD_METRICS``).
 
 It runs the full 36-metric registered baseline (``STANDARD_METRICS``) from
 ``evaluation.finance``, groups the results by category, writes a
@@ -33,8 +32,9 @@ Public entry points
 Anchor
 ------
 
-See ``masim/skills/polish-simulation-pipeline.md §8.6`` for the three-layer
-metric taxonomy (Layer A universal / Layer B scenario / Layer C variant).
+See ``docs/design/architecture.md`` for the runtime overview; this module is
+Layer A of the three-layer metric taxonomy (Layer A universal / Layer B
+scenario / Layer C variant).
 """
 
 from __future__ import annotations

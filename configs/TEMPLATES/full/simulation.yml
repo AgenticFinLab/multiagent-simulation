@@ -32,10 +32,10 @@
 #   Rag:      ARK_API_KEY + HUNYUAN_API_KEY (embedding) + MINERU_API_KEY (PDF parsing)
 #
 # Reference Implementations:
-#   Rule:     configs/AssetBubble/Rule/
-#   LLM:      configs/AssetBubble/LLM/
-#   RuleLLM:  configs/AssetBubble/RuleLLM/
-#   Rag:      configs/AssetBubble/Rag/
+#   Rule:     configs/AnchoringEffect/Rule/
+#   LLM:      configs/AnchoringEffect/LLM/
+#   RuleLLM:  configs/AnchoringEffect/RuleLLM/
+#   Rag:      configs/AnchoringEffect/Rag/
 #
 # Usage:
 #   python examples/[SCENARIO_NAME]/[Variant]/run_[scenario]_[variant].py \

@@ -99,7 +99,7 @@ class CanonicalRagPlayer(CanonicalLLMPlayer):
         Default implementation mentions only fields guaranteed by the
         canonical broadcast contract (:mod:`masim.format.state`) so
         every scenario gets a sensible baseline.  Behavioural /
-        micro-structure scenarios (Anchoring, Herding, FlashCrash, …)
+        micro-structure scenarios (AnchoringEffect, FlashCrash2010, …)
         should override to weave in their own signal vocabulary — but
         keep the query short (a few sentences at most) so the RAG
         index's chunk-level similarity remains meaningful.

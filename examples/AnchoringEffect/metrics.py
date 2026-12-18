@@ -1,7 +1,7 @@
 """AnchoringEffect — Metric Catalogue.
 
 Authoritative reference: ``masim/evaluation/README.md`` (see also
-``masim/skills/implement-simulation-skill/10-evaluation-architecture.md``).
+``evaluation/README.md``).
 This scenario-root module MUST NOT re-implement any function that is already
 provided by ``evaluation``; it may only import + register standard
 metrics and add scenario-specific ones.

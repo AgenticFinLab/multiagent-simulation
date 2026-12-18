@@ -70,8 +70,7 @@ AGENT_POOL_ROOT = PROJECT_ROOT / "agent_library" / "defines"
 IMAGE_ROOT = AGENT_POOL_ROOT / "agent_images"
 ICON_ROOT = IMAGE_ROOT / "icons"
 # Market coordinator icons live one level under the participant-icon root.
-# Filename convention: {market-type}-{coordinator-stem}.png (see
-# masim/skills/market-icon-generation-skill.md). Path resolution for a
+# Filename convention: {coordinator-stem}.png. Path resolution for a
 # given scenario is delegated to config_loader.get_market_icon_path(),
 # which reads the ``archetype:`` field from the scenario's players.yml.
 MARKET_ICON_ROOT = ICON_ROOT / "market"
@@ -2579,7 +2578,7 @@ def _show_market_archetype_dialog(scenario_base: str) -> None:
         st.caption(
             f"Bound to scenario `{scenario_base}` via "
             "`players.yml \u2192 market.archetype:` \u2014 see "
-            "`masim/skills/market-design-skill.md` for the field spec."
+            "the market archetype profile under `agent_library/defines/market/` for the field spec."
         )
     st.divider()
 
@@ -2587,7 +2586,7 @@ def _show_market_archetype_dialog(scenario_base: str) -> None:
         st.warning(
             f"Archetype profile missing at "
             f"`agent_library/defines/market/{stem}.md`. Add the profile "
-            "following `masim/skills/market-design-skill.md`."
+            "following the market archetype profile conventions."
         )
         return
     st.caption(f"Source: `agent_library/defines/market/{profile_path.name}`")

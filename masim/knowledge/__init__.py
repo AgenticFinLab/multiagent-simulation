@@ -83,7 +83,7 @@ Typical usage in a player perceive() initializer
     resolved = resource_manager.resolve_agent_knowledge(
         agent_id="ragllm_momentum_1",
         private_knowledge=private_knowledge_config,
-        record_path="EXPERIMENT/AssetBubble/Rag/records",
+        record_path="EXPERIMENT/AnchoringEffect/Rag/records",
     )
 
     # Build or load RAG store using resolved config

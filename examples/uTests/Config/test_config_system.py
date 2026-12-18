@@ -22,7 +22,7 @@ from masim.simulator.config_schema import (
 )
 from masim.utils.config import expand_player_instances, load_config, validate_config
 
-_DEMO_CONFIG = PROJECT_ROOT / "configs" / "Demo" / "simulation.yml"
+_SHIPPED_CONFIG = PROJECT_ROOT / "configs" / "AnchoringEffect" / "Rule" / "simulation.yml"
 
 # Two templates: one single-instance and one that expands into spoke_1/spoke_2.
 _PLAYERS_TWO = """\
@@ -121,10 +121,10 @@ hub:
         with self.assertRaises(FileNotFoundError):
             load_config(path)
 
-    def test_the_shipped_demo_config_resolves_its_includes(self) -> None:
-        config = load_config(str(_DEMO_CONFIG))
-        self.assertEqual(config["setting"]["name"], "demo_simulation")
-        self.assertIn("coordinator", config["players"])
+    def test_the_shipped_example_config_resolves_its_includes(self) -> None:
+        config = load_config(str(_SHIPPED_CONFIG))
+        self.assertEqual(config["setting"]["name"], "anchoring_effect_simulation")
+        self.assertIn("market", config["players"])
         self.assertEqual(config["topology"]["type"], "star")
 
 
@@ -200,7 +200,7 @@ class TestBoundaryValidation(_ConfigFixture):
     """The pydantic schema is the fail-loud boundary into the simulation core."""
 
     def test_a_real_shipped_config_passes_the_boundary(self) -> None:
-        config = load_config(str(_DEMO_CONFIG))
+        config = load_config(str(_SHIPPED_CONFIG))
         self.assertIs(validate_simulation_config(config), config)
 
     def test_a_generated_config_passes_the_boundary(self) -> None:
@@ -241,9 +241,9 @@ class TestBoundaryValidation(_ConfigFixture):
         self.assertEqual(repr(config), before)
 
     def test_load_and_validate_config_returns_a_runtime_dataclass(self) -> None:
-        sim_config = load_and_validate_config(str(_DEMO_CONFIG))
+        sim_config = load_and_validate_config(str(_SHIPPED_CONFIG))
         self.assertIsInstance(sim_config, SimulationConfig)
-        self.assertEqual(sim_config.setting["name"], "demo_simulation")
+        self.assertEqual(sim_config.setting["name"], "anchoring_effect_simulation")
         self.assertTrue(sim_config.simulation_id)
 
 

@@ -7,8 +7,8 @@
 | Name        | RumorSpread                                                                                                          |
 | Domain      | opinion                                                                                                              |
 | Phenomenon  | Unverified information propagates through gullible and distorting relayers faster than fact-checkers can correct it. |
-| Pipeline    | masim/skills/polish-simulation-pipeline.md                                                                           |
-| Target Spec | masim/skills/define-simulation-scenario-skill.md (v1.2)                                                              |
+| Pipeline    | docs/design/architecture.md                                                                           |
+| Target Spec | docs/design/README.md (v1.2)                                                              |
 
 ## §2 Phenomenon Statement
 

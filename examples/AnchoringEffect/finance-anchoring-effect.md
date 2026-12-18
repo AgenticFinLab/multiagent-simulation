@@ -7,8 +7,8 @@
 | Name        | AnchoringEffect                                                                                                                             |
 | Domain      | finance                                                                                                                                     |
 | Phenomenon  | Traders anchor to stale reference prices and under-adjust to new information, creating persistent mispricing relative to fundamental value. |
-| Pipeline    | masim/skills/create-simulation-pipeline.md                                                                                                  |
-| Target Spec | masim/skills/define-simulation-scenario-skill.md (v1.2)                                                                                     |
+| Pipeline    | docs/design/README.md                                                                                                  |
+| Target Spec | docs/design/README.md (v1.2)                                                                                     |
 
 ## §2 Phenomenon Statement
 

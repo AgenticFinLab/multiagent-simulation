@@ -77,7 +77,7 @@ def _load_module_by_file(module_path: str) -> ModuleType:
     """Load a module by resolving its dotted path to a file under project root.
 
     Necessary for ``CUSTOMIZED_SIMULATION`` bundles whose directory names
-    contain hyphens (e.g. ``team-foo-bar-a4fc6d93-HerdEffect``) — those names
+    contain hyphens (e.g. ``team-foo-bar-a4fc6d93-AnchoringEffect``) — those names
     are illegal in Python ``import`` syntax, so :func:`importlib.import_module`
     cannot resolve them.  We map the dotted path to
     ``<project_root>/<part1>/<part2>/…/<partN>.py`` and load it via
@@ -136,7 +136,7 @@ def _load_dotted(reference: str) -> str:
     Two lookup strategies are tried in order:
 
     1. Standard :func:`importlib.import_module` — works for shipped scenarios
-       (``examples.HerdEffect.LLM.prompts``) and any importable package path.
+       (``examples.AnchoringEffect.LLM.prompts``) and any importable package path.
     2. File-path fallback via :func:`_load_module_by_file` — required for
        ``CUSTOMIZED_SIMULATION`` bundle references whose directory names
        contain hyphens and are therefore not valid Python identifiers.
@@ -172,13 +172,13 @@ def _scenario_from_sys_ref(sys_ref: str) -> str:
 
     Shipped scenario::
 
-        "examples.HerdEffect.LLM.prompts:LLM_MOMENTUM_SYS"
-        → "HerdEffect"
+        "examples.AnchoringEffect.LLM.prompts:LLM_MOMENTUM_SYS"
+        → "AnchoringEffect"
 
-    CUSTOMIZED_SIMULATION bundle (Build a Project)::
+    A bundle-prefixed import path::
 
-        "examples.CUSTOMIZED_SIMULATION.team-sijiatest-MyTest-a4fc6d93-HerdEffect.Default.LLM.prompts:LLM_MOMENTUM_SYS"
-        → "HerdEffect"   (last hyphen-segment of the bundle name)
+        "my_team.bundle.AnchoringEffect.LLM.prompts:LLM_MOMENTUM_SYS"
+        → "AnchoringEffect"   (last hyphen-segment of the bundle name)
 
     Any other shape raises :class:`RuntimeError` — silent fallback would
     defeat the strict-validation regime that the whole refactor is built on.
@@ -948,8 +948,8 @@ class CanonicalLLMPlayer(MarketPerceptionMixin, BookkeepingMixin, SeededRngMixin
     def _order_format_category(self) -> str:
         """Return this LLM agent's order-format category name.
 
-        The category (``"limit_order"`` / ``"maker_taker_order"`` /
-        ``"participation_order"``) is derived from ``sys_message_ref`` via
+        The category (``"limit_order"`` / ``"maker_taker_order"``) is derived
+        from ``sys_message_ref`` via
         :func:`_scenario_from_sys_ref` + :func:`masim.format.get_order_format`
         and cached in ``custom_state`` so subsequent calls (e.g. from
         :meth:`_finalize_llm_order`) are O(1).
@@ -1060,10 +1060,6 @@ class CanonicalLLMPlayer(MarketPerceptionMixin, BookkeepingMixin, SeededRngMixin
           carry ``bid_price > 0``.  The category ``validate_decision`` already
           enforces this at LLM output; any ``BUY``/``SELL`` reaching this
           method with ``bid_price <= 0`` triggers :class:`ValueError`.
-        * ``participation_order`` — this category intentionally omits
-          ``bid_price`` at the LLM/schema layer; the helper records
-          ``state.price`` on the finalised order **explicitly** so
-          downstream cash bookkeeping still has a numeric reference.
         """
         return finalize_llm_order(
             order,

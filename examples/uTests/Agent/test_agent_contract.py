@@ -5,8 +5,9 @@ Two layers, and the split is the point:
 * ``masim.agents`` — the **platform templates**: four canonical bases
   (Rule / LLM / RAG / Market Coordinator) sharing ``GeneralPlayer`` + the
   per-agent RNG. The platform never imports a concrete archetype.
-* ``agent_library`` — the **concrete library**: 209 archetypes plus their
-  profiles. It imports the templates, never the other way around.
+* ``agent_library`` — the **concrete library**: the small set of archetypes
+  retained for the three example scenarios, plus their profiles. It imports
+  the templates, never the other way around.
 
 Archetypes fill only the sanctioned hooks and never override
 ``perceive``/``decide``/``act``.
@@ -24,15 +25,9 @@ _TEMPLATES_ROOT = PROJECT_ROOT / "masim" / "agents"
 _AGENTS_ROOT = PROJECT_ROOT / "agent_library"
 _ARCHETYPE_PARTS = ("finance", "market", "opinion")
 
-# The only archetypes allowed to override ``on_fill`` (docs/framework-contract.md
-# §4): each maintains per-fill state such as VWAP anchors or cost basis.
-_DOCUMENTED_ON_FILL = {
-    "RuleDispositionInvestor",
-    "RuleDispositionTrader",
-    "RuleEndowedHolder",
-    "RuleInstitutionalInvestor",
-    "RuleLongTermInvestor",
-}
+# The only archetype allowed to override ``on_fill`` (docs/framework-contract.md
+# §4): it maintains per-fill state such as cost basis.
+_DOCUMENTED_ON_FILL = {"RuleDispositionTrader"}
 
 
 def _archetype_classes() -> Iterator[Tuple[Any, ast.ClassDef, Dict[str, Any]]]:
@@ -108,7 +103,7 @@ class TestCanonicalBases(unittest.TestCase):
         import agent_library as agents
         from masim.agents._base import CanonicalLLMPlayer, CanonicalRulePlayer
 
-        self.assertGreater(len(agents.REGISTRY), 100)
+        self.assertEqual(len(agents.REGISTRY), 9)
         for archetype, (rule_cls, llm_cls) in agents.REGISTRY.items():
             with self.subTest(archetype=archetype):
                 self.assertTrue(issubclass(rule_cls, CanonicalRulePlayer))
@@ -158,7 +153,7 @@ class TestArchetypeDiscipline(unittest.TestCase):
             if "decide_order" not in methods:
                 missing.append(f"{path.name}:{node.name}")
         # Guard against a green-but-vacuous scan if the packages move.
-        self.assertGreater(scanned, 100)
+        self.assertEqual(scanned, 9)
         self.assertEqual(missing, [], "Rule archetypes must implement decide_order")
 
     def test_archetypes_never_override_perceive_decide_or_act(self) -> None:
@@ -169,7 +164,7 @@ class TestArchetypeDiscipline(unittest.TestCase):
             for forbidden in ("perceive", "decide", "act"):
                 if forbidden in methods:
                     offenders.append(f"{path.name}:{node.name}.{forbidden}")
-        self.assertGreater(scanned, 300)
+        self.assertEqual(scanned, 20)
         self.assertEqual(
             offenders,
             [],

@@ -58,7 +58,7 @@ Usage
 -----
     from masim.utils import load_config, load_results
 
-    config  = load_config("configs/AssetBubble/simulation.yml")
+    config  = load_config("configs/AnchoringEffect/Rule/simulation.yml")
     results = load_results(config)          # nothing read yet
 
     # Iterate players
