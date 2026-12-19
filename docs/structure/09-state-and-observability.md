@@ -25,7 +25,9 @@
 
 ## 3. 目录布局
 
-`setting.record_path` 是唯一路径源。以 `record_path = <run_root>/records` 为例：
+Persona 侧的 storage / monitoring / checkpoint 路径由 `setting.record_path` 派生；
+`communication.storage_path` 是另一个独立配置。以 `record_path = <run_root>/records`
+为例：
 
 ```text
 <run_root>/

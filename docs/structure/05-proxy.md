@@ -37,8 +37,8 @@ Proxy 是 Persona 与基础设施之间的薄适配层；它们是普通对象�
 
 `SendReceiveConfig` 有 `message_timeout_ms`、`enable_compression`、
 `max_message_size_bytes`、`record_path`、`is_record_messages` 等字段；当前核心
-只使用与队列直接相关的行为，前三个超时/压缩/大小字段**尚未在投递路径中生效**
-（见边界文档）。
+只使用与队列直接相关的行为，这些字段（超时/压缩/大小，以及 record_path /
+is_record_messages）**尚未在投递路径中生效**（见边界文档）。
 
 ## 3. StorageProxy
 

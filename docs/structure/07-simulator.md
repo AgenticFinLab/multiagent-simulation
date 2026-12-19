@@ -16,7 +16,7 @@
 
 | block | 必填/要点 |
 |-------|-----------|
-| `setting` | `name`、`record_path`、`round_history_limit`、`total_rounds`；`seed` 可选；`save_diagram_interval` 可选 |
+| `setting` | `name`、`record_path`、`round_history_limit`、`total_rounds`；`seed` 可选；`save_diagram_interval` 在 schema 里可选，但 `run_round()` 直接读取该键并按整数比较（见边界文档） |
 | `topology` | `type`、非空 `sources`、`connections`（sender → targets） |
 | `communication` | `storage_path`；`record_messages`、`message_block_size` 有默认 |
 | `players` | 非空；每项需 `name`、`num_instances`、`class`（别名 `class:`），可带 `config`、`persona` |
@@ -29,13 +29,17 @@
 `load_config()` 在 validation 之前已经完成：`!include`、环境变量插值、
 `num_instances` 展开（包括 topology 引用同步展开）。
 
+注意：pydantic 只校验、不把 schema 默认值写回原始 dict；`run()` 会调用
+`validate_simulation_config()`，但 `BaseSimulationRunner.from_config()` 不会自动
+校验。程序化入口应显式调用校验，并确保 `setting`/`communication` 的可选键确实存在。
+
 ## 2. GeneralSimulator 的 setup
 
 - `ensure_ray(config.ray)` 初始化/连接 Ray；
 - `TopologyGraph(config.topology)`；
 - `_launch_player_personas()`：逐 player 构造 `PlayerConfig`（`setting.seed` 注入
   `extras["seed"]`），从 `setting.record_path` 派生每个 player 的
-  storage/monitoring 路径，然后创建 `ray.remote(PlayerPersona)` actor；
+  storage/checkpoint/monitoring 路径，然后创建 `ray.remote(PlayerPersona)` actor；
 - 并发 `initialize()` 所有 Persona；
 - `_setup_topology()`：先发局部 `{targets, senders}` 切片，再发已过滤的 peer
   handles，最后画 round 0 拓扑图；

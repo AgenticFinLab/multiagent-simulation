@@ -8,10 +8,10 @@
 Persona 是 Simulator 与外界的唯一接口：Simulator 不直接访问内部 `Player`。
 
 `BasePersona.__init__(player_class, player_config, persona_config=None)` 保存：
-`player_class`、`player_config`、`identity`、`persona_config`、`player`（延迟创建）、
-`message_proxy` / `storage` / `monitoring`、`peer_handles`、当前轮次以及**局部**
-拓扑切片（`_topology_targets` / `_topology_senders`）。完整 `TopologyGraph` 只在
-Simulator 中。
+`player_class`、`player_config`、`identity`、`config`（传入的 persona_config）、
+`player`（延迟创建）、`message_proxy` / `storage` / `monitoring`、`peer_handles`、
+当前轮次以及**局部**拓扑切片（`_topology_targets` / `_topology_senders`）。完整
+`TopologyGraph` 只在 Simulator 中。
 
 `BasePersona` 的抽象方法：`initialize`、`shutdown`、`operate`、
 `get_state_snapshot`、`save_state`、`load_state`、`set_topology`、
@@ -30,9 +30,11 @@ Simulator 中。
    `SendReceiveProxy`（都带 `owner=self`）；
 5. 标记 `is_initialized=True`。
 
-`proxy` 配置必须含 `storage`（`record_path` 等）、`monitoring`（`record_path`、
-`monitor_hot_limit`）和 `communication`（`record_path` 等）块；Simulator 会把
-`setting.record_path` 下的派生路径填进去。`resource:` 块已无对应代理，当前被忽略。
+`proxy` 配置必须含 `storage`、`monitoring`、`communication` 三个子块：Simulator
+会把 `setting.record_path` 派生的 storage `record_path` / `checkpoint_dir` 与
+monitoring `record_path` 填入对应子块；`communication` 子块按 persona 配置原样
+传入（`SendReceiveConfig.record_path` 不是由这里派生的，当前也未被代理读取）。
+`resource:` 块已无对应代理，当前被忽略。
 
 ## 3. operate() 主流程
 
@@ -69,7 +71,7 @@ Simulator 中。
 ## 5. 状态与关闭
 
 - `get_state_snapshot()`：返回 `player.state` 的 turn/step 计数、耗时和
-  `custom_state` 的只读快照；
+  `custom_state`（直接引用，不是深拷贝）；
 - `save_state()` / `load_state()`：委托给 Player 的 `save_state/load_state`；
 - `shutdown()`：先 `player.shutdown()`（Player 会 flush 自己的 HistoryBuffer），
   再依次 shutdown `monitoring`、`storage`、`message_proxy`。监控代理的 flush 很

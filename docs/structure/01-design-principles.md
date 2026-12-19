@@ -10,8 +10,9 @@ Player 的本质是"能按 `perceive → decide → act` 产出 `Action`"，不�
 `GeneralPlayer` 给出最小可用的默认实现。
 依据：[`player/base.py`](../../masim/player/base.py)、[`player/general.py`](../../masim/player/general.py)。
 
-**推论**：`Action.payload`、`Observation`、`Info.payload` 只接受可序列化的
-dict / list / ndarray / bytes；Action 描述"做什么"，不依赖具体领域语义。
+**推论**：`PayloadType` 声明为 dict / ndarray / bytes（`Action`/`LocalObservation`
+的运行时校验额外接受 list；`Info` 不做运行时校验）。Action 描述"做什么"，
+不依赖具体领域语义。
 
 ## P2 · 三层抽象：What / When / How
 
@@ -30,7 +31,7 @@ dict / list / ndarray / bytes；Action 描述"做什么"，不依赖具体领域
 |------|------------|------|
 | Player 内部状态 | Player | `self.state.custom_state` 由 Player 自己读写 |
 | 消息收发队列 | `SendReceiveProxy` | Player 只能通过 Persona 的投递拿 Info |
-| 属性/轮次记录 | `StorageProxy` | 按 player id 分目录，经 Persona 写入 |
+| 消息/轮次记录 | `StorageProxy` | 按 player id 分目录，经 Persona 写入 |
 | 监控事件/指标 | `MonitoringProxy` | HistoryBuffer 热+冷，Persona shutdown 时 flush |
 | 线的编码与投递 | `CommunicationChannel` | Simulator 持有；不碰 Player 的业务状态 |
 | 拓扑、轮次、actor handles | `GeneralSimulator` | actor 只拿自己的局部切片 |
@@ -93,7 +94,7 @@ Simulator 只把 **局部切片**（`targets` / `senders`）和该 actor 的目�
 
 ## P8 · 接口与实现分离
 
-`*_`/`base.py` 保持抽象定义（ABC、dataclass、文档、方法体 `...`）；`general.py`
+各模块的 `base.py` 保持抽象定义（ABC、dataclass、文档、方法体 `...`）；`general.py`
 放可运行的默认实现。Player、Persona、Proxy、CommunicationChannel、Simulator
 各自都有一条 `base.py → general.py` 的层次。新增行为优先扩展子类或组合，而不是
 把领域逻辑写进基类。
@@ -122,8 +123,8 @@ Simulator 只把 **局部切片**（`targets` / `senders`）和该 actor 的目�
 `HistoryBuffer` 把最近若干条放在内存 deque，溢出条目写入
 `BlockBasedStoreManager`；`Player.shutdown()` 会把 `custom_state` 里的
 HistoryBuffer flush 一次。`StorageProxy` 的轮次/消息记录按 player id 隔离目录，
-`record_path` 是产物目录的唯一来源（Persona 的 storage/checkpoint/monitoring
-路径由 Simulator 从它派生）。
+`setting.record_path` 是 Persona 侧 storage/checkpoint/monitoring 路径的唯一来源
+（由 Simulator 派生）；channel 的 `communication.storage_path` 是另一个独立配置项。
 
 依据：[`utils/history.py`](../../masim/utils/history.py)、
 [`proxy/general.py`](../../masim/proxy/general.py)、[`simulator/general.py`](../../masim/simulator/general.py)。

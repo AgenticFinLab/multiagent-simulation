@@ -30,8 +30,9 @@ target** 生成一条 Message：`payload` 是内容信封
 
 接收侧 `SendReceiveProxy.handle_incoming()` 把信封拆回：
 `payload["content"]` → `Info.payload`，并复制 `content_type`/`extras`，写入
-`sender_id`/`time_received`；`Message.extras["round_num"]` 合并进 `Info.extras`
-（否则反馈边/同层消息无法知道它属于哪一轮）。
+`sender_id`/`time_received`；若 content extras 没有 `round_num`，则用
+`Message.extras["round_num"]` 补入 `Info.extras`（否则反馈边/同层消息无法知道
+它属于哪一轮）。
 
 ## 3. Channel 抽象与 GeneralCommunicationChannel
 
@@ -59,8 +60,10 @@ Message
   按轮独立递增）；
 - `shutdown()` 尝试 flush message store。
 
-配置：`GeneralCommunicationChannel(config)` 读取 `storage_path`、可选
-`record_messages`；`CommunicationConfig` 相关的 schema 要求 `storage_path`。
+配置：`GeneralCommunicationChannel(config)` 读取 `storage_path`、`record_messages`；
+`_ensure_message_store()` 还读取 `message_block_size`。`CommunicationSchema` 要求
+`storage_path`，并把 `record_messages` / `message_block_size` 声明为有默认值的
+字段；但校验不回写原始 dict，直接构造 channel 时应确保这些键存在。
 
 ## 4. 完整路径（一轮的 dispatch）
 

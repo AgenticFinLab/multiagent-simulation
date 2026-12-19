@@ -9,7 +9,7 @@
 ```text
 simulation.yml
   → load_config(path)          # !include、环境变量、num_instances 展开
-  → validate_simulation_config()   # 可选但推荐的入口校验（pydantic）
+  → validate_simulation_config()   # 推荐的入口校验；run() 会调用，from_config() 不会
   → SimulationConfig(**cfg)    # setting / ray / players / topology / ...
   → GeneralSimulator(config) / GeneralSimulationRunner(config)
 ```
@@ -62,8 +62,8 @@ write_resume_checkpoint(record_path, round_num)   # 原子写 .masim-progress.js
 ```
 
 `bootstrap=True` 是本次进程的第一轮，用于让 level-0 发起者在没有入向消息时也能
-启动（特别是 `--resume` 从中间轮开始时）。它由 Simulator 显式传递，不再用
-`round_num == 1` 猜测。
+启动（特别是 `--resume` 从中间轮开始时）。Simulator 显式传递该标记；
+`GeneralPlayer.is_received_ready` 仅在未传 bootstrap 时保留 `round_num == 1` 的兼容判断。
 
 ## 4. Persona.operate()
 

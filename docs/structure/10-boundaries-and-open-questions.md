@@ -22,9 +22,12 @@
 | resume 不恢复状态 | `run(resume=True)` 只跳过已完成轮次；`save_state/load_state` 无调用方 | 中断后 actor 从配置重新初始化，连续状态不保留 |
 | 同层/反馈边就绪 | `GeneralPlayer.is_received_ready` 默认要求全部 `expected_senders` 已到齐 | 同层边或回边需要 override；否则会 `RuntimeError` |
 | 消息优先级未生效 | `MessagePriority` 被定义、序列化；投递按 `by_recipient` 顺序批处理 | 没有优先级队列/抢占 |
-| 超时/压缩/大小上限未生效 | `SendReceiveConfig` 有 `message_timeout_ms`、`enable_compression`、`max_message_size_bytes` 字段 | 当前不会按它们限流或压缩 |
+| 超时/压缩/大小上限未生效 | `SendReceiveConfig` 有 `message_timeout_ms`、`enable_compression`、`max_message_size_bytes`（以及 `record_path` / `is_record_messages`）字段 | 当前代理不读取它们，不会按它们限流、压缩或记录 |
+| schema 默认值不回写 | `validate_simulation_config()` 只 `model_validate` 后返回原 dict；`communication.record_messages` / `message_block_size` 的默认值不会出现在 raw dict 中 | 省略这两个键时 `GeneralCommunicationChannel` 会 `KeyError`，需要显式写全 |
+| diagram interval 键必须存在 | `save_diagram_interval` 在 schema 中可选（默认 `None`），但 `run_round()` 直接读取 `config.setting["save_diagram_interval"]` 并与 `0` 比较 | 省略或为 `None` 会在轮尾出错；应显式设为非负整数（`0` 关闭） |
+| `from_config()` 不校验 | `BaseSimulationRunner.from_config()` 只 `load_config` 后直接构造 `SimulationConfig`，不调用 schema 校验 | 程序化入口需要自己调用 `validate_simulation_config()` |
 | checkpoint 未接线 | `StorageConfig` 有 `checkpoint_dir`，`BaseProxy` 文档提到 checkpoint | 当前没有自动 checkpoint/restore |
-| `ProxyResult` 只在基类 | 具体 Proxy 的常用方法直接返回值/副作用 | 结果包装还不是统一约定 |
+| `ProxyResult` 未统一使用 | `ProxyResult` 在基类定义并导出，但具体 Proxy 的常用方法直接返回值/副作用 | 结果包装还不是统一约定 |
 | `RESOURCE` 枚举保留 | `ProxyType.RESOURCE` 还在，`ResourceProxy` 已删 | 只是预留槽位 |
 | 动态拓扑需手工通知 | 改 `topology.graph` 后要 `invalidate_levels_cache()` + `_update_actor_topology_slices()` | 漏掉会让调度使用旧层级/旧 handles |
 | `run()`/`run_round()` 状态耦合 | 直接调用 `run_round()` 的嵌入方要自己处理 bootstrap、history、metrics 初始化 | 嵌入路径比 `run()` 更易遗漏 |

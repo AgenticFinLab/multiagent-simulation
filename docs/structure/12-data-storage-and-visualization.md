@@ -11,7 +11,7 @@
 ```yaml
 setting:
   record_path: "<run_root>/records"     # storage 的根目录
-  save_diagram_interval: 50             # 拓扑图限流；0/None 关闭
+  save_diagram_interval: 50             # 拓扑图限流；0 关闭（需显式给整数）
 communication:
   storage_path: "<run_root>/communication"
   record_messages: true
