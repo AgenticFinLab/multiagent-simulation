@@ -101,8 +101,70 @@ class SettingSchema(BaseModel):
     save_diagram_interval: Optional[int] = Field(default=None, ge=0)
 
 
+class PortSchema(BaseModel):
+    """One declared node-local input or output port."""
+
+    model_config = ConfigDict(extra="allow")
+
+    id: str = Field(min_length=1, description="Node-local port identifier.")
+    required: bool = True
+    policy_class: Optional[str] = None
+    policy_config: Dict[str, Any] = Field(default_factory=dict)
+
+
+class TopologyNodeSchema(BaseModel):
+    """Per-node port overrides under ``topology.nodes``."""
+
+    model_config = ConfigDict(extra="allow")
+
+    input_ports: Optional[List[Union[str, PortSchema]]] = None
+    output_ports: Optional[List[Union[str, PortSchema]]] = None
+
+
+class ControllerSpecSchema(BaseModel):
+    """Declarative ``<class + config>`` spec for a runtime controller."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    class_: str = Field(alias="class", min_length=1)
+    controller_config: Dict[str, Any] = Field(default_factory=dict)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _accept_compatibility_aliases(cls, value: Any) -> Any:
+        """Map the accepted alias spellings to the canonical fields."""
+        if not isinstance(value, dict):
+            return value
+        data = dict(value)
+        if "class" not in data and "controller_class" in data:
+            data["class"] = data["controller_class"]
+        if "controller_config" not in data and "config" in data:
+            data["controller_config"] = data["config"]
+        return data
+
+
+class RoundEnvelopeRouteSchema(BaseModel):
+    """One static cross-round route from an output to input port addresses."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    id: str = Field(min_length=1)
+    from_: str = Field(alias="from", min_length=1)
+    to: Union[str, List[str]]
+
+
+class TopologyRoundSchema(BaseModel):
+    """``topology.round`` — round count and transition policy."""
+
+    model_config = ConfigDict(extra="allow")
+
+    num_rounds: Optional[int] = Field(default=None, ge=1)
+    transition_controller: Optional[ControllerSpecSchema] = None
+    round_envelope_routes: List[RoundEnvelopeRouteSchema] = Field(default_factory=list)
+
+
 class TopologySchema(BaseModel):
-    """``topology:`` block — graph structure driving execution order."""
+    """``topology:`` block — compiled nodes, ports, edges, controllers and rounds."""
 
     model_config = ConfigDict(extra="allow")
 
@@ -118,6 +180,12 @@ class TopologySchema(BaseModel):
         ...,
         description="Adjacency map: sender_key -> [target_key, ...].",
     )
+    id: Optional[str] = None
+    name: Optional[str] = None
+    nodes: Dict[str, TopologyNodeSchema] = Field(default_factory=dict)
+    controller: Optional[ControllerSpecSchema] = None
+    round: TopologyRoundSchema = Field(default_factory=TopologyRoundSchema)
+    output_ports: Union[str, List[str]] = Field(default_factory=list)
 
     @field_validator("sources")
     @classmethod
@@ -276,6 +344,10 @@ class SimulationConfigSchema(BaseModel):
                         f"topology.connections[{sender!r}] -> {target!r} (target)"
                     )
 
+        for node_id in self.topology.nodes:
+            if node_id not in player_keys:
+                missing.append(f"topology.nodes[{node_id!r}]")
+
         for player_id, block in self.players.items():
             if block.config.get("identity") != player_id:
                 missing.append(
@@ -350,11 +422,16 @@ def load_and_validate_config(
 
 __all__ = [
     "CommunicationSchema",
+    "ControllerSpecSchema",
     "EnvironmentSchema",
     "PlayerBlockSchema",
+    "PortSchema",
     "RaySchema",
+    "RoundEnvelopeRouteSchema",
     "SettingSchema",
     "SimulationConfigSchema",
+    "TopologyNodeSchema",
+    "TopologyRoundSchema",
     "TopologySchema",
     "load_and_validate_config",
     "validate_simulation_config",

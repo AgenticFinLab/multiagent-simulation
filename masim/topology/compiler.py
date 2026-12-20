@@ -236,10 +236,10 @@ def compile_topology(
 ) -> Topology:
     """Compile the raw simulation topology block into a validated Topology.
 
-    The legacy adjacency map (``sources`` / ``connections``) is expanded into
-    explicit default input/output ports. This keeps old configurations working
-    while the new topology model gains stable node, port, edge and level
-    identities.
+    The adjacency map (``sources`` / ``connections``) is expanded into explicit
+    default input/output ports. Optional ``nodes`` port declarations override
+    those defaults; the new topology model keeps stable node, port, edge and
+    level identities.
 
     Args:
         topology_config: The raw ``topology:`` block from simulation config.

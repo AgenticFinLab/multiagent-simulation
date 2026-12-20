@@ -58,7 +58,7 @@ storage 路径、消息 sender 与 topology node 都以它为身份。
 
 ## 4. topology
 
-必填 legacy 字段：
+必填的拓扑邻接字段：
 
 ```text
 type: "directed" 等
@@ -66,11 +66,11 @@ sources: [node_id, ...]        # 非空；必须精确等于零入度节点
 connections: {source: [target, ...]}
 ```
 
-可选字段：
+可选字段（与 `TopologySchema` 的嵌套 schema 一一对应）：
 
 ```text
 nodes:
-  <node_id>:
+  <node_id>:                   # 只能覆盖已有 player 的端口声明
     input_ports: [inbox | {id, required, policy_class, policy_config}]
     output_ports: [...]
 controller: {class: "module:Class", controller_config: {...}}
@@ -86,9 +86,13 @@ id: ...
 name: ...
 ```
 
+`TopologySchema` 用 `TopologyNodeSchema`、`PortSchema`、`ControllerSpecSchema`、
+`TopologyRoundSchema`、`RoundEnvelopeRouteSchema` 校验这些块；`compile_topology()`
+再做端口/边引用、重复、环路与可达性校验。
+
 说明：
 
-- `connections` 是 legacy 邻接写法；节点只声明一个输出/输入端口时自动映射到它，
+- `connections` 是当前拓扑的邻接写法；节点只声明一个输出/输入端口时自动映射到它，
   多个端口时必须使用 `outbox` / `inbox` 默认名，否则报歧义错误。
 - `sources` 与零入度节点必须完全一致；`connections` 引用必须存在；重复边、未知边、
   环、不可达节点都会让 `compile_topology()` 抛 `TopologyError`。

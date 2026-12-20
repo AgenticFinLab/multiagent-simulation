@@ -17,7 +17,7 @@
 | block | 必填/要点 |
 |-------|-----------|
 | `setting` | `name`、`record_path`、`round_history_limit`、`total_rounds`；`seed` 可选；`save_diagram_interval` 可选（缺省或 0 关闭） |
-| `topology` | `type`、非空 `sources`、`connections`（sender → targets） |
+| `topology` | `type`、非空 `sources`、`connections`（sender → targets）；可选 `nodes` 端口覆盖、`controller`、`round`、`output_ports` |
 | `communication` | `storage_path`；`record_messages`、`message_block_size` 可选，默认 True / 500 |
 | `players` | 非空；每项需 `name`、`num_instances`、`class`；`config.identity` 必填；`node_actor` 可省略，proxy 子块由运行时补齐 |
 | `ray` | `namespace` 必填；其它字段（`num_cpus`、`object_store_memory`、`actor_options` 等）透传 |

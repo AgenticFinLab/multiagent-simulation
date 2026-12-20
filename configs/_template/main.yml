@@ -13,7 +13,7 @@
 #   1. setting.name / setting.record_path
 #   2. communication.storage_path
 #   3. ray.namespace
-#   4. topology.yml: sources and connections
+#   4. topology.yml: sources/connections, nodes/ports, controller and round
 #   5. players.yml: class, config.identity, and name
 #
 # The bundled example player makes this template runnable from the repo root.

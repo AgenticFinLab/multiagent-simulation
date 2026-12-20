@@ -1,22 +1,21 @@
 # =============================================================================
-# MASim topology template
+# MASim topology configuration (current core schema)
 # =============================================================================
-# Node ids are the keys of the `players` block. The topology layer compiles a
-# NodeSpec per player; there is no `node_class` or `node_config` in MASim.
-# Every runtime node uses the core Node class and hosts the Player class named
-# by its player block.
+# A node id is a key in players.yml. Topology compiles one NodeSpec per player;
+# there is no MASBS-style node_class / node_config. Every runtime node uses the
+# core Node class and hosts the Player named by its player block.
 #
-# Required fields:
+# Required topology fields:
 #   type         topology kind label
 #   sources      non-empty list of zero-indegree node ids
 #   connections  sender -> [target, ...] adjacency
 #
-# Optional fields (not used by this minimal template):
-#   nodes         per-node port overrides, keyed by node id
-#   controller    TopologyController spec: {class, controller_config}
-#   round         {num_rounds, transition_controller, round_envelope_routes}
-#   output_ports  static NodePortRef declarations
-#                  ("node_id.port_id")
+# Optional core topology fields used below:
+#   id / name       topology identity
+#   nodes           per-node input_ports / output_ports declarations
+#   controller      in-round TopologyController spec
+#   round           num_rounds, transition_controller, round_envelope_routes
+#   output_ports    static final-output declarations ("node_id.port_id")
 # =============================================================================
 
 id: "template"
@@ -27,32 +26,66 @@ connections:
   question: ["solver"]
   solver: ["reviewer"]
 
-# Optional: the round count must equal setting.total_rounds.
+# Port declarations are the topology's static contract. A port may be a bare
+# string (id only) or a mapping as shown here. If a node has exactly one input
+# or output port, `connections` can omit the port name and use that sole port.
+nodes:
+  question:
+    output_ports:
+      - id: "outbox"
+        required: true
+        policy_class: null
+        policy_config: {}
+  solver:
+    input_ports:
+      - id: "inbox"
+        required: true
+        policy_class: null
+        policy_config: {}
+      - id: "feedback"
+        required: false
+        policy_class: null
+        policy_config: {}
+    output_ports:
+      - id: "outbox"
+        required: true
+        policy_class: null
+        policy_config: {}
+  reviewer:
+    input_ports:
+      - id: "inbox"
+        required: true
+        policy_class: null
+        policy_config: {}
+    output_ports:
+      - id: "outbox"
+        required: true
+        policy_class: null
+        policy_config: {}
+
+# In-round edge policy. Omit for static all-active behavior.
+controller:
+  class: "masim.topology.controllers:AllEdgesActiveController"
+  controller_config: {}
+
+# Round policy. num_rounds must equal setting.total_rounds when present.
+# `round_envelope_routes` is a static route declaration compiled into the
+# Topology; current Simulator only injects envelopes returned by a configured
+# RoundTransitionController. See docs/structure/13-topology.md.
 round:
   num_rounds: 2
+  round_envelope_routes:
+    - id: "reviewer_to_solver_feedback"
+      from: "reviewer.outbox"
+      to: ["solver.feedback"]
 
-# Optional intra-round controller spec:
-# controller:
-#   class: "masim.topology.controllers:AllEdgesActiveController"
-#   controller_config: {}
-#
-# Optional cross-round transition controller spec:
+# Static final-output declaration; each address must be an existing output port.
+output_ports:
+  - "reviewer.outbox"
+
+# Optional transition-controller example (no built-in implementation ships):
 # round:
 #   num_rounds: 2
 #   transition_controller:
 #     class: "my_package.controllers:MyTransitionController"
 #     controller_config: {}
-#   round_envelope_routes: []
-#
-# Port overrides can be declared under topology.nodes, for example:
-# nodes:
-#   solver:
-#     input_ports:
-#       - id: "input_question_port"
-#         required: true
-#         policy_class: null
-#         policy_config: {}
-# When a node declares exactly one input or output port, connections may use
-# that sole port; with multiple ports use explicit "outbox" / "inbox" names
-# or declare matching port ids. Port policies are static declarations only
-# in the current core; Node still uses one mailbox.

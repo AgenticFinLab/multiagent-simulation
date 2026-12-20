@@ -10,6 +10,12 @@ reference for the generic framework core. It consists of:
 | `players.yml` | Player classes and per-player config |
 | `example_player.py` | minimal runnable Player used by the template |
 
+`topology.yml` exercises the full current topology core configuration:
+`nodes` port declarations, `controller`, `round`, `output_ports`, and static
+`round_envelope_routes`. The route declaration is compiled into the Topology;
+the Simulator only injects envelopes returned by a configured
+`RoundTransitionController` (the template does not ship one).
+
 `main.yml` can be loaded with `masim.utils.config.load_config()` and checked by
 `masim.simulator.config_schema.load_and_validate_config()`. There is no
 console-script entry point; from the repository root the bundled example runs
