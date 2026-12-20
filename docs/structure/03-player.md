@@ -16,9 +16,10 @@
 | `PlayerConfig` | 构造 Player 的配置 | `name`、`identity`、`role`、`steps_per_turn`、`group_tags`、`extras` |
 | `PlayerState` | Player 私有状态 | `custom_state`、turn/step 计数与计时、`last_observation`、`last_action` |
 
-`Action.payload` 与 `Info.payload` 的限制：`dict`、`list`、numpy ndarray、`bytes`
-（`Info` 的 payload 定义见 `player/base.py`；`Action` 的 `_validate_payload` 会
-直接拒绝其他类型）。这是为了保持可序列化边界。
+`PayloadType` 包含 `dict`、`list`、numpy ndarray、`bytes` 与 `None`。
+`Action._validate_payload` 与 `LocalObservation.__post_init__` 会在运行时拒绝
+其他类型；`Info` 使用同一类型标注，但没有 `__post_init__` 运行时校验。这样为
+可序列化边界保留了明确的数据形状。
 
 ## 2. BasePlayer 契约
 

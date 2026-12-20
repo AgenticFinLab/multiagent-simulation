@@ -46,9 +46,10 @@ NodeActor 侧的 storage / monitoring / checkpoint 路径由 `setting.record_pat
 └── checkpoints/<player_id>/          # 预留的路径（当前核心未使用 restore）
 ```
 
-`derive_node_output_paths(record_root, player_id)` 负责将 record root 派生成
-storage / monitoring / checkpoint 三个子路径；`monitoring` 和 `checkpoints`
-默认按 player id 分子目录，避免不同 actor 在同一个目录写相同 key。
+`derive_node_output_paths(record_root, player_id)` 返回 storage / monitoring /
+checkpoint 三项配置：`storage.record_path` 是 `<record_root>`，由 StorageProxy
+再拼上 `<player_id>/`；`monitoring` 和 `checkpoints` 会按 player id 分子目录，
+避免不同 actor 在同一个目录写相同 key。
 
 ## 4. RunMetrics
 

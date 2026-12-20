@@ -84,7 +84,7 @@ write_resume_checkpoint(record_path, round_num)   # 原子写 .masim-progress.js
 ```text
 NodeActor.operate(round_num, **kwargs)
   → Node.operate(round_num, **kwargs):
-        NodeState.expected_senders / mailbox.send_received_senders
+        NodeState.expected_senders / mailbox.get_received_senders(include_cross_round=False)
         → ready 检查（bootstrap 或全部 required senders）
         → mailbox.get_received_infos()
         → Player.receive_info(info) 逐个交付
@@ -128,7 +128,7 @@ NodeActor.operate(round_num, **kwargs)
 |------|------|
 | 没有已完成轮次 | 从第 1 轮开始 |
 | 有已完成轮次且未指定 | 抛 `RuntimeError` |
-| `fresh=True` | 清理 records/communication/monitoring/checkpoints，重新开始 |
+| `fresh=True` | 清理 run root 下的 records/communication/monitoring/checkpoints 同级目录，重新开始；自定义到其他目录的 `communication.storage_path` 不会被删除 |
 | `resume=True` | 从检测到的 completed +1 开始；**Player 状态重新初始化，不恢复** |
 
 `detect_resume_round()` 的优先顺序：`.masim-progress.json` → `environment/messages` →
@@ -138,8 +138,9 @@ resume 后从当前轮重新初始化（这与 Player 状态不恢复的边界�
 ## 7. shutdown()
 
 `GeneralSimulator.shutdown()` 对所有 NodeActor 调用 `shutdown()`；每个
-`NodeActor.shutdown()` 先关闭 Node/Player，再 flush Monitoring / Storage 并关闭
-SendReceive，最后 Simulator 释放 Ray actor 与资源。`BaseSimulationRunner.execute()`
+`NodeActor.shutdown()` 先关闭 Node/Player，再 flush Monitoring，释放 Storage 的
+store 引用并关闭 SendReceive，最后 Simulator 释放 Ray actor 与资源。Storage 的
+块存储是 write-through，没有额外 flush。`BaseSimulationRunner.execute()`
 用 `try/finally` 保证异常时也执行 shutdown。
 
 ## 8. 最小 CLI 入口

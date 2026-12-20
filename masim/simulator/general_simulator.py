@@ -128,8 +128,9 @@ def _clear_run_outputs(record_path: str) -> List[str]:
     """Delete the output directories of a previous run under the run root.
 
     The run root is the parent directory of ``setting.record_path``; the
-    sibling directories are those derived by
-    :func:`derive_node_output_paths` plus the record directory itself.
+    candidates are the record directory and the fixed sibling names
+    communication, monitoring and checkpoints. A custom communication path
+    outside this run root is not touched.
 
     Safety: every deletion target is resolved to an absolute path and must
     live *directly under* the resolved run root (``commonpath`` check), so a
@@ -224,7 +225,7 @@ class GeneralSimulator(BaseSimulator):
     - NodeActor creation as Ray actors from YAML config (dynamic class loading via utils/config.py)
     - Level-ordered simulation execution (setup, run_round, run, shutdown)
     - History management (HistoryBuffer) and status tracking
-    - Topology update hook: override update_topology() for dynamic rewiring
+    - Compiled static Topology, TopologyController and round transitions
 
     All agents are Players (including coordinators). Topology levels determine
     execution order — Level 0 nodes run first; each level waits for the previous
@@ -326,6 +327,7 @@ class GeneralSimulator(BaseSimulator):
                 record_root, player_id
             ).items():
                 proxy.setdefault(section, {}).update(overrides)
+            proxy.setdefault("communication", {})
 
             actor_name = get_actor_name(self.config.setting["name"], player_id)
             # I/O-bound actors: do not reserve CPU scheduling slots.
@@ -518,6 +520,9 @@ class GeneralSimulator(BaseSimulator):
         self._validate_round_transition(transition)
         self._pending_round_envelopes = list(transition.envelopes)
         self._last_round_transition = transition
+        self._stop_requested = self._stop_requested or bool(
+            transition.stop_after_this_round
+        )
 
     def _apply_next_round_transition(
         self,
@@ -538,7 +543,9 @@ class GeneralSimulator(BaseSimulator):
         self._validate_round_transition(transition)
         self._pending_round_envelopes = list(transition.envelopes)
         self._last_round_transition = transition
-        self._stop_requested = bool(transition.stop_after_this_round)
+        self._stop_requested = self._stop_requested or bool(
+            transition.stop_after_this_round
+        )
 
     def _setup_topology(self) -> None:
         """
@@ -993,8 +1000,9 @@ class GeneralSimulator(BaseSimulator):
 
         * default: completed rounds already on disk → raise, so the caller
           chooses deliberately;
-        * ``fresh=True``: delete the previous run's output directories first,
-          then start at round 1;
+        * ``fresh=True``: delete the previous run's output directories under
+          the record_path run root first, then start at round 1 (a custom
+          communication.storage_path outside that root is not cleared);
         * ``resume=True``: continue from the last completed round + 1, with the
           state-reset caveat above.
 

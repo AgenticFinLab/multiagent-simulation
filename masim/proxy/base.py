@@ -36,13 +36,12 @@ from masim.communication.base import Message
 # At runtime, they are NOT imported to avoid circular dependencies.
 #
 # Why this pattern?
-# - proxy/base.py needs to reference Player types for type hints
-# - But player/base.py imports from proxy/base.py
-# - Circular import at runtime would crash Python
-# - TYPE_CHECKING is False at runtime, True during type checking
+# - proxy/base.py references owner types only in annotations.
+# - NodeActor types import proxy modules, so runtime imports would be circular.
+# - TYPE_CHECKING is False at runtime, True during type checking.
 # ---------------------------------------------------------------------------
 if TYPE_CHECKING:
-    from masim.player.base import BasePlayer
+    from masim.node_actor.base import BaseNodeActor
 
 
 # =============================================================================
@@ -65,72 +64,24 @@ class ObservableEntity(Protocol):
     """Structural protocol for objects that can own an infrastructure proxy.
 
         NodeActor is the current owner. BaseProxy only uses identity; the other
-        members are legacy compatibility hooks and are not used by the Node
+        members are legacy compatibility hooks and are not invoked by the Node
         mailbox path."""
 
     @property
     def identity(self) -> str:
-        """
-        Unique identifier for the entity.
-
-        Used by:
-            - All proxies for logging and tracking
-            - Message routing (sender_id, recipient_id)
-            - Checkpoint storage keys
-            - Metrics tagging
-
-        Returns:
-            Unique string identifier (typically UUID or semantic ID)
-        """
+        """Unique identifier used by proxies for logging and metrics."""
         ...
 
     def on_message(self, message: Message) -> None:
-        """
-        Callback invoked when a message arrives (SendReceiveProxy).
-
-        This method is called by SendReceiveProxy when a message
-        is delivered to this entity. The owner decides how to handle it.
-
-        Args:
-            message: The received Message object
-
-        Note:
-            This should NOT raise exceptions - failures should be
-            handled internally to maintain fault isolation.
-        """
+        """Legacy callback retained for protocol compatibility; the Node mailbox path does not call it."""
         ...
 
     def save_state(self) -> Dict[str, Any]:
-        """
-        Return state that should be persisted (StorageProxy).
-
-        Called by StorageProxy.checkpoint() to get the current state
-        for persistence. The returned dict must be serializable.
-
-        Returns:
-            Dictionary of serializable state data
-
-        Guidelines:
-            - Include all state needed to restore entity behavior
-            - Exclude transient caches that can be rebuilt
-            - Exclude proxy references (not serializable)
-            - Keep size reasonable for frequent checkpointing
-        """
+        """Return a serializable snapshot for explicit callers; no automatic checkpoint calls it."""
         ...
 
     def load_state(self, state: Dict[str, Any]) -> None:
-        """
-        Restore state from persisted data (StorageProxy).
-
-        Called by StorageProxy.restore() to apply a previously
-        checkpointed state. Must validate all required keys are present.
-
-        Args:
-            state: Dictionary of state data (from save_state())
-
-        Note:
-            State dict may be from older version - must validate keys explicitly
-        """
+        """Restore a snapshot for explicit callers; no automatic checkpoint calls it."""
         ...
 
 
@@ -165,16 +116,10 @@ class ProxyError(Exception):
 
 
 class ProxyNotInitializedError(ProxyError):
-    """
-    Raised when proxy operation is attempted before initialization.
+    """Legacy error type for operations attempted before initialization.
 
-    This indicates a programming error - the caller should have
-    called initialize() before using the proxy.
-
-    Example:
-        proxy = StorageProxy(config)
-        # BUG: Should call await proxy.initialize() first!
-        await proxy.checkpoint()  # Raises ProxyNotInitializedError
+    Current proxies do not gate record or mailbox operations on this flag;
+    NodeActor awaits initialize() during its own startup.
     """
 
     ...
@@ -222,7 +167,7 @@ class ProxyResult:
             ProxyResult with success=True and data set
 
         Example:
-            return ProxyResult.ok(checkpoint_id)
+            return ProxyResult.ok(data)
         """
         return cls(success=True, data=data)
 
@@ -306,9 +251,8 @@ class ProxyConfig:
     extras: Dict[str, Any] = field(default_factory=dict)
 
 
-# Type alias for owner entities
-# All owners are Players (regular or coordinator role)
-OwnerType = Union["BasePlayer", ObservableEntity]
+# Type alias for owner entities: NodeActor is the current runtime owner.
+OwnerType = Union["BaseNodeActor", ObservableEntity]
 
 
 class BaseProxy(ABC):
@@ -371,18 +315,11 @@ class BaseProxy(ABC):
         """
         Set or update the owner reference.
 
-        This is called by the owner's attach_*_proxy() method to establish
-        the bidirectional relationship. The proxy stores a WEAK reference
-        to prevent circular dependency.
+        NodeActor passes itself when constructing its proxies. The proxy stores
+        a WEAK reference so the owner can be collected without a cycle.
 
         Args:
-            owner: The entity that owns this proxy
-
-        Example:
-            # In Player.attach_storage_proxy():
-            def attach_storage_proxy(self, proxy: StorageProxy) -> None:
-                self._storage_proxy = proxy  # Player holds strong ref
-                proxy.set_owner(self)        # Proxy holds weak ref
+            owner: The NodeActor that owns this proxy
         """
         self.owner_ref = weakref.ref(owner)
 

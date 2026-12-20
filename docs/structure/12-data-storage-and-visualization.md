@@ -11,7 +11,7 @@
 ```yaml
 setting:
   record_path: "<run_root>/records"     # storage 的根目录
-  save_diagram_interval: 50             # 拓扑图限流；0 关闭（需显式给整数）
+  save_diagram_interval: 50             # 拓扑图限流；0 或缺省关闭
 communication:
   storage_path: "<run_root>/communication"
   record_messages: true
@@ -21,7 +21,7 @@ communication:
 `GeneralSimulator` 会用 `derive_node_output_paths(record_root, player_id)` 从
 `record_path` 派生：
 
-- storage 的 `record_path`：`<record_root>/<player_id>/`；
+- storage 的 `record_path`：`<record_root>`；StorageProxy 再拼上 `<player_id>/`；
 - monitoring：`<run_root>/monitoring/<player_id>/`；
 - checkpoints：`<run_root>/checkpoints/<player_id>/`（当前核心没有 restore 调用）。
 
@@ -115,8 +115,8 @@ block 家族，块文件叫 `{base}_block_{idx}.json`；记录 key 就是完整 
 }
 ```
 
-`direction` 当前由 NodeActor 在接收时传入 `"received"`。`message` 是 `Message.to_dict()`
-的结果：`priority` 用枚举的数字值，`message_type` 用枚举名字。这里的轮次来自
+`direction` 当前由 Node 传入：普通消息为 `"received"`，跨轮 envelope 为
+`"round_envelope"`。`message` 是 `Message.to_dict()` 的结果：`priority` 用枚举的数字值，`message_type` 用枚举名字。这里的轮次来自
 `Message.extras["round_num"]`，不是接收者自己的当前轮次。
 
 ### 3.3 线格式消息 — `communication/msg_block_*.json`

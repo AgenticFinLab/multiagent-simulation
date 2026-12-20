@@ -79,6 +79,8 @@ class NodeActor(BaseNodeActor):
         self.message_proxy = SendReceiveProxy(
             SendReceiveConfig(**proxy_config["communication"]), owner=self
         )
+        for proxy in (self.storage, self.monitoring, self.message_proxy):
+            await proxy.initialize()
 
         self.player = self.player_class(self.player_config)
         context = NodeContext(

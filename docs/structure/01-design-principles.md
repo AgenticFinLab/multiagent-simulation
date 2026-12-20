@@ -84,8 +84,8 @@ NodeContext 是 Node 访问 Proxy 的窄接口，不是独立模块。
 
 `load_config()` 负责 `!include`、环境变量插值和 `num_instances` 展开；
 `validate_simulation_config()` 用 pydantic 校验形状；`compile_topology()` 再对
-拓扑结构做领域校验。`run()` 会调用边界校验；`BaseSimulationRunner.from_config()`
-目前不会自动调用 schema 校验（见边界文档）。
+拓扑结构做领域校验。`run()` 与 `BaseSimulationRunner.from_config()` 都会调用
+schema 校验。
 
 依据：[`utils/config.py`](../../masim/utils/config.py)、
 [`simulator/config_schema.py`](../../masim/simulator/config_schema.py)、

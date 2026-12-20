@@ -67,6 +67,8 @@ def _parse_ports(raw: Any, path: str, default_id: str) -> Tuple[PortSpec, ...]:
             policy_class = None
             policy_config: Mapping[str, Any] = {}
         elif isinstance(item, Mapping):
+            if "id" not in item:
+                raise TopologyError(f"{item_path}.id is required")
             port_id = item["id"]
             required = item.get("required", True)
             policy_class = item.get("policy_class")
@@ -123,7 +125,13 @@ def _compile_round_spec(
         path = f"topology.round.round_envelope_routes[{index}]"
         if not isinstance(raw_route, Mapping):
             raise TopologyError(f"{path} must be a mapping")
+        if "id" not in raw_route:
+            raise TopologyError(f"{path}.id is required")
+        if "from" not in raw_route:
+            raise TopologyError(f"{path}.from is required")
         route_id = raw_route["id"]
+        if not isinstance(route_id, str) or not route_id:
+            raise TopologyError(f"{path}.id must be a non-empty string")
         if route_id in route_ids:
             raise TopologyError(f"duplicate round envelope route id {route_id!r}")
         route_ids.add(route_id)

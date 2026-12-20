@@ -13,7 +13,7 @@ messages, proxied infrastructure, or topology. NodeActor is the only
 Ray-addressable object in the runtime.
 
 Usage:
-    from masim import Topology, Node, NodeActor, Player, Proxy
+    from masim import Topology, Node, NodeActor, BasePlayer, BaseProxy
 """
 
 

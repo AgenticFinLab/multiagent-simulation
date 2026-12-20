@@ -22,12 +22,13 @@ NodeActor 本身不做 readiness、输入队列、路由或决策。
 ### initialize 顺序
 
 ```text
-读取 node_actor_config["proxy"]
+读取启动参数 node_actor_config["proxy"]（Simulator 补全后的副本）
 → 把 storage record_path 注入 player_config.extras
 → 创建 StorageProxy / MonitoringProxy / SendReceiveProxy
+→ await 每个 Proxy.initialize()
 → 创建 Player 实例
 → 创建 Node(spec, player, context, mailbox=message_proxy)
-→ await Node.initialize() → await Player.initialize()
+→ await Node.initialize()                # 内部调用 await Player.initialize()
 ```
 
 `NodeContext` 的 `node_id` 来自 `NodeSpec.id`；`seed` 来自
@@ -47,14 +48,16 @@ NodeActor 本身不做 readiness、输入队列、路由或决策。
   `await Player.turn(...)` → 收集 Player.pending_info 入 mailbox → 记录 turn/metrics
   → 返回 `(TurnResult, pending_infos)`。
 
-`Node` 不知道其他 Node、Simulator 或 peer handles。输出仍是 legacy 的
-`pending_infos` 列表；按端口路由/policy 的 `NodeOutput` 为后续阶段。
+`Node` 不调用其他 Node 或 Simulator；`NodeContext` 不暴露 peer handles 或
+mailbox。`NodeState.peer_handles` 保存本地 target handle，但当前 dispatch 仍由
+Simulator 负责，Node 不通过它路由。输出仍是 legacy 的 `pending_infos` 列表；按端口
+路由/policy 的 `NodeOutput` 为后续阶段。
 
 ### 就绪判断
 
 `NodeState.expected_senders` 来自顶层拓扑切片；如果配置了 `TopologyController`，
 Simulator 会根据本轮 active/skipped edge 调用 `set_active_senders` 更新它。
-`Node._is_ready()` 使用 `NodeState.expected_senders` 与 mailbox 的 sender 集；
+`Node._is_ready()` 使用 `NodeState.expected_senders` 与 mailbox 的 sender 集（读取时排除 `cross_round` Info）；
 `level == 0 and (bootstrap or round_num == 1)` 时直接 ready。
 
 旧 `Player.is_received_ready()` 仍留在 Player 接口中，但 **Node.operate() 不再调用它**。

@@ -70,7 +70,8 @@ record_path / is_record_messages` 当前仍未在投递路径中生效。
 ```text
 NodeActor.initialize()
   → 创建 StorageProxy / MonitoringProxy / SendReceiveProxy
-  → Node(mailbox=message_proxy, context=NodeContext(storage, monitoring))
+  → await 每个 Proxy.initialize()
+  → 创建 Node(mailbox=message_proxy, context=NodeContext(storage, monitoring))
 
 Node.receive_message()
   → NodeContext.record_message(..., "received")
@@ -80,8 +81,9 @@ Node.operate()
   → NodeContext.start_timer
   → NodeState.mailbox.get_received_senders / get_received_infos
   → Player.turn
-  → mailbox.enqueue_info / dequeue_infos
+  → mailbox.enqueue_info
   → NodeContext.record_turn_result / stop_timer / record_metric
+  → mailbox.dequeue_infos
 
 NodeActor.shutdown()
   → Node.shutdown → Player.shutdown

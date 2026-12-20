@@ -37,9 +37,9 @@ class NodeState:
 class NodeContext:
     """Narrow capability interface exposed by NodeActor to a Node.
 
-    The context deliberately hides raw topology, peer handles, Simulator state
-    and mailbox ownership from the Node. Its methods record data through the
-    actor-owned infrastructure proxies.
+    The context deliberately excludes topology, peer handles, Simulator state
+    and mailbox ownership. Its methods record data through the actor-owned
+    infrastructure proxies.
     """
 
     node_id: str

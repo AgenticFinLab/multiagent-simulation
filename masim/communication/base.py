@@ -22,7 +22,7 @@ from masim.utils.store_backend import BlockBasedStoreManager
 # =============================================================================
 
 
-PayloadType = Union[Dict[str, Any], np.ndarray, bytes, List[Any]]
+PayloadType = Union[Dict[str, Any], List[Any], np.ndarray, bytes, None]
 
 
 class MessageType(Enum):
@@ -56,7 +56,8 @@ class Message:
     """
     Routed message on the communication layer.
 
-    Built by the Simulator (via build_message_from_info) from an Info unit;
+    Built by Simulator dispatch or Node envelope handling (via
+    build_message_from_info) from an Info unit;
     adds routing metadata (sender_id, recipient_id, timestamp, priority) so
     the Channel can encode it to a SimPacket for wire transmission.
 
@@ -173,7 +174,7 @@ class CommunicationChannel(ABC):
     4. **Dispatching**: Send Messages to target actors via Ray
 
     NOTE: Building a Message from an Info unit is NOT this class's concern.
-    That is done by build_message_from_info() in proxy/send_receive_proxy.py.
+    That is done by build_message_from_info() in communication/json_channel.py.
 
     Lifecycle:
         1. Simulator creates CommunicationChannel with config

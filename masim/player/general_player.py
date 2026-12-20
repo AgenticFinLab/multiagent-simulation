@@ -52,16 +52,16 @@ class GeneralPlayer(BasePlayer):
     """
 
     # =========================================================================
-    #          OBSERVABLEENTITY PROTOCOL IMPLEMENTATION
+    #             LEGACY STATE SNAPSHOT (NO RESUME CALLER)
     # =========================================================================
 
     def save_state(self) -> Dict[str, Any]:
         """
-        Return state that should be persisted by StorageProxy.
+        Return a serializable state snapshot for explicit callers.
 
-        NOTE: Returns direct reference to custom_state (no copy).
-        StorageProxy serializes immediately, so copy is unnecessary.
-        Avoiding .copy() prevents memory waste for large custom_state dicts.
+        The current Simulator resume path does not call this method. Returns
+        the custom_state reference directly (no copy); callers that snapshot it
+        asynchronously must copy it first.
         """
         return {
             "turn_count": self.state.turn_count,
@@ -70,10 +70,10 @@ class GeneralPlayer(BasePlayer):
 
     def load_state(self, state: Dict[str, Any]) -> None:
         """
-        Restore state from persisted data.
+        Restore a snapshot previously produced by ``save_state()``.
 
-        NOTE: Directly assigns custom_state (no copy).
-        State comes from storage deserialization, already a new object.
+        The current Simulator resume path does not call this method. Assigns
+        custom_state directly; state passed by deserialization is a new object.
         """
         if "turn_count" in state:
             self.state.turn_count = state["turn_count"]
@@ -264,30 +264,11 @@ class GeneralPlayer(BasePlayer):
     def is_received_ready(
         self, round_num: int, received_senders: set, **kwargs: Any
     ) -> bool:
-        """
-        Check if player has received enough inbounds to proceed.
+        """Legacy readiness helper retained for compatibility.
 
-        Logic:
-        - Bootstrap round (the first round this process executes), level 0:
-          ready immediately — initiators have no inbound to wait for.
-        - If no expected_senders → ready immediately
-        - Otherwise check if all expected senders have sent
-
-        The bootstrap rule used to be hardcoded as ``round_num == 1``, which
-        made a *resumed* run fail: the first executed round is then N > 1, so
-        level-0 initiators demanded every topology predecessor and hard-failed
-        before any message could be produced. The Simulator now marks its first
-        executed round explicitly via ``bootstrap=True``.
-
-        Args:
-            round_num: Current round number
-            received_senders: Set of sender IDs in proxy inbound queue
-                              (legacy; NodeState now provides this)
-            **kwargs: Additional parameters (``level``, ``bootstrap``)
-
-        Returns:
-            True if ready to proceed with decision
-        """
+                NodeState is authoritative and Node.operate() no longer calls this
+                method. The implementation keeps the old Player-side expected_senders
+                behavior for external callers of the legacy API."""
         level = kwargs.get("level", 0)
         is_bootstrap = bool(kwargs.get("bootstrap", False))
 
@@ -300,7 +281,7 @@ class GeneralPlayer(BasePlayer):
         if not self.expected_senders:
             return True
 
-        # Player owns the readiness decision; proxy provides received_senders data
+        # Compatibility helper only: NodeState owns readiness in the runtime.
         return self.expected_senders.issubset(received_senders)
 
     # =========================================================================

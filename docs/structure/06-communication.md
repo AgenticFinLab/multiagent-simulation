@@ -16,7 +16,7 @@
 `build_message_from_info()` 构造为 `MessageType.PEER`，priority 默认 `NORMAL`。
 priority 会被序列化，但当前投递路径**不按优先级排序或抢占**。
 
-## 2. 唯一的构造点：build_message_from_info()
+## 2. 统一的构造点：build_message_from_info()
 
 `build_message_from_info(info, sender_id, target_id, round_num=0)` 只为**一个
 target** 生成一条 Message：`payload` 是内容信封
@@ -25,8 +25,9 @@ target** 生成一条 Message：`payload` 是内容信封
 {"content": info.payload, "content_type": info.content_type, "extras": info.extras}
 ```
 
-并把逻辑轮次放到 `Message.extras["round_num"]`。这个函数是 Info → Message 的
-唯一入口，调用位置在 `GeneralSimulator.phase_dispatch()`。
+并把逻辑轮次放到 `Message.extras["round_num"]`。这是 Info → Message 的共用
+构造点，当前调用位置有 `GeneralSimulator.phase_dispatch()`（本轮边投递）和
+`Node.receive_round_envelopes()`（跨轮 envelope 注入）。
 
 接收侧 `SendReceiveProxy.handle_incoming()` 把信封拆回：
 `payload["content"]` → `Info.payload`，并复制 `content_type`/`extras`，写入
@@ -83,14 +84,15 @@ Player 的 pending_info（Info）
 `phase_dispatch` 中一个 Info 会按其 `target_ids` 为每个目标生成一条 Message；
 如果配置了 `TopologyController`，Simulator 只用当前 `active_edge_ids` 对应的
 target 生成 Message；`skipped` 边不投递，NodeState expected senders 同步只包含
-active 边。拓扑决定 targets 的集合，而不是通信层。跨轮 `RoundEnvelope` 由 Simulator
-在下一轮开始前转成 Message → Info 注入目标 mailbox（`content_type="round_envelope"`,
-extras 带 `cross_round=True`）。
+active 边。拓扑决定 targets 的集合，而不是通信层。跨轮 `RoundEnvelope` 在下一轮
+开始前由 Simulator 推送给目标 NodeActor；目标 Node 用 `build_message_from_info()`
+把 envelope 转成 Message，再经 mailbox 的 `handle_incoming()` 转成 Info
+（`content_type="round_envelope"`、extras 带 `cross_round=True`）。
 
 ## 5. 设计取舍
 
-- `Info` 的 `extras` 与 `Message` 的 `extras` 在接收时会合并，但 `round_num`
-  以 Message.extras 为权威；
+- 接收时以 `Info` 内容信封里的 `extras` 为底；只有其中没有 `round_num` 时，才用
+  `Message.extras["round_num"]` 补齐；
 - 投递顺序就是 dispatch 顺序（同层内按 Simulator 收到的 Info 顺序），批处理
   不改变语义；
 - 优先级、超时、压缩、消息大小上限等字段暂时只是配置/序列化字段，未进入

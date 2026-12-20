@@ -79,7 +79,8 @@ class NodeSpec:
 
     A node owns its ports and references the Player implementation that runs
     inside it. The runtime Node object is created from this specification by
-    NodeActor; the specification itself contains no mutable state.
+    NodeActor. Structural fields are frozen; nested config mappings are
+    read-only by convention.
     """
 
     id: str
@@ -218,7 +219,8 @@ class Topology:
 
     ``execution_levels`` is derived at compile time from the DAG. Runtime
     controllers may activate or skip declared edges without changing this
-    object; structural changes require compiling a new Topology.
+    object; structural changes require compiling a new Topology. Frozen fields
+    prevent reassignment, but nested config dicts remain read-only by convention.
     """
 
     id: str

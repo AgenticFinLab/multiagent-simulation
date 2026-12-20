@@ -271,13 +271,11 @@ def _interpolate_string(s: str) -> str:
 
 
 def validate_config(config: Dict[str, Any]) -> None:
-    """
-    Validate a loaded configuration.
+    """Legacy simple pre-check for old configuration shapes.
 
-    Checks for:
-        - Required top-level sections
-        - Valid player configurations
-        - Valid topology settings
+    This helper is not called by GeneralSimulator. Current entry points use
+    ``masim.simulator.config_schema.validate_simulation_config``. It remains
+    for callers that need the old top-level sanity check.
 
     Args:
         config: Loaded configuration dictionary
@@ -308,7 +306,7 @@ def validate_config(config: Dict[str, Any]) -> None:
         if "type" not in topology:
             raise ValueError("Topology section must have 'type' field")
         topo_type = topology["type"]
-        if topo_type not in ("star", "mesh", "custom"):
+        if topo_type not in ("directed", "star", "mesh", "custom"):
             raise ValueError(f"Invalid topology type: {topo_type}")
 
         if topo_type == "custom":

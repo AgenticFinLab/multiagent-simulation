@@ -14,7 +14,7 @@ base.py exports:
 
 json_channel.py exports:
     - GeneralCommunicationChannel (concrete implementation)
-    - build_message_from_info (Info → Message adapter, called by Simulator)
+    - build_message_from_info (Info → Message adapter used by Simulator and Node envelopes)
 
 Layer inversion note (fixed): previously Message lived in masim/proxy/base.py
 and the wire layer imported UP from proxy. Communication now owns those types

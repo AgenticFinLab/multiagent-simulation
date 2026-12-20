@@ -26,7 +26,7 @@ dict（不应用 schema 默认值）。
 | `players` | 非空 player 模板字典 |
 | `communication` | `storage_path` 必填；`record_messages` 默认 True，`message_block_size` 默认 500 |
 | `ray` | `namespace` 必填；其他 Ray 参数透传 |
-| `environment` | 可选 dotenv / workspace 提示 |
+| `environment` | schema 可选；当前内核不读取 |
 | `simulation_id` | 可选；缺省时生成 `sim_<timestamp>_<uuid8>` |
 
 根级未知字段会被 pydantic 拒绝；子 block 默认允许扩展字段（`extra="allow"`）。
@@ -38,13 +38,15 @@ dict（不应用 schema 默认值）。
 ```text
 name: 显示名
 num_instances: >= 1
-class: "module:PlayerClass"（别名 "class" 的 YAML 写法不变）
+class: "module:PlayerClass"         # pydantic 字段名是 class_，YAML 别名是 class
 config: {identity: <node_id>, ...}    # config.identity 必填且必须等于展开后的 key
 node_actor: {...}                      # 可选；proxy 子块缺省由 Simulator 补齐
 ```
 
 `num_instances > 1` 时 `load_config` 生成 `<key>_1..<key>_n`，`name` 加
 ` 1..n`，并把 `topology.sources` / `connections` 同步改写为实例 key。
+`topology.nodes` / `topology.output_ports` / `round.round_envelope_routes` 不参与
+自动展开，涉及多实例时需直接写展开后的 `<key>_N`。
 `config.identity` 必须与最终的 player key 相同；`Player`、NodeActor、NodeState、
 storage 路径、消息 sender 与 topology node 都以它为身份。
 
@@ -89,15 +91,17 @@ name: ...
   多个端口时必须使用 `outbox` / `inbox` 默认名，否则报歧义错误。
 - `sources` 与零入度节点必须完全一致；`connections` 引用必须存在；重复边、未知边、
   环、不可达节点都会让 `compile_topology()` 抛 `TopologyError`。
-- `Topology.edges` 是当前轮 DAG；跨轮路径写在 `round.round_envelope_routes`，不
-  进入 edge/DAG。
+- `Topology.edges` 是当前轮 DAG；`round_envelope_routes` 是编译后的静态声明，
+  不进入 edge/DAG，模拟器当前也不按它自动生成 envelope——跨轮数据必须由
+  `RoundTransitionController` 返回。
 - controller spec 的 `class` 由 `load_class()` 加载；`controller_config` 的键会被
   作为 className(**config) 的 kwargs 传入。也可写 `controller_class` / `config`
   兼容键。
 - 没有配置 `controller` 时，所有边 active；没有 `transition_controller` 时轮数
   由 `setting.total_rounds` 决定。
-- 端口声明目前是静态契约；Node 运行时仍是 node 级单 mailbox，port policy 尚未执行
-  （见 [10-boundaries-and-open-questions.md](10-boundaries-and-open-questions.md)）。
+- 端口声明、`output_ports` 和 `EdgeSpec.transform` 目前是静态契约；Node 运行时
+  仍是 node 级单 mailbox，port policy / transform 尚未执行，`transform` 也没有
+  配置输入端（见 [10-boundaries-and-open-questions.md](10-boundaries-and-open-questions.md)）。
 
 ## 5. ray / environment
 
@@ -105,7 +109,8 @@ name: ...
 `num_gpus`、`address`、`logging_level`、`runtime_env` 可选透传。`actor_options`
 只接受 `max_restarts`、`max_task_retries`、`max_concurrency`。
 
-`environment` 支持 `dotenv_path`、`workspace`，其余键保留给应用层。
+`environment` 在 schema 中定义 `dotenv_path`、`workspace` 两个可选字段，当前内核
+不主动读取这两个值；其他键保留给应用层。
 
 ## 6. 可选值与默认行为
 

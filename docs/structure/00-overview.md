@@ -54,7 +54,7 @@ Simulator ──RPC──▶ NodeActor
 Simulator
   for level in Topology.execution_levels:
       NodeActor.operate(round, level, bootstrap)
-         └─ Node.operate → readiness → Player.turn → NodeOutput
+         └─ Node.operate → readiness → Player.turn → TurnResult + pending_infos
       collect (one ray.get)
       TopologyController.decide → active/skip edges (+ stop)
       Simulator.phase_dispatch → build Message → CommunicationChannel

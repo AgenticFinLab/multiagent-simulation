@@ -50,11 +50,11 @@ _setup_topology():
 ```
 
 `Topology` 编译发生在任何 actor 启动之前，见
-[13-topology.md](13-topology.md)。`_launch_node_actors` 仍是函数名（兼容）；
-实际创建的远程类是 `NodeActor`。
+[13-topology.md](13-topology.md)。`_launch_node_actors` 创建的远程类是 `NodeActor`。
 
-`derive_node_output_paths(record_root, player_id)` 的约定仍是：storage 记录根
-为 `record_path`，`checkpoints/`、`monitoring/` 是同级目录并按 player id 分目录。
+`derive_node_output_paths(record_root, player_id)` 的约定仍是：storage 的
+`record_path` 是 `setting.record_path`，StorageProxy 在其下按 player id 写
+messages/turns；`checkpoints/`、`monitoring/` 是同级目录并按 player id 分目录。
 
 ## 3. 轮次执行接口
 

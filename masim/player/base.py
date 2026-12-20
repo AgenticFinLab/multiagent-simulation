@@ -22,7 +22,7 @@ import numpy as np
 #                           TYPE ALIASES
 # =============================================================================
 
-PayloadType = Union[Dict[str, Any], np.ndarray, bytes]
+PayloadType = Union[Dict[str, Any], List[Any], np.ndarray, bytes, None]
 
 
 # =============================================================================
@@ -588,40 +588,11 @@ class BasePlayer(ABC):
     def is_received_ready(
         self, round_num: int, received_senders: set, **kwargs: Any
     ) -> bool:
-        """
-        Check if player has received enough inbounds to proceed.
+        """Legacy readiness hook retained for interface compatibility.
 
-        Legacy hook. Node.operate() now performs the readiness check using NodeState.
-        Player owns this decision — override in subclass for custom readiness logic.
-
-        Extension point for non-standard topology scenarios:
-        - Default: True when all expected_senders have sent (or no senders expected).
-        - Level 0 in the bootstrap round (the first round this process executes)
-          is always ready: initiators have no inbound to wait for yet. The
-          Simulator signals this with ``kwargs["bootstrap"] = True``.
-        - Same-level peers: by design, same-level senders are round-lagged.
-          Override to relax the readiness condition for optional peers.
-        - Feedback edges: back-edges carry the previous round's message.
-          Override to track which round's message arrived — the round is
-          available as ``info.extras["round_num"]`` on received Info units.
-        - Partial readiness: override to proceed with a subset of expected senders
-          (e.g., quorum-based, timeout-based, or priority-based readiness).
-
-        Important:
-            This is a HARD GATE, not a hint. The Simulator's level-ordered
-            execution model guarantees that all lower-level senders' messages
-            have been delivered before ``operate()`` is called, so a ``False``
-            result means an unexpected topology/timing condition: the Node
-            **raises RuntimeError** and aborts the round rather than operating
-            on stale or missing inbound state. A custom override must therefore
-            return ``True`` for every case it intends to allow.
-
-        Args:
-            round_num: Current round number
-            received_senders: Set of sender IDs currently in proxy receive_queue
-                              (legacy; NodeState now provides this)
-            **kwargs: Additional parameters (e.g., level)
-        """
+                Node.operate() does not call this method; readiness is computed from
+                NodeState.expected_senders and the mailbox sender set. Overriding this
+                method no longer changes scheduling behavior."""
         ...
 
     # =========================================================================

@@ -15,7 +15,10 @@
   - `n == 1` 保留原 key；
   - `n > 1` 生成 `<key>_1..<key>_n`，`name` 变成 `<name> 1..n`；
   - 同时改写 `topology.sources` 与 `topology.connections` 两组 key；
-  - 在 `load_config()` 末尾自动调用；`validate_config()` 只对简单结构做检查；
+  - `topology.nodes`、`topology.output_ports`、`topology.round.round_envelope_routes`
+    不会自动展开：涉及多实例时需使用展开后的 `<key>_N`；
+  - 在 `load_config()` 末尾自动调用；`validate_config()` 是 legacy pre-check
+    （不被 GeneralSimulator 调用，当前入口用 `validate_simulation_config()`）；
 - `load_class(path)`：支持 `module:Class` 和 `module.Class`，直接
   `importlib.import_module` 后取属性；模块不存在时让 `ImportError` 冒泡；
 - `build_connection_matrix(config)`：根据 topology 返回邻接集合，供工具/展示使用；
@@ -60,15 +63,26 @@
 
 ## 5. 目录关系和依赖
 
+主要内部依赖方向：
+
 ```text
-simulator/general_simulator.py → utils.config / utils.ray_utils
-topology/base.py             → utils.topology_graph (legacy visualization only)
-topology/compiler.py   → utils.config (class paths at runtime via Simulator)
-simulator/base.py            → utils.history
-node_actor/node_actor.py → utils.ray_utils
-proxy/send_receive_proxy.py      → utils.history / utils.store_backend
-communication/base.py        → utils.store_backend
+simulator/general_simulator.py → simulator.base / metrics / resume_scanner /
+                                config_schema / topology / node_actor /
+                                communication / player.base / utils
+simulator/base.py              → utils.history
+topology/base.py               → utils.topology_graph (legacy visualization)
+node/node.py                   → communication.json_channel / node.base /
+                                player.base / topology.base
+node_actor/node_actor.py       → node / node_actor.base / player.base /
+                                proxy / topology.base
+player/general_player.py       → player.base / utils.history
+proxy/send_receive_proxy.py    → communication.base / player.base / proxy.base
+proxy/storage_proxy.py         → proxy.base / utils.store_backend
+proxy/monitoring_proxy.py      → proxy.base / utils.history
+communication/base.py          → utils.store_backend
+communication/json_channel.py  → communication.base
 ```
 
 `utils` 不 import 任何上层模块（player/node_actor/simulator），这是避免循环依赖的
-基本纪律。
+基本纪律。`topology/compiler.py` 只依赖 `topology.base`；controller 类的加载由
+Simulator 调用 `load_class()` 完成。

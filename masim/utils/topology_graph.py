@@ -26,12 +26,11 @@ import networkx as nx
 
 class TopologyGraph:
     """
-    NetworkX-based topology graph for player communication.
+    Legacy NetworkX topology graph retained for visualization.
 
     Wraps a directed graph where edges represent allowed message paths.
-    An edge from A to B means A can send messages to B.
-
-    Supports execution level computation via BFS from source nodes.
+    An edge from A to B means A can send messages to B. Its BFS levels are not
+    the scheduler's levels; new code uses ``masim.topology.Topology``.
 
     Attributes:
         graph: The underlying NetworkX DiGraph
@@ -137,8 +136,8 @@ class TopologyGraph:
 
         Result is cached after the first call. The cache is valid as long as
         the topology graph is not mutated (no add_edge / remove_edge calls).
-        If the topology changes mid-simulation, call invalidate_levels_cache()
-        before calling this method.
+        If this helper graph is mutated, call invalidate_levels_cache() before
+        calling this method.
 
         Sources execute first (Level 0), then their successors (Level 1), etc.
         Players in the same level execute in parallel.

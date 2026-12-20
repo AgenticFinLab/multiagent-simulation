@@ -26,7 +26,11 @@ EdgeSpec: id, source_node, source_port, target_node, target_port, transform
 ```
 
 `NodeSpec` / `PortSpec` / `EdgeSpec` 是 frozen dataclass；`Topology` 同样 frozen。
-`Topology` 还缓存一个 legacy `TopologyGraph` 仅用于 `save_round_diagram()`。
+frozen 只约束字段重绑定：`nodes`、`player_config`、`node_actor_config` 等嵌套
+映射仍是普通 dict，按只读约定使用。`NodeSpec.node_actor_config` 保存编译时的
+原始 block；Simulator 启动 actor 时会 copy 它，补上 `record_path` 派生路径与缺省
+`communication` 后再传给 NodeActor，因此 NodeActor 使用的是有效运行时副本。`Topology` 还缓存一个 legacy `TopologyGraph`
+仅用于 `save_round_diagram()`。
 
 ## 2. 编译入口
 
@@ -82,10 +86,11 @@ Simulator 每轮开始时调用 `initial_decision()`；每个 level 完成 `phas
       controller_config: {}
 ```
 
-它返回 `RoundTransition(envelopes, stop_after_this_round, reason)`。每个
+它返回 `RoundTransition(round_idx, envelopes, stop_after_this_round, reason)`。每个
 `RoundEnvelope` 引用已有的 output port 与 input port。`GeneralSimulator.run_round()`
 在轮尾生成，下一轮开始时由 Simulator 注入目标 NodeActor；`run()` 会在
-`stop_after_this_round=True` 时停止后续轮次。
+`stop_after_this_round=True` 时停止后续轮次；`initial_round_transition()` 返回的
+stop 也同样在第 1 轮结束后生效。
 
 没有配置时仍按 `setting.total_rounds` 顺序执行。`topology.round.num_rounds`
 必须等于 `setting.total_rounds`。
@@ -97,7 +102,8 @@ Simulator 每轮开始时调用 `initial_decision()`；每个 level 完成 `phas
 - `Topology` 没有 `.graph` 可变句柄；运行中不能原地修改节点/边。结构变化需要编译
   新的 `Topology`，并通过替换 Simulator 的 topology 对象完成。
 - 端口目前有静态声明与传播，但运行时 mailboxes 仍是 node 级单 mailbox；按端口
-  独立缓冲、input policy 和 transform 的执行尚未接入 `Node.operate()`。
+  独立缓冲、input policy 和 transform 的执行尚未接入 `Node.operate()`，
+  `EdgeSpec.transform` 也还没有配置输入端。
 - `TopologyController` 的 active/skip 已接到 Simulator 的 dispatch 过滤与
   NodeState expected-sender 更新；它不修改 `Topology`。
 - `RoundTransitionController` 的 envelope 注入已接入 `Node.receive_round_envelopes()`；
