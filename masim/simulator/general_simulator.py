@@ -560,7 +560,7 @@ class GeneralSimulator(BaseSimulator):
 
     def _setup_topology(self) -> None:
         """
-        Configure topology for all players.
+        Configure topology for all topology nodes.
 
         Step 1: set_topology — sends each actor only its LOCAL topology slice
                 {targets: [...], senders: [...]} instead of the full connections
@@ -659,14 +659,14 @@ class GeneralSimulator(BaseSimulator):
         **kwargs: Any,
     ) -> Dict[str, Any]:
         """
-        PHASE 1: EXECUTE - Players run operate() in parallel.
+        PHASE 1: EXECUTE - NodeActors run operate() in parallel.
 
-        Submits operate() calls to all players via Ray .remote().
+        Submits operate() calls to all node actors via Ray .remote().
         Returns immediately - actual execution is parallel.
 
         Args:
             round_num: Current round number
-            level_handles: Dict of player_id -> actor handle to execute
+            level_handles: Dict of node id -> actor handle to execute
             **kwargs: Additional parameters (e.g., level) passed to operate()
 
         Returns:
@@ -690,7 +690,7 @@ class GeneralSimulator(BaseSimulator):
         """
         PHASE 2: COLLECT - Wait for all operate() to complete.
 
-        Gathers TurnResults AND pending Info lists from all players in this level.
+        Gathers TurnResults AND pending Info lists from all nodes in this level.
 
         operate() returns a (TurnResult, pending_infos) tuple, so a single ray.get()
         retrieves both the result and the pending Info units — eliminating the
@@ -701,7 +701,7 @@ class GeneralSimulator(BaseSimulator):
 
         Returns:
             Dict with:
-              turn_results: player_id -> TurnResult
+              turn_results: node_id -> TurnResult
               all_info_lists: flat list-of-lists, one inner list per actor,
                               each element is a dict {info, sender_id, target_ids, round_num}
         """
@@ -807,7 +807,7 @@ class GeneralSimulator(BaseSimulator):
         │              └─► Info units collected from Player.pending_info     │
         │                                                                     │
         │  2. COLLECT: Wait for all operate() to complete                    │
-        │              └─► Gather TurnResults from all players               │
+        │              └─► Gather TurnResults from all nodes                 │
         │                                                                     │
         │  3. DISPATCH: Encode Info→Message→SimPacket, deliver to targets│
         │              └─► build_message_from_info(info) → Message               │
@@ -870,7 +870,7 @@ class GeneralSimulator(BaseSimulator):
             agents_active += len(level_handles)
 
             # ─────────────────────────────────────────────────────────────────
-            # PHASE 1: EXECUTE - Players run operate() in parallel
+            # PHASE 1: EXECUTE - NodeActors run operate() in parallel
             # ─────────────────────────────────────────────────────────────────
             phase_t0 = time.perf_counter()
             execute_result = self.phase_execute(
@@ -1220,7 +1220,7 @@ class GeneralSimulator(BaseSimulator):
         }
 
     def get_player_handle(self, player_id: str) -> Optional[ray.actor.ActorHandle]:
-        """Get Ray actor handle for a specific player."""
+        """Get the Ray actor handle for a specific topology node."""
         if player_id not in self.node_actor_handles:
             return None
         return self.node_actor_handles[player_id]

@@ -169,7 +169,7 @@ def get_actor_name(prefix: str, entity_id: str) -> str:
 
     Args:
         prefix: Actor name prefix (usually simulation_id)
-        entity_id: Entity identifier (player_id)
+        entity_id: Node id used as the entity identifier
 
     Returns:
         Actor name in format "{prefix}::{entity_id}"

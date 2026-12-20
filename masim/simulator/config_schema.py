@@ -39,10 +39,10 @@ Contract
 * **Non-invasive**: the validator only *inspects* the dict; it does not
   mutate or coerce fields.  The dict passed to :class:`SimulationConfig`
   is the same one the user wrote.
-* **Extra keys allowed**: shipped scenarios sprinkle scenario-specific
-  keys throughout ``setting`` / ``environment`` / player ``config``
-  blocks.  We validate the *required* structure and permit unknown
-  keys so scenario authors keep their extension freedom.
+* **Scoped extension**: ``setting`` / ``environment`` / ``communication`` /
+  ``ray`` and most topology sub-blocks allow extra keys; the root object,
+  Player templates, Player ``config`` and node definitions reject unknown
+  keys. Scenario-specific Player settings belong under ``config.extras``.
 * **Fail-loud**: missing required fields, wrong types, and empty
   ``players`` / ``topology`` raise :class:`pydantic.ValidationError`
   with a full field-path traceback.
