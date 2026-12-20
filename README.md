@@ -24,8 +24,9 @@ masim/
 └── utils/          # config (!include), legacy graph, history, Ray, store
 ```
 
-`masim/persona/` and `masim/*/general.py` remain as compatibility re-exports;
-new code uses `masim/node_actor/` and descriptive implementation modules such as `topology/compiler.py` and `node/node.py`.
+Implementation modules are named by concept, such as `topology/compiler.py`
+and `node/node.py`; generic `implementation.py` / `general.py` filenames are
+not used.
 
 The former `examples/`, `configs/`, `agent_library/`, `evaluation/`,
 `tests/`, `app/`, `scripts/`, `third-part/`, `masim/agents/`,

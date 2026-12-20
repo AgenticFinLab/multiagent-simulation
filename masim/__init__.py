@@ -94,9 +94,6 @@ from masim.simulator import (
 from masim.node import BaseNode, Node, NodeContext, NodeState
 from masim.node_actor import BaseNodeActor, NodeActor
 
-# Compatibility aliases for the former NodeActor naming
-from masim.persona import BaseNodeActor, NodeActor
-
 # Topology module
 from masim.topology import (
     ControllerSpec,
@@ -187,9 +184,6 @@ __all__ = [
     "TopologyDecision",
     "TopologyError",
     "compile_topology",
-    # Compatibility aliases
-    "BaseNodeActor",
-    "NodeActor",
     # Utils
     "load_config",
     "validate_config",

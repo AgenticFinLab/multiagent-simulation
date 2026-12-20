@@ -153,5 +153,5 @@ runner = GeneralSimulationRunner(config)
 await runner.execute(resume=False, fresh=True)
 ```
 
-模块级 CLI 仍位于 `masim.simulator.general_simulator.run`（旧 `general` 路径兼容）。
+模块级 CLI 位于 `masim.simulator.general_simulator.run`。
 核心不自带 example / config。

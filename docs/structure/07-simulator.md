@@ -104,7 +104,6 @@ topology。旧 hook 仅保留为兼容 seam，不再推荐。
 `masim.simulator.general_simulator.run(scenario=..., default_config=..., variant=None,
 phenomenon=None, load_env=True)` 是 CLI 入口：解析 `-c/--config`、`-r/--rounds`、
 `--resume`、`--fresh`，加载、校验并构造 `SimulationConfig` 后执行 runner。
-旧 `masim.simulator.general.run` 路径通过兼容 shim 仍可导入。
 
 `GeneralSimulator` 的状态：`SimulatorStatus`（INITIALIZING/READY/RUNNING/PAUSED/
 TERMINATED/ERROR），`RoundPhase`（PENDING/EXECUTING/COMPLETE）。`ExecutionClock`

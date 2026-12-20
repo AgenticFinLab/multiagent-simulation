@@ -20,7 +20,7 @@ A "market" in this handbook is any coordinator agent that
 (c) broadcasts those observables back to participant agents.
 
 The coordinator is fundamentally an agent (in the codebase it inherits
-from `masim.player.general.GeneralPlayer`, same base class as
+from `masim.player.general_player.GeneralPlayer`, same base class as
 investors), but it plays the **role of the environment**. Because its
 identity is dominated by the *kind of market it models*, this handbook
 elevates **Market Type** to a first-class classification dimension —
@@ -248,7 +248,7 @@ Purpose: <one sentence — what coordination this environment provides>
 Coordination Cadence: <every-tick / every-N-ticks / event-driven-on-trigger-X>
 
 Lifecycle Mapping (MANDATORY — binds the coordinator to
-`masim.player.general.GeneralPlayer`):
+`masim.player.general_player.GeneralPlayer`):
 - perceive(observation, prev_result):
   1. read round number from observation
   2. run the State Initialization block below ONCE on round 0 / first call

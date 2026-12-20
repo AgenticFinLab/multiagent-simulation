@@ -12,7 +12,8 @@
   负责 mailbox / readiness / Player 调用；
 - `NodeState` / `NodeContext` 已存在；NodeState 持 mailbox，NodeContext 提供
   record / monitor 窄接口；
-- 具体实现模块已改为语义化文件名（compiler、node、json_channel、general_player 等）；`general.py`、`persona` 为兼容层；
+- 具体实现模块已改为语义化文件名（compiler、node、json_channel、general_player 等）；
+- 旧 `general.py` 与 `masim/persona/` 兼容路径已移除；
 - `execution_levels` 改为 DAG 最长路径层级；拓扑中存在环会在编译期报
   `TopologyError`。
 

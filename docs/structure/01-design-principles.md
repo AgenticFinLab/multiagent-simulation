@@ -109,9 +109,9 @@ proxy/monitoring_proxy.py     MonitoringProxy
 simulator/general_simulator.py GeneralSimulator / Runner / CLI
 ```
 
-旧 `general.py` 与 `masim/persona/` 只是 re-export 兼容层。`docs/a-Skills` 示例
-使用 `implementation.py`，但本项目优先语义化、可定位的文件名；不再新增
-`implementation.py`。
+旧 `general.py` 与 `masim/persona/` 兼容路径已移除；`docs/a-Skills` 示例使用
+`implementation.py`，但本项目优先语义化、可定位的文件名，不再使用
+`implementation.py` / `general.py`。
 
 依据：本项目命名约束 + `llm-coding-rules.md` / `phase2-modular-architecture.md` 的
 接口/实现分离原则。

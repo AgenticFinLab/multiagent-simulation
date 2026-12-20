@@ -194,7 +194,7 @@ Usage::
         -c configs/{SimulationName}/Rule/simulation.yml
 """
 
-from masim.simulator.general import run
+from masim.simulator.general_simulator import run
 
 if __name__ == "__main__":
     run(

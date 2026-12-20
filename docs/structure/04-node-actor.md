@@ -5,9 +5,6 @@
 [`masim/node/base.py`](../../masim/node/base.py)、
 [`masim/node/node.py`](../../masim/node/node.py)。
 
-旧 `masim/persona/` 现在是兼容 re-export：`BasePersona`/`PlayerPersona` 分别
-指向 `BaseNodeActor`/`NodeActor`。
-
 ## 1. NodeActor：Ray 边界
 
 `NodeActor`（原 `PlayerPersona`）是 Simulator 唯一直接调用的远程对象。它负责：
