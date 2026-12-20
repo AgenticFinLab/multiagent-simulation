@@ -1,7 +1,7 @@
 # 07 · Simulator
 
 入口：[`masim/simulator/base.py`](../../masim/simulator/base.py)、
-[`masim/simulator/general.py`](../../masim/simulator/general.py)、
+[`masim/simulator/implementation.py`](../../masim/simulator/implementation.py)、
 [`masim/simulator/config_schema.py`](../../masim/simulator/config_schema.py)、
 [`masim/simulator/metrics.py`](../../masim/simulator/metrics.py)、
 [`masim/simulator/resume_scanner.py`](../../masim/simulator/resume_scanner.py)。
@@ -16,82 +16,104 @@
 
 | block | 必填/要点 |
 |-------|-----------|
-| `setting` | `name`、`record_path`、`round_history_limit`、`total_rounds`；`seed` 可选；`save_diagram_interval` 在 schema 里可选，但 `run_round()` 直接读取该键并按整数比较（见边界文档） |
+| `setting` | `name`、`record_path`、`round_history_limit`、`total_rounds`；`seed` 可选；`save_diagram_interval` 在 schema 里可选，但 `run_round()` 直接读取该键并按整数比较 |
 | `topology` | `type`、非空 `sources`、`connections`（sender → targets） |
-| `communication` | `storage_path`；`record_messages`、`message_block_size` 有默认 |
-| `players` | 非空；每项需 `name`、`num_instances`、`class`（别名 `class:`），可带 `config`、`persona` |
+| `communication` | `storage_path`；`record_messages`、`message_block_size` 有 schema 默认值 |
+| `players` | 非空；每项需 `name`、`num_instances`、`class`，可带 `config`、`persona` |
 | `ray` / `environment` | 透传配置 |
 
 `SimulationConfigSchema` 的根级 `extra="forbid"`；子 block 允许扩展字段。
 `validate_simulation_config(raw)` 只校验不修改；`load_and_validate_config(path)`
 是 load + validate + 构造 dataclass 的便捷函数。
 
-`load_config()` 在 validation 之前已经完成：`!include`、环境变量插值、
-`num_instances` 展开（包括 topology 引用同步展开）。
-
 注意：pydantic 只校验、不把 schema 默认值写回原始 dict；`run()` 会调用
 `validate_simulation_config()`，但 `BaseSimulationRunner.from_config()` 不会自动
-校验。程序化入口应显式调用校验，并确保 `setting`/`communication` 的可选键确实存在。
+校验。程序化入口应显式调用校验，并确保 `setting`/`communication` 的可选键存在。
 
-## 2. GeneralSimulator 的 setup
+## 2. setup：编译 Topology 并创建 NodeActor
 
-- `ensure_ray(config.ray)` 初始化/连接 Ray；
-- `TopologyGraph(config.topology)`；
-- `_launch_player_personas()`：逐 player 构造 `PlayerConfig`（`setting.seed` 注入
-  `extras["seed"]`），从 `setting.record_path` 派生每个 player 的
-  storage/checkpoint/monitoring 路径，然后创建 `ray.remote(PlayerPersona)` actor；
-- 并发 `initialize()` 所有 Persona；
-- `_setup_topology()`：先发局部 `{targets, senders}` 切片，再发已过滤的 peer
-  handles，最后画 round 0 拓扑图；
-- 创建 `RunMetrics`，记录拓扑形状并启动计时。
+```text
+ensure_ray(config.ray)
+Topology = compile_topology(
+    config.topology, config.players, config.setting["total_rounds"]
+)
+实例化 topology.controller 与 topology.round.transition_controller（如果配置）
+_launch_player_personas():
+    每个 player → PlayerConfig、派生路径 → ray.remote(NodeActor)
+    传入 node_spec=self.topology.nodes[player_id]
+并发 initialize() 所有 NodeActor
+_setup_topology():
+    下发局部 {targets, senders} 切片与 target handles，保存 round 0 拓扑图
+创建 RunMetrics
+```
 
-`derive_persona_output_paths(record_root, player_id)` 的约定：`record_path` 是
-storage 的记录根目录，`checkpoints/` 和 `monitoring/` 是同级的兄弟目录；
-有 `player_id` 时再按 player 命名空间分目录，避免块存储 key 冲突。
+`Topology` 编译发生在任何 actor 启动之前，见
+[13-topology.md](13-topology.md)。`_launch_player_personas` 仍是函数名（兼容）；
+实际创建的远程类是 `NodeActor`。
+
+`derive_persona_output_paths(record_root, player_id)` 的约定仍是：storage 记录根
+为 `record_path`，`checkpoints/`、`monitoring/` 是同级目录并按 player id 分目录。
 
 ## 3. 轮次执行接口
 
-- `phase_execute(round_num, level_handles, **kwargs)`：对该层 actor 逐个发起
-  `handle.operate.remote(round_num, level=..., bootstrap=...)`，返回 futures；
-- `phase_collect(execute_result)`：一次 `ray.get()` 收集 `(TurnResult, infos)`，
-  返回 `turn_results`、`all_info_lists` 和 `collect_ms`；
-- `phase_dispatch(all_info_lists)`：把每组 `{info, sender_id, target_ids, round_num}`
-  构建为 Message，交给 `GeneralCommunicationChannel.encode_and_deliver()`，并
-  `ray.get()` 等全部投递完成；
-- `run_round(round_num)`：对每个 BFS level 顺序跑上述三阶段，轮尾记录 metrics、
-  限流画拓扑图、追加 history、写 `.masim-progress.json`；
-- `run(resume=False, fresh=False)`：处理续跑/清理、写 manifest、循环 run_round、
-  flush 历史与 metrics；
-- `shutdown()`：优雅关闭 actor 与 Ray。
+- `phase_execute(round_num, level_handles, **kwargs)`：对该层 NodeActor 发起
+  `operate.remote(round_num, level=..., bootstrap=...)`；
+- `phase_collect(execute_result)`：一次 `ray.get()` 收集
+  `(TurnResult, pending_infos)`，返回 `turn_results`、`all_info_lists`、`collect_ms`；
+- `phase_dispatch(all_info_lists, active_edge_ids=None)`：按节点与边构建 Message；
+  有 `active_edge_ids` 时只投递 active 边（skipped 边不进入 channel）；
+- `run_round(round_num)`：每层执行 `execute → collect → controller → dispatch`；
+  轮尾计算 RoundTransition、记录 metrics、写 history 和 `.masim-progress.json`；
+- `run(resume=False, fresh=False)`：处理续跑/清理、写 manifest、循环 `run_round`；
+- `shutdown()`：关闭 actor 与 Ray。
 
-### 动态拓扑
+## 4. 动态控制
 
-`BaseSimulator.update_topology(round_num)` 是每轮开始前的扩展钩子（默认 no-op）。
-子类要改图时：
+### TopologyController
 
-1. 修改 `self.topology.graph`（或重新赋值 topology）；
-2. `self.topology.invalidate_levels_cache()`；
-3. 调用 `self._update_actor_topology_slices(affected_ids)` 把新切片与 handles
-   下发到 actor。
+`Topology.controller` spec 在 setup 中实例化。Simulator 每轮开始调用
+`initial_decision()`；每层 `phase_collect` 后调用 `decide()`。`TopologyDecision`
+必须对全部 edge id 给出互斥的 active/skipped 划分。Simulator 会：
 
-## 4. Runner / CLI
+1. 用 active edges 过滤本轮 dispatch；
+2. 通过 `set_active_senders` 更新目标 NodeState 的 expected senders；
+3. 如果 `decision.stop` 为真，结束本轮后续 level。
+
+没有配置 controller 时，不启用过滤，行为与静态拓扑相同。
+
+### RoundTransitionController
+
+轮尾调用 `next_round_transition(...)`，返回 `RoundTransition`；其
+`RoundEnvelope` 在下一轮开始前由 Simulator 推送给目标 NodeActor。
+`stop_after_this_round=True` 使 `run()` 在下一轮前停止。`RoundEnvelope` 不能指向
+不存在的 port，也不参与当前轮 level。详见 [13-topology.md](13-topology.md)。
+
+### update_topology 旧钩子
+
+`BaseSimulator.update_topology(round_num)` 与 `_update_actor_topology_slices`
+仍存在，但 `Topology` 不再提供可变 `.graph`，也不再支持原地加边。动态边应使用
+`TopologyController`；真正的结构变化应编译新的 `Topology` 并替换 Simulator 的
+topology。旧 hook 仅保留为兼容 seam，不再推荐。
+
+## 5. Runner / CLI
 
 `BaseSimulationRunner` 负责 `from_config(path)` → `execute(resume, fresh)`：
 `setup()` → `run()` → `shutdown()`（`finally` 保证异常时也 shutdown）。
 `GeneralSimulationRunner` 绑定 `GeneralSimulator`。
 
-`masim.simulator.general.run(scenario=..., default_config=..., variant=None,
+`masim.simulator.implementation.run(scenario=..., default_config=..., variant=None,
 phenomenon=None, load_env=True)` 是 CLI 入口：解析 `-c/--config`、`-r/--rounds`、
 `--resume`、`--fresh`，加载、校验并构造 `SimulationConfig` 后执行 runner。
-`run()` 打印 banner，失败时打印 traceback 并重新抛出。
+旧 `masim.simulator.general.run` 路径通过兼容 shim 仍可导入。
 
-`GeneralSimulator` 的状态：`SimulatorStatus` 有 `INITIALIZING`/`READY`/`RUNNING`/
-`PAUSED`/`TERMINATED`/`ERROR`，`RoundPhase` 有 `PENDING`/`EXECUTING`/`COMPLETE`。
-`ExecutionClock` 只记录墙钟耗时用于观测，不参与调度。
+`GeneralSimulator` 的状态：`SimulatorStatus`（INITIALIZING/READY/RUNNING/PAUSED/
+TERMINATED/ERROR），`RoundPhase`（PENDING/EXECUTING/COMPLETE）。`ExecutionClock`
+只记录墙钟耗时用于观测，不参与调度。
 
-## 5. 可扩展点
+## 6. 可扩展点
 
-- 继承 `GeneralSimulator`，重写 `update_topology` 实现动态拓扑；
+- 配置 `topology.controller` 扩展轮内 active/skip 边策略；
+- 配置 `topology.round.transition_controller` 扩展跨轮路径；
 - 实现 `BaseSimulator` / `BaseSimulationRunner` 的另一套编排器；
-- 通过 `BaseSimulationRunner.from_config` 接自己的启动入口；
-- 替换 `CommunicationChannel`（Simulator 持有），不需要改 Player。
+- 通过 `BaseSimulationRunner.from_config` 接自己的入口；
+- 替换 `CommunicationChannel`（Simulator 持有）；不影响 Player。

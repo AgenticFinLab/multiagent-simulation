@@ -115,7 +115,7 @@ block 家族，块文件叫 `{base}_block_{idx}.json`；记录 key 就是完整 
 }
 ```
 
-`direction` 当前由 Persona 在接收时传入 `"received"`。`message` 是 `Message.to_dict()`
+`direction` 当前由 NodeActor 在接收时传入 `"received"`。`message` 是 `Message.to_dict()`
 的结果：`priority` 用枚举的数字值，`message_type` 用枚举名字。这里的轮次来自
 `Message.extras["round_num"]`，不是接收者自己的当前轮次。
 
@@ -191,8 +191,9 @@ block 家族，块文件叫 `{base}_block_{idx}.json`；记录 key 就是完整 
 - 实现：`masim/utils/topology.py` — `TopologyGraph.visualize(save_path)` 用
   networkx + matplotlib（Agg 后端）绘制有向图；前向边（执行方向）为蓝色实线，
   反向边为红色虚线；
-- 入口：`TopologyGraph.save_round_diagram(output_dir, round_num)`；它只在边集合
-  发生变化时重新渲染，文件名 `topology_r{round_num:06d}.png`（也支持 pdf）；
+- 入口：`Topology.save_round_diagram(output_dir, round_num)`（内部 lazily 建一个
+  旧版 TopologyGraph 并调用它的 `save_round_diagram`）；只在边集合发生变化时
+  重新渲染，文件名 `topology_r{round_num:06d}.png`（也支持 pdf）；
 - 调用点：`GeneralSimulator.setup()` 保存 round 0；`run_round()` 按
   `setting.save_diagram_interval` 限流保存后续图；目录是
   `<record_path>/diagrams/`；

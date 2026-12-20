@@ -4,8 +4,10 @@
 
 | 层 | 内容 | 载体 | 生命周期 |
 |----|------|------|----------|
-| 热 | `player.state.custom_state`、turn/step 计数与计时 | Player 实例（Ray actor 内存） | `initialize()` 到 `shutdown()` |
-| 热/温 | 收发队列、HistoryBuffer 热 deque | `SendReceiveProxy` / `MonitoringProxy` | Persona 生命周期 |
+| 热 | `player.state.custom_state`、turn/step 计数与计时 | Player 实例（NodeActor 内存） | `initialize()` 到 `shutdown()` |
+| 热 | NodeState：mailbox 引用、expected_senders、topology_targets、current_round | Node 实例（NodeActor 内存） | NodeActor 生命周期 |
+| 热/温 | 收发队列、HistoryBuffer 热 deque | `SendReceiveProxy`（NodeState.mailbox）/ `MonitoringProxy` | NodeActor 生命周期 |
+| 热 | TopologyController 的 active/skipped 状态、pending RoundEnvelope、last transition | Simulator（driver） | 本次 run；不持久化 |
 | 温 | 每个 player 的 messages/turns 块文件 | `StorageProxy` + `BlockBasedStoreManager` | 运行期间持续写入 |
 | 温 | `communication/` 编码消息 | `GeneralCommunicationChannel` 的 message store | 运行期间持续写入 |
 | 运行元数据 | `.masim-progress.json`、`run_manifest.json`、`run_metrics.json` | Simulator / runner | 每轮或结束时写入 |
@@ -25,7 +27,7 @@
 
 ## 3. 目录布局
 
-Persona 侧的 storage / monitoring / checkpoint 路径由 `setting.record_path` 派生；
+NodeActor 侧的 storage / monitoring / checkpoint 路径由 `setting.record_path` 派生；
 `communication.storage_path` 是另一个独立配置。以 `record_path = <run_root>/records`
 为例：
 
@@ -75,8 +77,9 @@ storage / monitoring / checkpoint 三个子路径；`monitoring` 和 `checkpoint
 level 和 dispatch 完成之后才写。
 
 **限制**：`--resume` 只从已完成轮次 +1 接着跑；`Player.save_state/load_state`
-存在但没有被调用，**actor 状态会从配置重新初始化**。需要状态恢复时应在使用
-者层实现 checkpoint 接线（见 [10-boundaries-and-open-questions.md](10-boundaries-and-open-questions.md)）。
+存在但没有被调用，**actor 状态会从配置重新初始化**；`TopologyController` 和
+`RoundTransitionController` 的运行时状态同样不持久化，resume 后重新初始化。
+需要状态恢复时应在使用者层实现 checkpoint 接线（见 [10-boundaries-and-open-questions.md](10-boundaries-and-open-questions.md)）。
 
 ## 6. 详细文件格式与可视化
 
@@ -86,6 +89,6 @@ level 和 dispatch 完成之后才写。
 ## 7. 观测与日志
 
 - `MonitoringProxy`：每个 player 的 `metrics/`、`events/` HistoryBuffer 和计时器；
-- `GeneralSimulator`/`PlayerPersona` 的 Python logger（`masim.*`）记录 setup、轮次、
+- `GeneralSimulator`/`NodeActor` 的 Python logger（`masim.*`）记录 setup、轮次、
   shutdown 与 warning；
 - `setup_logging()` 提供统一格式：`%(asctime)s [%(levelname)s] %(message)s`。

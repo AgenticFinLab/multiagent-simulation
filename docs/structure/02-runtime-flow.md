@@ -1,42 +1,45 @@
 # 02 · Runtime Flow
 
-以下流程对应当前代码：`masim/simulator/general.py` 的
-`GeneralSimulator.setup() / run() / run_round()` 与 `masim/persona/general.py`
-的 `PlayerPersona.operate()`。
+以下流程对应当前代码：`masim/simulator/implementation.py` 的
+`GeneralSimulator.setup() / run() / run_round()`，以及
+`masim/node_actor/implementation.py` 的 `NodeActor.operate()` 和
+`masim/node/implementation.py` 的 `Node.operate()`。
 
 ## 1. 配置到 Simulator
 
 ```text
 simulation.yml
-  → load_config(path)          # !include、环境变量、num_instances 展开
-  → validate_simulation_config()   # 推荐的入口校验；run() 会调用，from_config() 不会
-  → SimulationConfig(**cfg)    # setting / ray / players / topology / ...
+  → load_config(path)                # !include、环境变量、num_instances 展开
+  → validate_simulation_config()     # 可选入口；run() 会调用，from_config() 不会
+  → SimulationConfig(**cfg)
   → GeneralSimulator(config) / GeneralSimulationRunner(config)
 ```
 
-`SimulationConfig` 的字段与 YAML 顶层 block 对齐：`setting`、`ray`、`players`、
-`topology`、`environment`、`communication`，以及运行时生成的 `simulation_id`。
-详细 schema 见 [07-simulator.md](07-simulator.md)。
+`SimulationConfig` 字段：`setting`、`ray`、`players`、`topology`、`environment`、
+`communication`、`simulation_id`。
 
 ## 2. setup()
 
 ```text
 ensure_ray(config.ray)
-TopologyGraph(config.topology)
+compile_topology(topology_config, player_configs, total_rounds)
+  → Topology（节点、端口、边、levels、round、controller specs）
+  → 如果配置了 controller：实例化 TopologyController / RoundTransitionController
 _launch_player_personas()
-   ├─ 为每个 player dict 构造 PlayerConfig（setting.seed 注入 extras["seed"]）
-   ├─ 从 setting.record_path 派生 persona 的 storage / monitoring 路径
-   └─ ray.remote(PlayerPersona).options(...).remote(...)
-并发 initialize() 所有 Persona
+  → 每个 node：构建 PlayerConfig，派生 persona 的 storage/monitoring 路径
+  → ray.remote(NodeActor).remote(player_class, player_config,
+                               persona_config, node_spec=topology.nodes[node_id])
+并发 initialize() 所有 NodeActor
 _setup_topology()
-   ├─ 向每个 Persona 发送局部 topology 切片 {targets, senders}
-   ├─ 向每个 Persona 发送其 targets 的 peer handles
-   └─ 画 round 0 的拓扑图
+  → 下发局部 topology 切片 {targets, senders}
+  → 下发局部 target handles
+  → 保存 round 0 拓扑图
 status = READY；启动 RunMetrics
 ```
 
-`actor_options` 只接受 `max_restarts`、`max_task_retries`、`max_concurrency`；
-`num_cpus=0`（actor 是 I/O-bound）、`lifetime="detached"`、使用配置的 namespace。
+`setup()` 中拓扑编译发生在任何 NodeActor 被创建之前。controller 的配置写在
+`topology.controller` 和 `topology.round.transition_controller`，见
+[13-topology.md](13-topology.md)。
 
 ## 3. 一轮：run_round(round_num)
 
@@ -44,83 +47,111 @@ status = READY；启动 RunMetrics
 bootstrap = not self._executed_any_round        # 本进程执行的第一轮
 self._executed_any_round = True
 
-update_topology(round_num)                      # 子类可重写；默认 no-op
-levels = topology.get_execution_levels()        # BFS，缓存直到 invalidate
+update_topology(round_num)                      # 旧扩展钩子；默认 no-op
+levels = self.topology.get_execution_levels()
+
+# 跨轮输入与 controller
+if 第 1 轮且配置了 RoundTransitionController:
+    initial_round_transition(...)
+inject pending RoundEnvelope → target NodeActor.receive_round_envelopes()
+if 配置了 TopologyController:
+    TopologyController.initial_decision(...) → active/skipped edges
 
 for level, level_players in enumerate(levels):
-    phase_execute(...)   # 对该层所有 actor 并发 submit operate(round, level, bootstrap)
-    phase_collect(...)   # 一次 ray.get() 收齐 (TurnResult, pending_infos)
-    phase_dispatch(...)  # Info → Message → SimPacket → 按收件人批量投递
-    # 上一步的全部投递完成后，才进入下一层的 phase_execute
-    # 本步还累计 RunMetrics 的耗时与消息/RPC 计数
+    phase_execute(round_num, level_handles, level=level, bootstrap=bootstrap)
+    phase_collect(...)                          # 一次 ray.get() 收集 (TurnResult, infos)
+    if TopologyController:
+        decide(...) → active/skipped/stop
+        validate decision → set_active_senders(...) on actors
+    phase_dispatch(all_info_lists, active_edge_ids=...)
+    if TopologyController.stop: break
 
 # 轮尾
-save_round_diagram(...)        # 按 setting.save_diagram_interval 限流
+RoundTransitionController.next_round_transition(...) → store pending envelopes
+save_round_diagram(...)
 round_clock.tick_end()
 history.append(round_results)
 write_resume_checkpoint(record_path, round_num)   # 原子写 .masim-progress.json
 ```
 
-`bootstrap=True` 是本次进程的第一轮，用于让 level-0 发起者在没有入向消息时也能
-启动（特别是 `--resume` 从中间轮开始时）。Simulator 显式传递该标记；
-`GeneralPlayer.is_received_ready` 仅在未传 bootstrap 时保留 `round_num == 1` 的兼容判断。
+`round_transition_controller.next_round_transition()` 返回的 `RoundEnvelope` 在下一轮
+开始时注入目标 Node；`stop_after_this_round=True` 会让 `run()` 在下一轮前停止。
+`TopologyController` 的 active/skip 决策只影响本轮 dispatch 与 expected senders，
+不修改 `Topology`。
 
-## 4. Persona.operate()
+## 4. NodeActor.operate()
 
 ```text
-检查 is_received_ready()（使用 proxy.get_received_senders()）
-   └─ 失败 → RuntimeError，中止本轮（硬门槛）
-get_received_infos() → player.receive_info(info)     # 单点入向投递
-await player.turn(round_num, ...)
-pending_info → message_proxy.enqueue_info(...)
-storage.record_turn_result(...)
-monitoring 记录耗时/指标
-收集待发 info（含 sender_id/target_ids/round_num）返回给 Simulator
+NodeActor.operate(round_num, **kwargs)
+  → Node.operate(round_num, **kwargs):
+        NodeState.expected_senders / mailbox.send_received_senders
+        → ready 检查（bootstrap 或全部 required senders）
+        → mailbox.get_received_infos()
+        → Player.receive_info(info) 逐个交付
+        → await Player.turn(round_num, **kwargs)
+        → 收集 Player.pending_info 入 mailbox
+        → NodeContext.record_turn_result(...)
+        → NodeContext.stop_timer + record_metric
+        → mailbox.dequeue_infos → 返回 (TurnResult, pending_infos)
 ```
 
-`operate()` 的返回值固定是 `(TurnResult, List[Dict])`，因此 Simulator 的
-`phase_collect()` 只需一次 `ray.get()`；`pending_infos` 中的 dict 在
-`phase_dispatch()` 直接变成 Message。
+`pending_infos` 中每条仍是
+`{info, sender_id, target_ids, round_num}`；`target_ids` 来自 Node 的本地
+`topology_targets`。Simulator 根据 `Topology` 和 active edge set 再构建 Message。
 
-## 5. run() 的续跑语义
+## 5. 跨轮 `RoundEnvelope` 注入
 
-`GeneralSimulator.run(resume=False, fresh=False)`：
+```text
+第 N 轮结束：
+  RoundTransitionController.next_round_transition(...)
+      → RoundTransition(envelopes=(RoundEnvelope(...),), stop_after_this_round=...)
+  Simulator 保存 pending envelopes
+
+第 N+1 轮开始：
+  GeneralSimulator._inject_pending_round_envelopes(round_num)
+      → 按 target.node_id 分组
+      → target NodeActor.receive_round_envelopes.remote(list)
+      → Node.receive_round_envelopes:
+            RoundEnvelope → Info(content_type="round_envelope",
+                                 extras={..., "cross_round": True})
+                         → Message → mailbox
+```
+
+`RoundEnvelope` 的 source/target 必须是已有的 port；不能创建新 port。它不在
+`Topology.edges` 中，也不参与 level 计算。
+
+## 6. 续跑
+
+`GeneralSimulator.run(resume=False, fresh=False)` 与之前一致：
 
 | 情况 | 行为 |
 |------|------|
-| `record_path` 没有已完成轮次 | 从第 1 轮开始 |
-| 有已完成轮次，既未 `resume` 也未 `fresh` | 抛 `RuntimeError`，拒绝把两次 run 混在一起 |
-| `fresh=True` | 清理 `records/ communication/ monitoring/ checkpoints/`，从第 1 轮开始 |
-| `resume=True` | 从检测到的已完成轮次 +1 继续；**Player 状态按配置重新初始化，不从磁盘恢复** |
+| 没有已完成轮次 | 从第 1 轮开始 |
+| 有已完成轮次且未指定 | 抛 `RuntimeError` |
+| `fresh=True` | 清理 records/communication/monitoring/checkpoints，重新开始 |
+| `resume=True` | 从检测到的 completed +1 开始；**Player 状态重新初始化，不恢复** |
 
-`detect_resume_round()` 的优先顺序：`.masim-progress.json` → 旧式
-`environment/messages` → `market/turns` → `market/<store>/batch_block_*`。
-进度标记由 `write_resume_checkpoint()` 原子写入。
+`detect_resume_round()` 的优先顺序：`.masim-progress.json` → `environment/messages` →
+`market/turns` → `market/<store>/batch_block_*`。controller 的运行时状态不持久化，
+resume 后从当前轮重新初始化（这与 Player 状态不恢复的边界一致）。
 
-`run()` 启动前会写 `run_manifest.json`；结束时 flush history 与 RunMetrics，
-状态置为 `TERMINATED`。
+## 7. shutdown()
 
-## 6. shutdown()
+`GeneralSimulator.shutdown()` 对所有 NodeActor 调用 `shutdown()`；每个
+`NodeActor.shutdown()` 先关闭 Node/Player，再 flush Monitoring / Storage 并关闭
+SendReceive，最后 Simulator 释放 Ray actor 与资源。`BaseSimulationRunner.execute()`
+用 `try/finally` 保证异常时也执行 shutdown。
 
-`GeneralSimulator.shutdown()` 依次调用所有 Persona 的 `shutdown()`（其中会先
-shutdown Player，再 flush monitoring/storage/message 三个 proxy），然后释放 Ray
-actor 与 Ray 资源。`BaseSimulationRunner.execute()` 用 `try/finally` 保证即使
-run 失败也会 shutdown。
-
-## 7. 最小使用示例（仅示意）
+## 8. 最小 CLI 入口
 
 ```python
 from masim.simulator.base import SimulationConfig
-from masim.simulator.general import GeneralSimulationRunner
+from masim.simulator.implementation import GeneralSimulationRunner
 
-config = SimulationConfig(**yaml_config)   # yaml_config 经 load_config 得到
+# config 经 load_config / validate_simulation_config 得到
 runner = GeneralSimulationRunner(config)
 await runner.execute(resume=False, fresh=True)
-
-# 或使用模块级 CLI 入口：
-# from masim.simulator.general import run
-# run(scenario="demo", default_config="path/to/simulation.yml")
 ```
 
-核心不再自带 example / config；启动前需要使用者自己提供符合 schema 的 YAML 和
-`class: "module:PlayerClass"` 形式的 Player 实现。
+模块级 CLI 仍位于 `masim.simulator.implementation.run`（旧 `general` 路径兼容）。
+核心不自带 example / config。

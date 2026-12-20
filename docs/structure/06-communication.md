@@ -1,7 +1,7 @@
 # 06 · Communication
 
 入口：[`masim/communication/base.py`](../../masim/communication/base.py)、
-[`masim/communication/general.py`](../../masim/communication/general.py)。
+[`masim/communication/implementation.py`](../../masim/communication/implementation.py)。
 
 ## 1. 三层消息表示
 
@@ -74,14 +74,18 @@ Player 的 pending_info（Info）
        → encode_message → SimPacket → record（可选）
        → decode_message → Message
        → target.receive_batch.remote([Message, ...])
-  → PlayerPersona.receive_batch → receive_message
+  → NodeActor.receive_batch → receive_message
        → StorageProxy.record_message(direction="received")
        → SendReceiveProxy.handle_incoming(Message) → Info
   → 下一层 operate() → get_received_infos → Player.receive_info()
 ```
 
 `phase_dispatch` 中一个 Info 会按其 `target_ids` 为每个目标生成一条 Message；
-拓扑决定 targets 的集合，而不是通信层。
+如果配置了 `TopologyController`，Simulator 只用当前 `active_edge_ids` 对应的
+target 生成 Message；`skipped` 边不投递，NodeState expected senders 同步只包含
+active 边。拓扑决定 targets 的集合，而不是通信层。跨轮 `RoundEnvelope` 由 Simulator
+在下一轮开始前转成 Message → Info 注入目标 mailbox（`content_type="round_envelope"`,
+extras 带 `cross_round=True`）。
 
 ## 5. 设计取舍
 

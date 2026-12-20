@@ -1,7 +1,7 @@
 # 03 · Player
 
 入口：[`masim/player/base.py`](../../masim/player/base.py)、
-[`masim/player/general.py`](../../masim/player/general.py)。
+[`masim/player/implementation.py`](../../masim/player/implementation.py)。
 
 ## 1. 数据对象
 
@@ -36,7 +36,8 @@
 
 实例字段：`identity`、`name`、`config`、`state`、`received_infos`、`pending_info`、
 `expected_senders`、`topology_targets`、`capabilities`、`is_initialized`、`is_running`。
-`topology_targets` / `expected_senders` 由 Persona 在 setup 阶段注入。
+`topology_targets` / `expected_senders` 由 Node 在 setup 阶段同步到 Player（兼容字段）；
+运行时权威的 expected senders 在 NodeState。
 
 ## 3. GeneralPlayer 的默认实现
 
@@ -65,24 +66,25 @@ turn:      prepare_observation() → 循环 steps_per_turn 次 step()
 - 元素为 `Info` 时直接使用；为 dict 时按 `Info(**msg)` 构造；
 - 放入 `self.pending_info`。
 
-`Persona.operate()` 随后把 `pending_info` 交给 `SendReceiveProxy.enqueue_info()`。
-这是当前代码中唯一的默认出站入口。
+`Node.operate()` 随后把 `pending_info` 交给 NodeState.mailbox（SendReceiveProxy）的
+`enqueue_info()`。这是当前代码中的唯一默认出站入口。
 
 ## 4. 入向消息与就绪规则
 
-`Persona.operate()` 调用 `player.receive_info(info)` 逐个投递；`GeneralPlayer`
+`Node.operate()` 调用 `player.receive_info(info)` 逐个投递；`GeneralPlayer`
 把 Info 追加到 `received_infos`。`turn()` 的 `prepare_observation()` 调用
 `get_received_infos()` 取得**本次 turn**的 Info 列表（取出后清空）。
 
-`GeneralPlayer.is_received_ready(round_num, received_senders, **kwargs)` 的判定：
+**当前就绪判定在 Node，不在 Player**：
 
-1. `level == 0` 且（`bootstrap` 为真或 `round_num == 1`）→ `True`；
-2. 没有 `expected_senders` → `True`；
-3. 否则 `expected_senders ⊆ received_senders`。
+1. `NodeState.expected_senders` 由本地拓扑切片 / TopologyController active 边得到；
+2. `level == 0` 且（`bootstrap` 为真或 `round_num == 1`）→ ready；
+3. 没有 expected senders → ready；
+4. 否则 expected_senders ⊆ mailbox.get_received_senders()。
 
-失败时 `PlayerPersona.operate()` 会抛 `RuntimeError` 并中止本轮，不会等待或忽略。
-同一层节点或反馈边（前一轮消息）需要非默认就绪策略时，在子类里 override 这个方法，
-并明确说明为什么可以继续。
+失败时 `Node.operate()` 会抛 `RuntimeError` 并中止本轮，不会等待或忽略。
+`Player.is_received_ready()` 仍保存在 Player 接口中作为兼容遗留，但 Node.operate()
+不再调用它；自定义 readiness 行为需要迁移到 Node/NodeState 或后续 port policy。
 
 ## 5. 状态与持久化
 
@@ -96,6 +98,7 @@ turn:      prepare_observation() → 循环 steps_per_turn 次 step()
 ## 6. 扩展建议
 
 - 新 Player 继承 `GeneralPlayer`，只需要覆盖感知/决策/行动中的必要部分；
+- Player 不应访问 Message、Proxy 或拓扑；节点的 mailbox/expected senders 在 NodeState；
 - 需要完全自定义生命周期时才直接实现 `BasePlayer` 的全部抽象方法；
 - 保持 `perceive` 只更新状态、`decide` 只读状态并返回 payload、`act` 只产出
   `Action` 的职责分离；

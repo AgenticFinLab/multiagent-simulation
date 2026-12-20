@@ -23,15 +23,17 @@
 
 `load_config(path, env_interpolate=True)` 返回普通 dict。
 
-## 2. 拓扑：TopologyGraph
+## 2. 旧版拓扑辅助：TopologyGraph
+
+当前编译后的拓扑是 `masim/topology` 的 `Topology`（见 [13-topology.md](13-topology.md)）。
+`utils/topology.py` 的 `TopologyGraph` 仅供旧 API/可视化使用：
 
 - 输入 `topology_config`：`{connections: {sender: [targets]}, sources: [...]}`；
 - `get_targets(id)` / `get_senders(id)` / `can_send(a,b)` / `get_all_players()`；
-- `get_execution_levels()`：从 `sources` 做 BFS 分层并缓存；同层的节点为一组。
-  没有 `sources` 时所有节点放在同一层；`sources` 不在图里时返回空列表；
-- 图变更后必须调用 `invalidate_levels_cache()`；
+- `get_execution_levels()` 仍是旧的 BFS 实现，不应作为新调度语义；
 - `save_round_diagram(dir, round_num)`：用 networkx/matplotlib 画执行图，
-  与上次边集合 hash 相同时跳过重复渲染。
+  与上次边集合 hash 相同时跳过重复渲染。`Topology.save_round_diagram()` 内部
+  使用这个入口。
 
 ## 3. HistoryBuffer
 
@@ -59,12 +61,14 @@
 ## 5. 目录关系和依赖
 
 ```text
-simulator/general.py → utils.config / utils.topology / utils.ray_utils
-simulator/base.py    → utils.history
-persona/general.py   → utils.history
-proxy/general.py     → utils.history / utils.store_backend
-communication/base.py→ utils.store_backend
+simulator/implementation.py → utils.config / utils.ray_utils
+topology/base.py             → utils.topology (legacy visualization only)
+topology/implementation.py   → utils.config (class paths at runtime via Simulator)
+simulator/base.py            → utils.history
+node_actor/implementation.py → utils.ray_utils
+proxy/implementation.py      → utils.history / utils.store_backend
+communication/base.py        → utils.store_backend
 ```
 
-`utils` 不 import 任何上层模块（player/persona/simulator），这是避免循环依赖的
+`utils` 不 import 任何上层模块（player/node_actor/simulator），这是避免循环依赖的
 基本纪律。

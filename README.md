@@ -1,9 +1,10 @@
 # Multiagent Simulation Framework (MASim)
 
-MASim is a multi-agent simulation framework built on a
-`Player → Persona → Proxy` architecture: Players implement the
-`perceive → decide → act` loop, Personas wrap them in Ray actors, and Proxies
-provide the messaging, storage and monitoring infrastructure.
+MASim is a multi-agent simulation framework built on a compiled `Topology`:
+static nodes and ports drive a Ray-backed runtime where `NodeActor` owns a
+`Node` and actor-scoped `Proxy` services. A `Node` hosts the decision-core
+`Player` and exposes its mailbox/readiness through `NodeState` and
+`NodeContext`; `Player` implements the `perceive → decide → act` loop.
 
 ## Current repository scope (`simu-improve`)
 
@@ -13,13 +14,18 @@ domain-specific agent templates, or order/trading abstractions left.
 
 ```
 masim/
+├── topology/       # compiled Topology, NodeSpec, EdgeSpec, controllers
+├── node/           # Node runtime, NodeState, NodeContext
+├── node_actor/     # NodeActor (Ray boundary), proxy ownership
 ├── player/         # BasePlayer / GeneralPlayer, Action, Observation, Info
-├── persona/        # BasePersona / PlayerPersona (Ray actor boundary)
 ├── proxy/          # SendReceiveProxy / StorageProxy / MonitoringProxy
 ├── communication/  # Message, SimPacket, CommunicationChannel
-├── simulator/      # SimulationConfig, GeneralSimulator, topology rounds
-└── utils/          # config (!include), topology graph, history, Ray, store
+├── simulator/      # SimulationConfig, GeneralSimulator, round loops
+└── utils/          # config (!include), legacy graph, history, Ray, store
 ```
+
+`masim/persona/` and `masim/*/general.py` remain as compatibility re-exports;
+new code uses `masim/node_actor/` and `masim/*/implementation.py`.
 
 The former `examples/`, `configs/`, `agent_library/`, `evaluation/`,
 `tests/`, `app/`, `scripts/`, `third-part/`, `masim/agents/`,
