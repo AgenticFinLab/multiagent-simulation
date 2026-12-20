@@ -1,36 +1,22 @@
-"""MASim: Multi-Agent Simulation Framework
+"""MASim: Multi-Agent Simulation Framework.
 
-A domain-agnostic, behavior-semantics-driven multi-agent collaborative architecture.
+The vNext architecture has five layers:
 
-Core Design Principles:
-1. Role-Based Player Design:
-   - All agents are Players with perceive → decide → act pattern
-   - Coordinator functionality is a role configuration, not a separate type
-   - Players with role='coordinator' handle multi-agent coordination
+1. Topology: compiled static nodes, ports, edges and execution levels.
+2. Simulator: round/level loop plus runtime topology controllers.
+3. NodeActor: Ray actor boundary owning a Node and actor-scoped proxies.
+4. Node: node-facing runtime (readiness, mailbox, Player invocation).
+5. Player: decision core inside a Node.
 
-2. Three-Layer Abstraction Model:
-   - Player (What): Core decision logic (HIDDEN)
-   - Persona (When): Primary interface for Simulator
-   - Proxy (How): Infrastructure primitives
-
-3. Hierarchical Execution Model:
-   - Simulator: round (orchestrates Personas)
-   - PlayerPersona: operate (calls Player.turn internally)
-   - Player: turn (for loop calling step)
-   - Player: step (perceive→decide→act)
-
-4. Infrastructure Decoupling via Micro-Proxy Pattern:
-   - SendReceiveProxy: Message routing and transmission
-   - StorageProxy: State checkpoint and rollback
-   - ObservabilityProxy: Metrics and logging
-
-Architecture:
-    Simulator ─────► PlayerPersona (Ray Actor) ──► BasePlayer (hidden)
+Infrastructure proxies remain actor-scoped services. Player does not touch
+messages, proxied infrastructure, or topology. NodeActor is the only
+Ray-addressable object in the runtime.
 
 Usage:
-    from masim import PlayerPersona, Action, GeneralPlayer
-    from masim.communication import Message, MessageType
+    from masim import Topology, Node, NodeActor, Player, Proxy
 """
+
+
 
 __version__ = "0.0.1"
 
@@ -104,10 +90,31 @@ from masim.simulator import (
     BaseSimulator,
 )
 
-# Persona module (infrastructure coordination layer)
-from masim.persona import (
-    BasePersona,
-    PlayerPersona,
+# Node / NodeActor layer
+from masim.node import BaseNode, Node, NodeContext, NodeState
+from masim.node_actor import BaseNodeActor, NodeActor
+
+# Compatibility aliases for the former NodeActor naming
+from masim.persona import BaseNodeActor, NodeActor
+
+# Topology module
+from masim.topology import (
+    ControllerSpec,
+    EdgeSpec,
+    NodePortRef,
+    NodeSpec,
+    PortSpec,
+    RoundEnvelope,
+    RoundEnvelopeRoute,
+    RoundSpec,
+    RoundTransition,
+    RoundTransitionController,
+    Topology,
+    TopologyControlState,
+    TopologyController,
+    TopologyDecision,
+    TopologyError,
+    compile_topology,
 )
 
 # Utils module
@@ -156,9 +163,33 @@ __all__ = [
     "ExecutionClock",
     "SimulationConfig",
     "BaseSimulator",
-    # Persona types
-    "BasePersona",
-    "PlayerPersona",
+    # Node / NodeActor types
+    "BaseNode",
+    "Node",
+    "NodeContext",
+    "NodeState",
+    "BaseNodeActor",
+    "NodeActor",
+    # Topology types
+    "ControllerSpec",
+    "EdgeSpec",
+    "NodePortRef",
+    "NodeSpec",
+    "PortSpec",
+    "RoundEnvelope",
+    "RoundEnvelopeRoute",
+    "RoundSpec",
+    "RoundTransition",
+    "RoundTransitionController",
+    "Topology",
+    "TopologyControlState",
+    "TopologyController",
+    "TopologyDecision",
+    "TopologyError",
+    "compile_topology",
+    # Compatibility aliases
+    "BaseNodeActor",
+    "NodeActor",
     # Utils
     "load_config",
     "validate_config",

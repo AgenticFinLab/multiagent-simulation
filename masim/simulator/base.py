@@ -1,7 +1,7 @@
 """Base Simulator module for the Multi-Agent Simulation (MASim) framework.
 
 This module provides abstract base classes and type definitions.
-For concrete implementations, see `general.py`.
+For concrete implementations, see `implementation.py`.
 
 ================================================================================
                           MODULE CONTENTS
@@ -39,22 +39,22 @@ Abstract Classes:
                             ARCHITECTURE
 ================================================================================
 
-The Simulator interacts ONLY with Personas — Player implementation is hidden.
-All agents (including coordinators) are Players wrapped in PlayerPersona actors.
+The Simulator interacts ONLY with NodeActors — Player implementation is hidden.
+All agents (including coordinators) are Players wrapped in NodeActor actors.
 Role distinctions (coordinator vs regular player) map to topology level 0 vs 1+.
 
     Simulator
         │
-        ├── Level 0 Personas (topology sources — execute first, e.g. coordinators)
-        │       └── PlayerPersona (Ray Actor) ──► BasePlayer
+        ├── Level 0 NodeActors (topology sources — execute first, e.g. coordinators)
+        │       └── NodeActor (Ray Actor) ──► BasePlayer
         │
-        └── Level 1+ Personas (execute after Level 0, in parallel within a level)
-                └── PlayerPersona (Ray Actor) ──► BasePlayer
+        └── Level 1+ NodeActors (execute after Level 0, in parallel within a level)
+                └── NodeActor (Ray Actor) ──► BasePlayer
 
 Key Design Principles:
 - Simulator has no knowledge of concrete Player implementations
-- All interaction goes through Persona's public interface
-- Personas are Ray actors (distributed computing)
+- All interaction goes through NodeActor's public interface
+- NodeActors are Ray actors (distributed computing)
 - Level-ordered execution: Level N fully completes before Level N+1 starts
 
 ================================================================================
@@ -88,7 +88,7 @@ Simulator.run():
                               USAGE
 ================================================================================
 
-    from masim.simulator.general import GeneralSimulator
+    from masim.simulator.implementation import GeneralSimulator
     from masim.simulator.base import SimulationConfig
     from masim.utils.config import load_config
 
@@ -114,8 +114,8 @@ from masim.utils.history import HistoryBuffer
 
 if TYPE_CHECKING:
     from ray.actor import ActorHandle
-    from masim.utils.topology import TopologyGraph
-    from masim.communication.general import CommunicationChannel
+    from masim.topology import Topology
+    from masim.communication.implementation import CommunicationChannel
 
 
 # =============================================================================
@@ -161,7 +161,7 @@ class ExecutionClock:
 
     Used at all levels of the execution hierarchy:
     - Simulator: RoundClock tracks round execution
-    - PlayerPersona: StepClock tracks step execution (all players including coordinators)
+    - NodeActor: StepClock tracks step execution (all players including coordinators)
 
     Attributes:
         count: Number of completed executions
@@ -247,8 +247,8 @@ class BaseSimulator(ABC):
     """
     Abstract base class for simulation orchestration.
 
-    The Simulator is the top-level controller. It interacts ONLY with Personas.
-    For concrete implementation, see GeneralSimulator in general.py.
+    The Simulator is the top-level controller. It interacts ONLY with NodeActors.
+    For concrete implementation, see GeneralSimulator in implementation.py.
     """
 
     def __init__(self, config: SimulationConfig):
@@ -267,7 +267,7 @@ class BaseSimulator(ABC):
         # Hierarchical execution clock for round-level timing
         self.round_clock: ExecutionClock = ExecutionClock()
 
-        # Ray actor handles for Personas
+        # Ray actor handles for NodeActors
         self.player_persona_handles: Dict[str, "ActorHandle"] = {}
 
         # History management for round results (hot memory + cold disk)
@@ -278,7 +278,7 @@ class BaseSimulator(ABC):
         )
 
         # Communication topology (initialized by subclass setup)
-        self.topology: Optional["TopologyGraph"] = None
+        self.topology: Optional["Topology"] = None
 
         # Communication channel for message dispatch and recording
         self.communication: Optional["CommunicationChannel"] = None
@@ -289,7 +289,7 @@ class BaseSimulator(ABC):
 
     @abstractmethod
     def _launch_player_personas(self) -> Dict[str, "ActorHandle"]:
-        """Create and launch PlayerPersonas as Ray actors from config."""
+        """Create and launch NodeActors as Ray actors from config."""
         ...
 
     # =========================================================================
@@ -298,7 +298,7 @@ class BaseSimulator(ABC):
 
     @abstractmethod
     async def setup(self) -> None:
-        """Set up simulation: create Persona actors and initialize."""
+        """Set up simulation: create NodeActor actors and initialize."""
         ...
 
     @abstractmethod
@@ -330,31 +330,12 @@ class BaseSimulator(ABC):
     # =========================================================================
 
     def update_topology(self, round_num: int) -> None:
-        """
-        Extension point: update the topology graph before each round executes.
+        """Deprecated compatibility hook called before each round.
 
-        Default implementation is a no-op (static topology).
-
-        Override this in a subclass to implement dynamic topologies, e.g.:
-        - Rewire edges based on simulation state (agent relationships evolve)
-        - Add/remove players mid-simulation
-        - Switch between feedback and feedforward configurations
-
-        After mutating self.topology (add_edge / remove_edge), you MUST:
-          1. Call self.topology.invalidate_levels_cache() to force BFS recompute.
-          2. Call self._update_actor_topology_slices() to push new topology slices
-             AND updated peer handles to all affected actors.
-
-        Args:
-            round_num: The round number about to be executed (1-indexed)
-
-        Example override::
-
-            def update_topology(self, round_num: int) -> None:
-                if round_num == 10:
-                    self.topology.graph.add_edge("player_1", "player_2")
-                    self.topology.invalidate_levels_cache()
-                    self._update_actor_topology_slices()
+        Topology is immutable after compilation. Use a TopologyController for
+        in-round active/skip edges and a RoundTransitionController for
+        cross-round data. This hook remains only so legacy subclasses can run
+        before they are migrated; it must not mutate ``self.topology``.
         """
         # Default: static topology — no mutation, no actor updates needed.
         pass
@@ -433,7 +414,7 @@ class BaseSimulationRunner(ABC):
 
     Every concrete ``{Variant}Simulator`` lives in the same module as its
     matching ``{Variant}SimulationRunner`` (see e.g.
-    ``masim/simulator/general.py`` for the ``General`` pair).
+    ``masim/simulator/implementation.py`` for the ``General`` pair).
 
     Subclass contract
     -----------------

@@ -11,7 +11,7 @@ This module contains:
 - PlayerState: Private state container for Player entities
 - Abstract BasePlayer: Interface contract for all Player implementations
 
-For concrete implementations, see general.py:
+For concrete implementations, see implementation.py:
 - GeneralPlayer: Ready-to-use implementation
 - EchoPlayer, NoOpPlayer, ReactivePlayer: Specialized players
 
@@ -44,18 +44,12 @@ entity in the MASim framework. A Player represents any agent that can:
    ----------------------
    Player state is PRIVATE and INVISIBLE to other components.
 
-3. THREE-LAYER ARCHITECTURE (Persona Pattern)
-   --------------------------------------------
-   Player accesses infrastructure ONLY through Persona:
-
-   Player (What: Pure Domain Logic)
-       │
-       └── Persona (When: Infrastructure Coordination)
-                │
-                ├── message_proxy  (SendReceiveProxy)
-                ├── storage_proxy
-                ├── resource_proxy
-                └── observability_proxy
+3. NODE BOUNDARY
+   --------------
+   Player is the decision core hosted inside a Node. NodeActor is the Ray
+   boundary; Node owns ports, NodeState and calls Player.turn. The Player does
+   not access messages, Proxy objects or topology. Legacy mailbox fields below
+   remain only for compatibility with the pre-Node runtime.
 
 ================================================================================
 """
@@ -202,12 +196,12 @@ class Info:
     """
     Player-layer data unit — direction-agnostic content carrier.
 
-    Used in both directions at the Player/Persona boundary:
+    Used in both directions at the Player/NodeActor boundary:
       - Outgoing: Player produces Info(payload, content_type, extras)
       - Incoming: Proxy unwraps Message → Info, populates sender_id + time_received
 
     Flow:
-        SEND:    Player.decide() → Info(payload) → Persona → Message → SimPacket
+        SEND:    Player.decide() → Info(payload) → NodeActor → Message → SimPacket
         RECEIVE: SimPacket → Message → Proxy → Info(payload, sender_id) → Player
 
     Attributes:
@@ -242,7 +236,7 @@ class Observation:
 
     Observation Structure:
     - local: LocalObservation (player's own perception)
-    - inbounds: List[Info] (Info units received from other players, populated by Persona)
+    - inbounds: List[Info] (Info units received from other players, populated by NodeActor)
     - round: int (simulation round number)
 
     Data Flow:
@@ -499,7 +493,7 @@ class BasePlayer(ABC):
     2. decide() -> PayloadType - Make a decision
     3. act(decision_payload) -> Action - Create the Action
 
-    For a ready-to-use implementation, see GeneralPlayer in general.py.
+    For a ready-to-use implementation, see GeneralPlayer in implementation.py.
     """
 
     def __init__(self, config: PlayerConfig):
@@ -518,13 +512,13 @@ class BasePlayer(ABC):
         # Private State Container (status/metrics only)
         self.state: PlayerState = PlayerState()
 
-        # Received Info queue (Info units delivered by Persona, waiting for perceive)
+        # Received Info queue (Info units delivered by Node, waiting for perceive)
         self.received_infos: List["Info"] = []
 
         # Pending Info queue (Info units after decide(), waiting for Simulator dispatch)
         self.pending_info: List["Info"] = []
 
-        # Expected Senders (set by Persona from topology sources)
+        # Expected Senders (compatibility field; NodeState owns the runtime value)
         self.expected_senders: Set[str] = set()
 
         # Capability Tags
@@ -537,7 +531,7 @@ class BasePlayer(ABC):
         self.is_initialized: bool = False
         self.is_running: bool = False
 
-        # Topology Targets (set by Persona)
+        # Topology Targets (compatibility field; NodeState owns the runtime value)
         self.topology_targets: List[str] = []
 
     # =========================================================================
@@ -627,7 +621,7 @@ class BasePlayer(ABC):
 
     @abstractmethod
     def receive_info(self, info: "Info") -> None:
-        """Receive an Info unit from Persona (incoming content from another player)."""
+        """Receive an Info unit from NodeActor (incoming content from another player)."""
         ...
 
     @abstractmethod
@@ -642,7 +636,7 @@ class BasePlayer(ABC):
         """
         Check if player has received enough inbounds to proceed.
 
-        Called by Persona in operate() before delivering Info to the Player.
+        Legacy hook. Node.operate() now performs the readiness check using NodeState.
         Player owns this decision — override in subclass for custom readiness logic.
 
         Extension point for non-standard topology scenarios:
@@ -662,7 +656,7 @@ class BasePlayer(ABC):
             This is a HARD GATE, not a hint. The Simulator's level-ordered
             execution model guarantees that all lower-level senders' messages
             have been delivered before ``operate()`` is called, so a ``False``
-            result means an unexpected topology/timing condition: the Persona
+            result means an unexpected topology/timing condition: the Node
             **raises RuntimeError** and aborts the round rather than operating
             on stale or missing inbound state. A custom override must therefore
             return ``True`` for every case it intends to allow.
@@ -670,7 +664,7 @@ class BasePlayer(ABC):
         Args:
             round_num: Current round number
             received_senders: Set of sender IDs currently in proxy receive_queue
-                              (provided by Persona from proxy.get_received_senders())
+                              (legacy; NodeState now provides this)
             **kwargs: Additional parameters (e.g., level)
         """
         ...

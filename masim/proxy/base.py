@@ -1,7 +1,7 @@
 """Base Proxy module for the Multi-Agent Simulation (MASim) framework.
 
 This module provides abstract base classes and type definitions ONLY.
-For concrete implementations, see `general.py`.
+For concrete implementations, see `implementation.py`.
 
 ================================================================================
                           MODULE CONTENTS
@@ -19,7 +19,7 @@ Dataclasses:
 
 Abstract Classes:
     BaseProxy            - Abstract base with owner weak reference pattern
-    SendReceiveProxy       - Message queue management for Persona
+    SendReceiveProxy       - Message queue management for NodeActor
     StorageProxy         - State persistence: checkpoint, restore
     ResourceProxy        - MCP integration: fetch_resource, invoke_tool
     ObservabilityProxy   - Metrics/logging: log_event, record_metric
@@ -785,7 +785,7 @@ class BaseProxy(ABC):
 #                         COMMUNICATION PROXY
 # =============================================================================
 #
-# SendReceiveProxy handles Info send/receive queue management for Persona.
+# SendReceiveProxy handles Info send/receive queue management for NodeActor.
 # It provides a unified interface for point-to-point and broadcast messaging.
 #
 # Key Design:
@@ -863,7 +863,7 @@ class StorageConfig(ProxyConfig):
 # =============================================================================
 #
 # ``ResourceConfig`` and the accompanying ``ResourceProxy`` (previously in
-# ``proxy/general.py``) were dead stubs — instantiated on every PlayerPersona
+# ``proxy/implementation.py``) were dead stubs — instantiated on every NodeActor
 # but never consumed.  Both were removed.  The ``ProxyType.RESOURCE`` enum
 # entry is kept as a reserved slot for future MCP integration.
 
@@ -906,5 +906,5 @@ class MonitoringConfig(ProxyConfig):
     monitor_hot_limit: int = 3
 
 
-# MonitoringProxy implementation is in general.py
+# MonitoringProxy implementation is in implementation.py
 # This section contains only the MonitoringConfig dataclass above

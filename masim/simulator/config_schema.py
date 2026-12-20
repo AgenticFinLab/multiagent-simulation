@@ -6,7 +6,7 @@ Design rationale
 The runtime :class:`~masim.simulator.base.SimulationConfig` is a plain
 ``@dataclass`` that wraps six top-level dicts (``setting``, ``ray``,
 ``players``, ``topology``, ``environment``, ``communication``).
-Downstream code (Simulator/Persona/Player) reaches into
+Downstream code (Simulator/NodeActor/Player) reaches into
 those dicts with untyped ``.get(...)`` / ``[key]`` accesses everywhere,
 so tightening the dataclass fields into structured types would ripple
 into hundreds of call sites.
@@ -159,7 +159,7 @@ class PlayerBlockSchema(BaseModel):
 
     Enforces only the fields the framework itself reads
     (``expand_player_instances`` in :mod:`masim.utils.config`, the
-    Persona/Player construction path, and the customized-bundle writer).
+    NodeActor/Player construction path, and the customized-bundle writer).
     Scenario-specific fields under ``config:`` and ``persona:`` are
     left free-form.
     """
@@ -323,7 +323,7 @@ def load_and_validate_config(
     Returns
     -------
     SimulationConfig
-        Ready to hand to :class:`~masim.simulator.general.GeneralSimulator`.
+        Ready to hand to :class:`~masim.simulator.implementation.GeneralSimulator`.
     """
     # Local imports to avoid module-load-time cycles: this module lives
     # at masim/simulator/config_schema.py and load_config imports from

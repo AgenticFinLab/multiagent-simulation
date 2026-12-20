@@ -2,7 +2,7 @@
 
 This module owns the wire-layer types (SimPacket, Message + enums) and the
 CommunicationChannel abstract base class. For concrete implementations, see
-`general.py`.
+`implementation.py`.
 
 ================================================================================
                           MODULE CONTENTS
@@ -33,7 +33,7 @@ CommunicationChannel responsibility: SimPacket ONLY.
     decode_message(SimPacket) → Message   [wire → routed]
 
 Building a Message from an Info unit is handled by build_message_from_info()
-in `masim/communication/general.py`, called by the Simulator in phase_dispatch.
+in `masim/communication/implementation.py`, called by the Simulator in phase_dispatch.
 
 Dependency direction (correct after layer-inversion fix):
     communication/base.py  → defines Message + enums (this file, no upward imports)
@@ -46,7 +46,7 @@ Dependency direction (correct after layer-inversion fix):
 
     Simulator
         │
-        │  1. collect_outbound_messages() from all Personas
+        │  1. collect_outbound_messages() from all NodeActors
         │  2. build_message_from_info(Info) → Message   [communication helper]
         │
         ▼
@@ -59,7 +59,7 @@ Dependency direction (correct after layer-inversion fix):
         └── 5. decode(SimPacket) → Message, send via actor_handle.receive_message.remote()
         │
         ▼
-    Target Persona receives Message
+    Target NodeActor receives Message
 """
 
 import os
@@ -221,7 +221,7 @@ class CommunicationChannel(ABC):
     Abstract base class for communication channels.
 
     A CommunicationChannel is the wire transport layer that the Simulator
-    uses to transmit messages between Personas. It is responsible for:
+    uses to transmit messages between NodeActors. It is responsible for:
 
     1. **Encoding**: Convert proxy-layer Message → SimPacket (wire format)
     2. **Recording**: Persist SimPackets for debugging/replay
@@ -229,7 +229,7 @@ class CommunicationChannel(ABC):
     4. **Dispatching**: Send Messages to target actors via Ray
 
     NOTE: Building a Message from an Info unit is NOT this class's concern.
-    That is done by build_message_from_info() in proxy/general.py.
+    That is done by build_message_from_info() in proxy/implementation.py.
 
     Lifecycle:
         1. Simulator creates CommunicationChannel with config

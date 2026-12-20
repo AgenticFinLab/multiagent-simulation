@@ -1,20 +1,13 @@
-"""MASim Persona Layer - Infrastructure Coordination Facade
+"""Compatibility package for the retired Persona naming.
 
-The Persona Layer is the "outer shell" of Player entities.
-It handles infrastructure interactions so the core entity can focus
-on domain logic.
-
-Base Classes (base.py):
-    - BasePersona: Abstract base for infrastructure coordination
-
-General Implementations (general.py):
-    - PlayerPersona: Player-specific persona
+NodeActor is the Simulator-facing actor boundary; import it from
+masim.node_actor. This package only keeps old import paths working.
 """
 
-from masim.persona.base import BasePersona
-from masim.persona.general import PlayerPersona
+from masim.node_actor.base import BaseNodeActor
+from masim.node_actor.implementation import NodeActor
 
-__all__ = [
-    "BasePersona",
-    "PlayerPersona",
-]
+BasePersona = BaseNodeActor
+PlayerPersona = NodeActor
+
+__all__ = ["BasePersona", "BaseNodeActor", "NodeActor", "PlayerPersona"]

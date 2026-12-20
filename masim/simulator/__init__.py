@@ -3,16 +3,16 @@
 Provides simulation orchestration with Ray-based distributed computing.
 
 Architecture:
-    Simulator ─────► PlayerPersona (Ray Actor) ──► BasePlayer (hidden)
+    Simulator ─────► NodeActor (Ray Actor) ──► BasePlayer (hidden)
 
 All agents are Players. Coordinator functionality is implemented as a
 Player with role='coordinator' in config.
 
-Simulator interacts ONLY with Personas - Player internals are hidden.
+Simulator interacts ONLY with NodeActors - Player internals are hidden.
 
 Hierarchical Execution Model:
-- Simulator: round (orchestrates all Personas)
-- PlayerPersona: operate (internally calls Player.turn)
+- Simulator: round (orchestrates all NodeActors)
+- NodeActor: operate (internally calls Player.turn)
 - Player: turn (for loop calling step)
 - Player: step (perceive→decide→act)
 
@@ -20,7 +20,7 @@ Module Structure:
 - base.py:    Abstract base classes, type definitions, enums, plus the
               abstract ``BaseSimulationRunner`` that pairs 1:1 with each
               concrete simulator (shared preflight + lifecycle).
-- general.py: Concrete Ray-backed ``GeneralSimulator`` **and** its paired
+- implementation.py: Concrete Ray-backed ``GeneralSimulator`` **and** its paired
               ``GeneralSimulationRunner`` + module-level ``run()`` CLI helper.
 """
 
@@ -39,8 +39,8 @@ from masim.simulator.base import (
     detect_variant,
 )
 
-# Concrete implementations (general.py) — engine, runner, and CLI entry
-from masim.simulator.general import (
+# Concrete implementations (implementation.py) — engine, runner, and CLI entry
+from masim.simulator.implementation import (
     # Ray utilities
     ensure_ray,
     get_actor_name,
@@ -60,7 +60,7 @@ __all__ = [
     "BaseSimulator",
     "BaseSimulationRunner",
     "detect_variant",
-    # From general.py
+    # From implementation.py
     "ensure_ray",
     "get_actor_name",
     "load_class",
