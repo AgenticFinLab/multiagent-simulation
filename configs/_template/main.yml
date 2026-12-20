@@ -14,11 +14,11 @@
 #   2. communication.storage_path
 #   3. ray.namespace
 #   4. topology.yml: sources/connections, nodes/ports, controller and round
-#   5. players.yml: class, config.identity, and name
+#   5. players.yml: reusable Player templates (class and config)
 #
 # This is a schema-reference template, not a runnable experiment. It uses the
 # core GeneralPlayer, which does not emit outbound_messages; replace
-# players.<id>.class with an application Player for a connected run.
+# players.<template>.class with an application Player for a connected run.
 # =============================================================================
 
 setting:

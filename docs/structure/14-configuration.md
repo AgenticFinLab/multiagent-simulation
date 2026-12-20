@@ -2,8 +2,10 @@
 
 配置文件只描述输入；所有运行时结构（Topology、Node、NodeActor、controller）由
 `SimulationConfig` 与 `compile_topology()` 生成。可直接校验的当前模板见
-[`configs/_template/main.yml`](../../configs/_template/main.yml)；MASBS 旧模板的
-逐字段迁移对照见 [15-masbs-template-migration.md](15-masbs-template-migration.md)，各字段的
+[`configs/_template/main.yml`](../../configs/_template/main.yml)。实际模板的
+`players.yml` 定义了 3 个 Player 模板，`topology.yml` 定义了 4 个节点，其中
+`solver_a_node` 和 `solver_b_node` 共用 `worker_player`。MASBS 旧模板的逐字段
+迁移对照见 [15-masbs-template-migration.md](15-masbs-template-migration.md)，各字段的
 消费模块与生效状态见 [16-config-field-map.md](16-config-field-map.md)。
 
 ## 1. 加载顺序

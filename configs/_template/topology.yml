@@ -29,23 +29,24 @@ name: "Template topology"
 type: "directed"
 sources: ["question_node"]
 connections:
-  question_node: ["solver_node"]
-  solver_node: ["reviewer_node"]
+  question_node: ["solver_a_node", "solver_b_node"]
+  solver_a_node: ["reviewer_node"]
+  solver_b_node: ["reviewer_node"]
   reviewer_node: []
 
 nodes:
   question_node:
     name: "Question source"
-    player: "default_player"
+    player: "question_player"
     output_ports:
       - id: "outbox"
         required: true
         policy_class: null
         policy_config: {}
 
-  solver_node:
-    name: "Solver"
-    player: "default_player"
+  solver_a_node:
+    name: "Solver A"
+    player: "worker_player"
     input_ports:
       - id: "inbox"
         required: true
@@ -71,9 +72,27 @@ nodes:
           monitor_hot_limit: 20
         communication: {}
 
+  solver_b_node:
+    name: "Solver B"
+    player: "worker_player"
+    input_ports:
+      - id: "inbox"
+        required: true
+        policy_class: null
+        policy_config: {}
+      - id: "feedback"
+        required: false
+        policy_class: null
+        policy_config: {}
+    output_ports:
+      - id: "outbox"
+        required: true
+        policy_class: null
+        policy_config: {}
+
   reviewer_node:
     name: "Reviewer"
-    player: "default_player"
+    player: "reviewer_player"
     input_ports:
       - id: "inbox"
         required: true
@@ -104,9 +123,9 @@ controller:
 round:
   num_rounds: 2
   round_envelope_routes:
-    - id: "reviewer_to_solver_feedback"
+    - id: "reviewer_to_solvers_feedback"
       from: "reviewer_node.outbox"
-      to: ["solver_node.feedback"]
+      to: ["solver_a_node.feedback", "solver_b_node.feedback"]
 
 # Static final-output declaration; each address must be an existing output port.
 # It is compiled and validated, but the current Simulator has no consumer for

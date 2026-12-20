@@ -5,9 +5,10 @@
 # defines a topology node; topology nodes reference templates by key through
 # `topology.nodes.<node_id>.player`.
 #
-# One template can be referenced by many nodes. Node id, node name, ports and
-# node-level actor/proxy settings live in topology.yml; Player settings live
-# here. The Simulator fills PlayerConfig.name and identity from the node.
+# The template below defines three reusable Players. The worker template is
+# referenced by both solver_a_node and solver_b_node, while question_node and
+# reviewer_node use their own templates. Node ids, names, ports and node-level
+# actor settings live in topology.yml; Player settings live here.
 #
 # Required fields per template:
 #   class   BasePlayer subclass import path
@@ -17,7 +18,7 @@
 #           (`name` and `identity` are derived from the node and forbidden here)
 # =============================================================================
 
-default_player:
+question_player:
   class: "masim.player.general_player:GeneralPlayer"
   config:
     role: "player"
@@ -25,11 +26,28 @@ default_player:
     group_tags: []
     extras: {}
 
-# Optional alternative template, shown for separate Player settings:
-# reviewer_player:
-#   class: "my_package.players:MyReviewer"
+# One template reused by two different topology nodes.
+worker_player:
+  class: "masim.player.general_player:GeneralPlayer"
+  config:
+    role: "player"
+    steps_per_turn: 2
+    group_tags: ["worker"]
+    extras: {}
+
+reviewer_player:
+  class: "masim.player.general_player:GeneralPlayer"
+  config:
+    role: "player"
+    steps_per_turn: 1
+    group_tags: ["reviewer"]
+    extras: {}
+
+# Optional separate Player template example:
+# planner_player:
+#   class: "my_package.players:MyPlanner"
 #   config:
 #     role: "player"
 #     steps_per_turn: 2
 #     extras:
-#       prompt: "Review the answer"
+#       prompt: "Plan the next step"

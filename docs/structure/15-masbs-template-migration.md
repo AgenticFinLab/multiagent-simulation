@@ -135,11 +135,13 @@ nodes:
 - `setting` / `communication` / `ray` / `players`
 - topology 的 `nodes` 显式 ports、`player` 引用、`controller`、`round`、
   `round_envelope_routes`、`output_ports`
-- `solver_node` 带 `node_actor` 的可选节点级配置示例
-- 一个 `default_player` 模板同时被 3 个节点引用
+- `solver_a_node` 带 `node_actor` 的可选节点级配置示例
+- 3 个 Player 模板：`question_player` / `worker_player` / `reviewer_player`
+- 4 个节点，其中 `solver_a_node` 和 `solver_b_node` 同时引用
+  `worker_player`，另有各自独立的 node id、name、ports
 
 `configs/` 只包含 YAML，不包含 config-local Python 文件；模板中的
-`players.default_player.class` 指向 core 的
+`players.worker_player.class` 指向 core 的
 `masim.player.general_player:GeneralPlayer`。该默认 Player 不会发出
 `outbound_messages`，所以带边的模板是 schema reference，实际运行需换成应用自己的
 Player 类。模板已通过 `load_and_validate_config()` 与 `compile_topology()`。
