@@ -62,8 +62,8 @@ Message
 
 配置：`GeneralCommunicationChannel(config)` 读取 `storage_path`、`record_messages`；
 `_ensure_message_store()` 还读取 `message_block_size`。`CommunicationSchema` 要求
-`storage_path`，并把 `record_messages` / `message_block_size` 声明为有默认值的
-字段；但校验不回写原始 dict，直接构造 channel 时应确保这些键存在。
+`storage_path`，并把 `record_messages`（默认 True）/ `message_block_size`（默认 500）
+声明为可选字段；运行时读取同样的缺省值，因此键可以省略。
 
 ## 4. 完整路径（一轮的 dispatch）
 

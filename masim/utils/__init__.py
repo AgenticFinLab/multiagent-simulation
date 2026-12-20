@@ -1,10 +1,7 @@
-"""MASim Utilities Package
+"""Public utility API.
 
-Provides utility modules:
-- config:        YAML configuration loading with !include support; load_class(); expand_player_instances()
-- ray_utils:     Ray cluster initialization and actor naming helpers
-- topology:      NetworkX-based topology graph for message routing
-- history:       Memory-efficient history buffer with disk persistence
+Exports configuration loading, Ray helpers and HistoryBuffer. The legacy
+TopologyGraph visualization helper lives in topology_graph.py.
 """
 
 from masim.utils.config import (

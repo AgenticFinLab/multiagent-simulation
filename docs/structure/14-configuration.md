@@ -1,0 +1,153 @@
+# 14 · Configuration
+
+配置文件只描述输入；所有运行时结构（Topology、Node、NodeActor、controller）由
+`SimulationConfig` 与 `compile_topology()` 生成。
+
+## 1. 加载顺序
+
+```text
+YAML
+→ load_config(path)             !include、环境变量、num_instances 展开
+→ validate_simulation_config()  pydantic 边界校验
+→ SimulationConfig(**config)
+→ compile_topology(...)         Topology 编译/结构校验（Simulator.setup）
+```
+
+`run()` 和 `BaseSimulationRunner.from_config()` 都执行 schema 校验；`from_config()`
+使用 `load_and_validate_config(path)`。`validate_simulation_config(raw)` 返回原始
+dict（不应用 schema 默认值）。
+
+## 2. 顶层 block
+
+| block | 说明 |
+|---|---|
+| `setting` | 运行身份和输出根：`name`、`record_path`、`round_history_limit`、`total_rounds` 必填；`seed`、`description`、`save_diagram_interval` 可选 |
+| `topology` | 图结构 + 可选 controller / round / port 覆盖 |
+| `players` | 非空 player 模板字典 |
+| `communication` | `storage_path` 必填；`record_messages` 默认 True，`message_block_size` 默认 500 |
+| `ray` | `namespace` 必填；其他 Ray 参数透传 |
+| `environment` | 可选 dotenv / workspace 提示 |
+| `simulation_id` | 可选；缺省时生成 `sim_<timestamp>_<uuid8>` |
+
+根级未知字段会被 pydantic 拒绝；子 block 默认允许扩展字段（`extra="allow"`）。
+
+## 3. players
+
+每项必须有：
+
+```text
+name: 显示名
+num_instances: >= 1
+class: "module:PlayerClass"（别名 "class" 的 YAML 写法不变）
+config: {identity: <node_id>, ...}    # config.identity 必填且必须等于展开后的 key
+node_actor: {...}                      # 可选；proxy 子块缺省由 Simulator 补齐
+```
+
+`num_instances > 1` 时 `load_config` 生成 `<key>_1..<key>_n`，`name` 加
+` 1..n`，并把 `topology.sources` / `connections` 同步改写为实例 key。
+`config.identity` 必须与最终的 player key 相同；`Player`、NodeActor、NodeState、
+storage 路径、消息 sender 与 topology node 都以它为身份。
+
+`node_actor.proxy` 可含 `storage`、`monitoring`、`communication` 三块；Simulator 从
+`setting.record_path` 派生 storage / checkpoint / monitoring 路径并填入对应块。
+缺失整个 `node_actor` 时运行时补齐 proxy 块；`storage` / `monitoring` 会收到派生路径，
+`communication` 默认为 `{}`（SendReceiveConfig 的字段可取默认）。
+
+## 4. topology
+
+必填 legacy 字段：
+
+```text
+type: "directed" 等
+sources: [node_id, ...]        # 非空；必须精确等于零入度节点
+connections: {source: [target, ...]}
+```
+
+可选字段：
+
+```text
+nodes:
+  <node_id>:
+    input_ports: [inbox | {id, required, policy_class, policy_config}]
+    output_ports: [...]
+controller: {class: "module:Class", controller_config: {...}}
+round:
+  num_rounds: <int>            # 省略则使用 setting.total_rounds；若写则必须相等
+  transition_controller: {class: ..., controller_config: {...}}
+  round_envelope_routes:
+    - id: route_id
+      from: "node.output_port"
+      to: ["node.input_port"]
+output_ports: ["node.output_port", ...]
+id: ...
+name: ...
+```
+
+说明：
+
+- `connections` 是 legacy 邻接写法；节点只声明一个输出/输入端口时自动映射到它，
+  多个端口时必须使用 `outbox` / `inbox` 默认名，否则报歧义错误。
+- `sources` 与零入度节点必须完全一致；`connections` 引用必须存在；重复边、未知边、
+  环、不可达节点都会让 `compile_topology()` 抛 `TopologyError`。
+- `Topology.edges` 是当前轮 DAG；跨轮路径写在 `round.round_envelope_routes`，不
+  进入 edge/DAG。
+- controller spec 的 `class` 由 `load_class()` 加载；`controller_config` 的键会被
+  作为 className(**config) 的 kwargs 传入。也可写 `controller_class` / `config`
+  兼容键。
+- 没有配置 `controller` 时，所有边 active；没有 `transition_controller` 时轮数
+  由 `setting.total_rounds` 决定。
+- 端口声明目前是静态契约；Node 运行时仍是 node 级单 mailbox，port policy 尚未执行
+  （见 [10-boundaries-and-open-questions.md](10-boundaries-and-open-questions.md)）。
+
+## 5. ray / environment
+
+`ray.namespace` 是 `ensure_ray()` 的必填键；`num_cpus`、`object_store_memory`、
+`num_gpus`、`address`、`logging_level`、`runtime_env` 可选透传。`actor_options`
+只接受 `max_restarts`、`max_task_retries`、`max_concurrency`。
+
+`environment` 支持 `dotenv_path`、`workspace`，其余键保留给应用层。
+
+## 6. 可选值与默认行为
+
+- `setting.save_diagram_interval` 缺省/0：不保存后续拓扑图；正数按轮间隔保存。
+- `setting.seed` 设置后会注入每个 Player 的 `extras["seed"]`。
+- `communication.record_messages`（默认 True）、`message_block_size`（默认 500）
+  与运行时读取的默认值一致；pydantic 不会把默认值写回原 dict。
+- `setting.round_history_limit` 是 `HistoryBuffer` 的 hot entry limit。
+
+## 7. 最小骨架
+
+```yaml
+setting:
+  name: demo
+  record_path: /tmp/demo/records
+  round_history_limit: 20
+  total_rounds: 2
+topology:
+  type: directed
+  sources: [a]
+  connections: {a: [b], b: [c]}
+communication:
+  storage_path: /tmp/demo/communication
+ray:
+  namespace: demo
+players:
+  a:
+    name: A
+    num_instances: 1
+    class: "my_pkg.players:MyPlayer"
+    config: {identity: a, steps_per_turn: 1}
+  b:
+    name: B
+    num_instances: 1
+    class: "my_pkg.players:MyPlayer"
+    config: {identity: b, steps_per_turn: 1}
+  c:
+    name: C
+    num_instances: 1
+    class: "my_pkg.players:MyPlayer"
+    config: {identity: c, steps_per_turn: 1}
+```
+
+`node_actor` 整个可省略；Simulator 会补齐 storage / monitoring / communication 的
+proxy 配置块和派生路径。

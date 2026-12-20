@@ -1,27 +1,8 @@
-"""MASim Simulator Module.
+"""Public simulator API.
 
-Provides simulation orchestration with Ray-based distributed computing.
-
-Architecture:
-    Simulator ─────► NodeActor (Ray Actor) ──► BasePlayer (hidden)
-
-All agents are Players. Coordinator functionality is implemented as a
-Player with role='coordinator' in config.
-
-Simulator interacts ONLY with NodeActors - Player internals are hidden.
-
-Hierarchical Execution Model:
-- Simulator: round (orchestrates all NodeActors)
-- NodeActor: operate (internally calls Player.turn)
-- Player: turn (for loop calling step)
-- Player: step (perceive→decide→act)
-
-Module Structure:
-- base.py:    Abstract base classes, type definitions, enums, plus the
-              abstract ``BaseSimulationRunner`` that pairs 1:1 with each
-              concrete simulator (shared preflight + lifecycle).
-- general_simulator.py: Concrete Ray-backed ``GeneralSimulator`` **and** its paired
-              ``GeneralSimulationRunner`` + module-level ``run()`` CLI helper.
+Exports lifecycle types and SimulationConfig from base.py, plus
+GeneralSimulator, GeneralSimulationRunner and run() from
+general_simulator.py.
 """
 
 # Abstract base classes and type definitions (base.py)

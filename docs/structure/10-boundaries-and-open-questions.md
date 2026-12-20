@@ -29,9 +29,6 @@
 | round transition 的 outputs | 传给 `RoundTransitionController.next_round_transition` 的是上一轮 `turn_results` (node_id → TurnResult)，不是命名 output ports | controller 可从 TurnResult/final_action 取数据，但端口级 Payload 还需后续设计 |
 | 初始 transition / resume | `initial_round_transition()` 只在第 1 轮开始调用；resume 从中途轮开始时只调用 `next_round_transition()`；controller 状态不持久化 | 中断恢复需要重新构造 controller 状态（目前不一致） |
 | resume 不恢复状态 | `run(resume=True)` 只跳过已完成轮次；`save_state/load_state` 无调用方 | 中断后 Player 状态从配置重新初始化 |
-| `from_config()` 不校验 | `BaseSimulationRunner.from_config()` 直接 `load_config` 后构造 `SimulationConfig`；`run()` 才调用 `validate_simulation_config()` | 程序化入口需自己校验 |
-| schema 默认值不回写 | `validate_simulation_config()` 只 `model_validate` 后返回原 dict；`communication.record_messages` / `message_block_size` 的默认值不在 raw dict | 省略这两个键时 `GeneralCommunicationChannel` 会 `KeyError`，需要显式写全 |
-| `save_diagram_interval` 键必须存在 | schema 中可选（默认 `None`），但 `run_round()` 直接读取并比较 | 省略或 None 会在轮尾出错 |
 | `SendReceiveConfig` 若干字段未生效 | `message_timeout_ms`、`enable_compression`、`max_message_size_bytes`、`record_path`、`is_record_messages` 未被投递路径使用 | 配置字段仍存在，但不产生行为 |
 | 优先级未生效 | `MessagePriority` 被序列化，`phase_dispatch` 不按优先级排序 | 无优先级队列/抢占 |
 | checkpoint 未接线 | `StorageConfig.checkpoint_dir` 存在，但没有 checkpoint/restore 调用链 | 无自动 checkpoint/restore |
@@ -39,7 +36,7 @@
 | 旧 `update_topology` 可变图不再适用 | `Topology` 无 `.graph`；旧 hook 仍存在但内部动态边应使用 TopologyController；结构变更需新 Topology | 旧子类改图代码会失败，应迁移 |
 | `TopologyController` 决策是 level 粒度 | 每层 `phase_collect()` 后调用 `decide()`，不是每个 Node 完成即决策 | 与 MASBS 的逐节点动态语义有粒度差异 |
 | `Payload/DataRef/DataStore` 未实现 | 仍用 `Info.payload` 直接传值 | 大数据、多模态、按需加载尚未支持 |
-| a-Skills 全量合规未完成 | 仍存在 default、函数内 import、`.get`、历史语言/注释等 | 新模块遵循 base.py + 语义化实现文件；旧模块需继续清理，`implementation.py` 命名不再使用 |
+| a-Skills 全量合规未完成 | 仍存在 dataclass/配置默认值和 `.get` 读取；文档仍为中文；两个有意的局部 import（可选 lmbase、避免循环） | 新模块遵循 base.py + 语义化实现文件；旧模块还需继续清理 |
 
 ## 3. 值得继续讨论的升级项
 

@@ -23,10 +23,11 @@ class BaseNodeActor(ABC):
         self,
         player_class: Type["BasePlayer"],
         player_config: "PlayerConfig",
-        persona_config: Optional[Dict[str, Any]] = None,
+        node_actor_config: Optional[Dict[str, Any]] = None,
         node_spec: Optional["NodeSpec"] = None,
     ) -> None:
-        self.config: Dict[str, Any] = persona_config or {}
+        """Initialize shared actor-boundary state before Node/Proxy construction."""
+        self.config: Dict[str, Any] = node_actor_config or {}
         self.player_class: Type["BasePlayer"] = player_class
         self.player_config: "PlayerConfig" = player_config
         self.identity: str = player_config.identity

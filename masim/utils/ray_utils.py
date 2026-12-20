@@ -30,7 +30,7 @@ logger = logging.getLogger("masim.utils.ray")
 # =============================================================================
 
 
-def _resolve_num_cpus(cfg_value) -> int:
+def _resolve_num_cpus(cfg_value: Any) -> int:
     """
     Resolve num_cpus from config value or auto-detect.
 
@@ -63,7 +63,7 @@ def _resolve_num_cpus(cfg_value) -> int:
     return int(cfg_value)
 
 
-def _resolve_object_store_memory(cfg_value) -> int:
+def _resolve_object_store_memory(cfg_value: Any) -> int:
     """
     Resolve Ray Plasma object store size from config value or policy.
 

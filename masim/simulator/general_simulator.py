@@ -38,17 +38,24 @@ Usage:
     await simulator.shutdown()
 """
 
+import argparse
+import asyncio
 import copy
 import json
 import logging
 import os
+import shutil
 import subprocess
 import time
+import traceback
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import ray
+from dotenv import load_dotenv
+from ray._private import worker
+from ray._private.ray_constants import PROCESS_TYPE_GCS_SERVER
 
 from masim.simulator.base import (
     BaseSimulator,
@@ -56,6 +63,7 @@ from masim.simulator.base import (
     SimulationConfig,
     SimulatorStatus,
     RoundPhase,
+    detect_variant,
 )
 from masim.simulator.metrics import RoundMetrics, RunMetrics
 from masim.simulator.resume_scanner import (
@@ -68,6 +76,7 @@ from masim.communication.json_channel import (
     GeneralCommunicationChannel,
     build_message_from_info,
 )
+from masim.simulator.config_schema import validate_simulation_config
 from masim.topology import (
     RoundTransition,
     Topology,
@@ -76,21 +85,21 @@ from masim.topology import (
     compile_topology,
 )
 from masim.utils.ray_utils import ensure_ray, get_actor_name
-from masim.utils.config import load_class
+from masim.utils.config import load_class, load_config, setup_logging
 
 # Module logger
 logger = logging.getLogger("masim.simulator")
 
 
-def derive_persona_output_paths(
+def derive_node_output_paths(
     record_root: str,
     player_id: Optional[str] = None,
 ) -> Dict[str, Dict[str, str]]:
-    """Derive persona storage / checkpoint / monitoring paths from the run root.
+    """Derive NodeActor storage / checkpoint / monitoring paths from the run root.
 
     ``setting.record_path`` is the single source of truth; sibling directories
-    (``checkpoints``, ``monitoring``) are computed here so ``players.yml`` and
-    ``persona.yml`` no longer repeat paths that inevitably drift apart.
+    (``checkpoints``, ``monitoring``) are computed here so player blocks no
+    longer repeat paths that inevitably drift apart.
 
     ``player_id`` namespaces the *per-actor* stores. This is not cosmetic:
     ``BlockBasedStoreManager`` keys each block by a savename that is derived
@@ -120,7 +129,7 @@ def _clear_run_outputs(record_path: str) -> List[str]:
 
     The run root is the parent directory of ``setting.record_path``; the
     sibling directories are those derived by
-    :func:`derive_persona_output_paths` plus the record directory itself.
+    :func:`derive_node_output_paths` plus the record directory itself.
 
     Safety: every deletion target is resolved to an absolute path and must
     live *directly under* the resolved run root (``commonpath`` check), so a
@@ -130,8 +139,6 @@ def _clear_run_outputs(record_path: str) -> List[str]:
     Returns:
         Names (not paths) of the directories that were removed.
     """
-    import shutil
-
     run_root = os.path.abspath(os.path.dirname(record_path.rstrip("/\\")) or ".")
     candidates: List[str] = []
     for name in (
@@ -231,7 +238,7 @@ class GeneralSimulator(BaseSimulator):
         results = await simulator.run()
     """
 
-    def __init__(self, config: SimulationConfig):
+    def __init__(self, config: SimulationConfig) -> None:
         """
         Initialize the general simulator.
 
@@ -264,7 +271,7 @@ class GeneralSimulator(BaseSimulator):
     # Ray Actor Management
     # =========================================================================
 
-    def _launch_player_personas(self) -> Dict[str, ray.actor.ActorHandle]:
+    def _launch_node_actors(self) -> Dict[str, ray.actor.ActorHandle]:
         """
         Create and launch NodeActors as Ray actors directly from config.
 
@@ -297,7 +304,7 @@ class GeneralSimulator(BaseSimulator):
 
         for player_id, player_cfg in self.config.players.items():
             player_class = load_class(player_cfg["class"])
-            config_data = copy.deepcopy(player_cfg["config"])
+            config_data = copy.deepcopy(player_cfg.get("config", {}))
             seed = self.config.setting.get("seed")
             if seed is not None:
                 # setting.seed is the single source of truth for reproducibility;
@@ -311,27 +318,27 @@ class GeneralSimulator(BaseSimulator):
 
             # Single source of truth for output paths: setting.record_path.
             # NodeActor storage / checkpoint / monitoring paths are derived from
-            # it here so configs no longer repeat the same path in players.yml
-            # and persona.yml (which inevitably drift apart).
-            persona_config = copy.deepcopy(player_cfg["persona"])
+            # it here so player blocks need not repeat paths.
+            node_actor_config = copy.deepcopy(player_cfg.get("node_actor", {}))
             record_root = self.config.setting["record_path"]
-            proxy = persona_config.setdefault("proxy", {})
-            for section, overrides in derive_persona_output_paths(
+            proxy = node_actor_config.setdefault("proxy", {})
+            for section, overrides in derive_node_output_paths(
                 record_root, player_id
             ).items():
                 proxy.setdefault(section, {}).update(overrides)
 
             actor_name = get_actor_name(self.config.setting["name"], player_id)
+            # I/O-bound actors: do not reserve CPU scheduling slots.
             handle = RemoteNodeActor.options(
                 **actor_options,
-                num_cpus=0,  # I/O-bound actors: don't reserve CPU scheduling slots
+                num_cpus=0,
                 name=actor_name,
                 lifetime="detached",
                 namespace=self.config.ray["namespace"],
             ).remote(
                 player_class=player_class,
                 player_config=player_config,
-                persona_config=persona_config,
+                node_actor_config=node_actor_config,
                 node_spec=self.topology.nodes[player_id],
             )
 
@@ -368,18 +375,18 @@ class GeneralSimulator(BaseSimulator):
         )
 
         # Launch all NodeActors (topology-driven, no role separation)
-        self.player_persona_handles = self._launch_player_personas()
+        self.node_actor_handles = self._launch_node_actors()
 
         # Initialize all NodeActor actors
         init_futures = [
-            h.initialize.remote() for h in self.player_persona_handles.values()
+            h.initialize.remote() for h in self.node_actor_handles.values()
         ]
         ray.get(init_futures)
 
         # Setup topology connections for message passing
         self._setup_topology()
 
-        logger.info("    Total players: %d", len(self.player_persona_handles))
+        logger.info("    Total players: %d", len(self.node_actor_handles))
         self.status = SimulatorStatus.READY
 
         # Scaling observation: the run's shape is known here, so start the
@@ -390,7 +397,7 @@ class GeneralSimulator(BaseSimulator):
             total_rounds=self.config.setting["total_rounds"],
         )
         self.metrics.note_topology_shape(
-            n_actors=len(self.player_persona_handles),
+            n_actors=len(self.node_actor_handles),
             n_agent_classes=len(self.config.players),
         )
         self.metrics.start_run()
@@ -401,7 +408,7 @@ class GeneralSimulator(BaseSimulator):
         logger.info("    Setup complete")
 
     @staticmethod
-    def _build_controller(spec):
+    def _build_controller(spec: Any) -> Any:
         """Instantiate a configured runtime controller, if present."""
         if spec is None:
             return None
@@ -430,7 +437,7 @@ class GeneralSimulator(BaseSimulator):
                 + f"{sorted(missing)}"
             )
 
-    def _push_active_senders(self, active_edge_ids) -> None:
+    def _push_active_senders(self, active_edge_ids: Any) -> None:
         """Send each target node the sender set implied by active edges."""
         active = set(active_edge_ids)
         expected = {node_id: set() for node_id in self.topology.nodes}
@@ -438,11 +445,11 @@ class GeneralSimulator(BaseSimulator):
             if edge.id in active:
                 expected[edge.target_node].add(edge.source_node)
         futures = [
-            self.player_persona_handles[node_id].set_active_senders.remote(
+            self.node_actor_handles[node_id].set_active_senders.remote(
                 sorted(expected[node_id])
             )
             for node_id in self.topology.nodes
-            if node_id in self.player_persona_handles
+            if node_id in self.node_actor_handles
         ]
         if futures:
             ray.get(futures)
@@ -491,7 +498,7 @@ class GeneralSimulator(BaseSimulator):
             grouped.setdefault(envelope.target.node_id, []).append(envelope)
         futures = []
         for node_id, envelopes in grouped.items():
-            handle = self.player_persona_handles.get(node_id)
+            handle = self.node_actor_handles.get(node_id)
             if handle is None:
                 raise ValueError(f"No NodeActor exists for round envelope target {node_id!r}")
             futures.append(handle.receive_round_envelopes.remote(envelopes))
@@ -556,7 +563,7 @@ class GeneralSimulator(BaseSimulator):
         # Step 1: send each actor only its own local topology slice
         # (targets = who it sends to, senders = who sends to it)
         topology_futures = []
-        for player_id, h in self.player_persona_handles.items():
+        for player_id, h in self.node_actor_handles.items():
             local_slice = {
                 "targets": self.topology.get_targets(player_id),
                 "senders": self.topology.get_senders(player_id),
@@ -566,12 +573,12 @@ class GeneralSimulator(BaseSimulator):
 
         # Step 2: send each actor only its target handles (pre-filtered subset)
         peer_futures = []
-        for player_id, h in self.player_persona_handles.items():
+        for player_id, h in self.node_actor_handles.items():
             targets = self.topology.get_targets(player_id)
             target_handles = {
-                t: self.player_persona_handles[t]
+                t: self.node_actor_handles[t]
                 for t in targets
-                if t in self.player_persona_handles
+                if t in self.node_actor_handles
             }
             peer_futures.append(h.set_peer_handles.remote(target_handles))
         ray.get(peer_futures)
@@ -591,14 +598,14 @@ class GeneralSimulator(BaseSimulator):
         TopologyController instead of calling this method.
         """
         if player_ids is None:
-            player_ids = list(self.player_persona_handles.keys())
+            player_ids = list(self.node_actor_handles.keys())
 
         # Step 1: push new {targets, senders} slices to all affected actors
         topology_futures = []
         for pid in player_ids:
-            if pid not in self.player_persona_handles:
+            if pid not in self.node_actor_handles:
                 continue
-            h = self.player_persona_handles[pid]
+            h = self.node_actor_handles[pid]
             local_slice = {
                 "targets": self.topology.get_targets(pid),
                 "senders": self.topology.get_senders(pid),
@@ -613,14 +620,14 @@ class GeneralSimulator(BaseSimulator):
         # affected actors for safety (set_peer_handles is idempotent).
         peer_futures = []
         for pid in player_ids:
-            if pid not in self.player_persona_handles:
+            if pid not in self.node_actor_handles:
                 continue
-            h = self.player_persona_handles[pid]
+            h = self.node_actor_handles[pid]
             targets = self.topology.get_targets(pid)
             target_handles = {
-                t: self.player_persona_handles[t]
+                t: self.node_actor_handles[t]
                 for t in targets
-                if t in self.player_persona_handles
+                if t in self.node_actor_handles
             }
             peer_futures.append(h.set_peer_handles.remote(target_handles))
 
@@ -631,7 +638,7 @@ class GeneralSimulator(BaseSimulator):
         self,
         round_num: int,
         level_handles: Dict[str, ray.actor.ActorHandle],
-        **kwargs,
+        **kwargs: Any,
     ) -> Dict[str, Any]:
         """
         PHASE 1: EXECUTE - Players run operate() in parallel.
@@ -709,38 +716,22 @@ class GeneralSimulator(BaseSimulator):
     def phase_dispatch(
         self,
         all_info_lists: List[List[Dict[str, Any]]],
-        active_edge_ids=None,
+        active_edge_ids: Optional[set[str]] = None,
     ) -> None:
-        """
-        PHASE 3: DISPATCH - Encode Info→Message→SimPacket via CommunicationChannel.
+        """Build Messages for one level and deliver them through the channel.
 
-        Architecture (Proxy-Centric Design):
+        The input comes from ``phase_collect()["all_info_lists"]``: per-node
+        lists of ``{info, sender_id, target_ids, round_num}`` dicts. Each
+        (sender, target) pair is converted with ``build_message_from_info()``.
+        If ``active_edge_ids`` is supplied, only edges in that set are sent.
 
-        SEND (from bundled operate() return value — no separate IPC wave):
-            phase_collect() unpacks (TurnResult, pending_infos) from each operate() call.
-            pending_infos is passed here directly as all_info_lists.
-
-        RECEIVE (dispatch via channel → proxy):
-            Simulator → channel.encode_and_deliver(messages, handles)
-                       → target_persona.receive_message(decoded_message)
-                       → persona.message_proxy.handle_incoming(message)  [proxy→Info]
-
-        When target persona.operate() is called:
-            proxy.get_received_senders()                   [proxy provides data]
-            player.is_received_ready(received_senders)     [player decides]
-            proxy.get_received_infos()                     [proxy dequeues]
-            player.receive_info(info)                      [single delivery]
-
-        Ownership boundaries:
-            Simulator owns Channel (encoding, routing, logging)
-            NodeActor owns Proxy (queuing, readiness tracking)
-
-        This ensures Level N messages arrive before Level N+1 starts.
+        The Simulator owns the channel and waits for every delivery RPC before
+        the next level starts. NodeActor records the resulting Message and
+        passes its Info to NodeState.mailbox.
 
         Args:
-            all_info_lists: Output from phase_collect()["all_info_lists"].
-                            Each element is a list of Info dicts from one actor:
-                            [{info, sender_id, target_ids, round_num}, ...]
+            all_info_lists: Per-node pending Info dicts from phase_collect().
+            active_edge_ids: Optional current active edge ids.
         """
         # Build Messages from Info units via build_message_from_info()
         # (proxy-layer helper — NOT a Channel method)
@@ -769,7 +760,7 @@ class GeneralSimulator(BaseSimulator):
         if all_messages:
             dispatch_refs = self.communication.encode_and_deliver(
                 messages=all_messages,
-                handles=self.player_persona_handles,
+                handles=self.node_actor_handles,
             )
             # One ref per delivery RPC (messages to the same recipient in this
             # wave share a single batched call). Recorded so the scaling
@@ -852,9 +843,9 @@ class GeneralSimulator(BaseSimulator):
 
         for level, level_players in enumerate(execution_levels):
             level_handles = {
-                pid: self.player_persona_handles[pid]
+                pid: self.node_actor_handles[pid]
                 for pid in level_players
-                if pid in self.player_persona_handles
+                if pid in self.node_actor_handles
             }
             operate_calls += len(level_handles)
             executed_levels += 1
@@ -957,7 +948,7 @@ class GeneralSimulator(BaseSimulator):
         # ─────────────────────────────────────────────────────────────────────
         # PHASE 4: RECORD - Save topology diagram (rate-limited to reduce I/O)
         # ─────────────────────────────────────────────────────────────────────────
-        save_interval = self.config.setting["save_diagram_interval"]
+        save_interval = self.config.setting.get("save_diagram_interval") or 0
         if save_interval > 0 and round_num % save_interval == 0:
             diagrams_dir = os.path.join(self.config.setting["record_path"], "diagrams")
             self.topology.save_round_diagram(diagrams_dir, round_num=round_num)
@@ -1101,11 +1092,11 @@ class GeneralSimulator(BaseSimulator):
         self.metrics.finish_run()
         self.metrics.log_summary()
         try:
-            monitoring_root = derive_persona_output_paths(
+            monitoring_root = derive_node_output_paths(
                 self.config.setting["record_path"]
             )["monitoring"]["record_path"]
             self.metrics.write(os.path.join(monitoring_root, "run_metrics.json"))
-        except Exception as exc:  # pragma: no cover - defensive
+        except Exception as exc:
             logger.warning("Scaling metrics not persisted: %s", exc)
         self._metrics_written = True
 
@@ -1125,7 +1116,7 @@ class GeneralSimulator(BaseSimulator):
         # not terminate the actor process.  Always kill them afterwards; leaving
         # detached actors around leaks workers and IPC resources across runs and
         # is especially damaging to Ray's Plasma store on Windows.
-        handles = list(self.player_persona_handles.values())
+        handles = list(self.node_actor_handles.values())
         ray_healthy = self._local_ray_control_plane_alive()
         try:
             if ray_healthy:
@@ -1160,7 +1151,7 @@ class GeneralSimulator(BaseSimulator):
                     "Ray GCS is unavailable; skipping remote cleanup to avoid "
                     "the reconnect/access-violation failure path"
                 )
-            self.player_persona_handles.clear()
+            self.node_actor_handles.clear()
             self.status = SimulatorStatus.TERMINATED
 
         logger.info("    Shutdown complete")
@@ -1171,9 +1162,6 @@ class GeneralSimulator(BaseSimulator):
         if not ray.is_initialized():
             return False
         try:
-            from ray._private import worker
-            from ray._private.ray_constants import PROCESS_TYPE_GCS_SERVER
-
             node = worker._global_node
             if node is None:
                 # A remote Ray cluster has no local GCS process to inspect.
@@ -1208,15 +1196,15 @@ class GeneralSimulator(BaseSimulator):
             "current_round": self.current_round,
             "current_phase": self.current_phase.name,
             "total_rounds": self.config.setting["total_rounds"],
-            "player_count": len(self.player_persona_handles),
+            "player_count": len(self.node_actor_handles),
             "round_clock": self.round_clock.to_dict(),
         }
 
     def get_player_handle(self, player_id: str) -> Optional[ray.actor.ActorHandle]:
         """Get Ray actor handle for a specific player."""
-        if player_id not in self.player_persona_handles:
+        if player_id not in self.node_actor_handles:
             return None
-        return self.player_persona_handles[player_id]
+        return self.node_actor_handles[player_id]
 
 
 # =============================================================================
@@ -1243,6 +1231,7 @@ class GeneralSimulationRunner(BaseSimulationRunner):
     """
 
     def _build_simulator(self, config: SimulationConfig) -> "GeneralSimulator":
+        """Build the GeneralSimulator paired with this runner."""
         return GeneralSimulator(config)
 
 
@@ -1317,16 +1306,7 @@ def run(
     # Delayed imports: keep base module import free of dotenv / argparse
     # side effects so ``from masim.simulator.general_simulator import GeneralSimulator``
     # stays cheap for tests and notebooks.
-    import argparse
-    import asyncio
-    import traceback
-
-    from masim.simulator.base import detect_variant
-    from masim.simulator.config_schema import validate_simulation_config
-    from masim.utils.config import load_config, setup_logging
-
     if load_env:
-        from dotenv import load_dotenv
         load_dotenv()
 
     setup_logging()

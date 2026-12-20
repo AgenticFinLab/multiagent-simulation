@@ -43,7 +43,7 @@ def load_block_store_manager() -> Any:
     """
     try:
         from lmbase.utils.tools import BlockBasedStoreManager as _real
-    except ImportError as exc:  # pragma: no cover - depends on environment
+    except ImportError as exc:
         raise ImportError(_INSTALL_HINT) from exc
     return _real
 
@@ -56,4 +56,5 @@ class BlockBasedStoreManager:
     """
 
     def __new__(cls, *args: Any, **kwargs: Any) -> Any:
+        """Resolve the real store class and construct it with the given arguments."""
         return load_block_store_manager()(*args, **kwargs)

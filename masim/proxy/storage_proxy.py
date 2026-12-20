@@ -11,13 +11,14 @@ from masim.utils.store_backend import BlockBasedStoreManager
 
 
 class StorageProxy(BaseProxy):
-    """Proxy for state persistence using BlockBasedStoreManager."""
+    """StorageProxy: records messages and turn results through BlockBasedStoreManager."""
 
     def __init__(
         self,
         config: StorageConfig,
         owner: Optional[OwnerType] = None,
-    ):
+    ) -> None:
+        """Initialize store caches and record counters from StorageConfig."""
         super().__init__(config, owner)
         self.config: StorageConfig = config
         self._message_stores: Dict[str, BlockBasedStoreManager] = {}
@@ -126,6 +127,7 @@ class StorageProxy(BaseProxy):
         self._get_turn_store(player_id).save(savename=savename, data=record)
 
     async def initialize(self) -> None:
+        """Mark the storage proxy as initialized."""
         self.is_initialized = True
 
     async def shutdown(self) -> None:

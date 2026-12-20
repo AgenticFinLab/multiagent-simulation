@@ -175,12 +175,13 @@ class GeneralPlayer(BasePlayer):
     async def turn(
         self,
         round_num: int,
-        **kwargs,
+        **kwargs: Any,
     ) -> "TurnResult":
         """Execute a turn consisting of multiple steps."""
         observation = self.prepare_observation(round_num)
         self.state.turn_tick_start()
-        self.state.step_reset()  # Reset step metrics for new turn
+        # Reset step metrics for the new turn.
+        self.state.step_reset()
 
         step_results: List[StepResult] = []
         current_observation = observation
@@ -261,7 +262,7 @@ class GeneralPlayer(BasePlayer):
         return infos
 
     def is_received_ready(
-        self, round_num: int, received_senders: set, **kwargs
+        self, round_num: int, received_senders: set, **kwargs: Any
     ) -> bool:
         """
         Check if player has received enough inbounds to proceed.

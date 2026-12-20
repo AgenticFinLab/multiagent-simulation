@@ -34,12 +34,15 @@ import time
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional
 
+import ray
+
 logger = logging.getLogger("masim.simulator.metrics")
 
-try:  # psutil is a declared runtime dependency; stay importable without it.
+# psutil is a declared runtime dependency; stay importable without it.
+try:
     import psutil
-except Exception:  # pragma: no cover - environment dependent
-    psutil = None  # type: ignore[assignment]
+except Exception:
+    psutil = None
 
 
 @dataclass
@@ -92,15 +95,18 @@ class RunMetrics:
     # -- lifecycle ---------------------------------------------------------
 
     def start_run(self) -> None:
+        """Set the run start timestamp."""
         self._run_start = time.perf_counter()
         self.started_at = time.strftime("%Y-%m-%dT%H:%M:%S")
 
     def finish_run(self) -> None:
+        """Set the run end timestamp and total wall time."""
         if self._run_start:
             self.total_wall_ms = (time.perf_counter() - self._run_start) * 1000.0
         self.finished_at = time.strftime("%Y-%m-%dT%H:%M:%S")
 
     def note_topology_shape(self, n_actors: int, n_agent_classes: int) -> None:
+        """Record actor and agent-class counts for the run."""
         self.n_actors = n_actors
         self.n_agent_classes = n_agent_classes
 
@@ -110,6 +116,7 @@ class RunMetrics:
         self.ray_objects_fetched += max(0, int(n_objects))
 
     def record_round(self, record: RoundMetrics) -> None:
+        """Append one per-round metrics record."""
         self.rounds.append(record)
 
     # -- reporting ---------------------------------------------------------
@@ -220,7 +227,7 @@ class RunMetrics:
                 json.dump(payload, handle, indent=2, ensure_ascii=False)
             logger.info("    Scaling metrics written to %s", path)
             return True
-        except Exception as exc:  # pragma: no cover - defensive
+        except Exception as exc:
             logger.warning("Could not write scaling metrics to %s: %s", path, exc)
             return False
 
@@ -233,20 +240,18 @@ class RunMetrics:
             return None
         try:
             return round(psutil.Process().memory_info().rss / (1024.0 * 1024.0), 2)
-        except Exception:  # pragma: no cover - defensive
+        except Exception:
             return None
 
     @staticmethod
     def object_store_used_mb() -> Optional[float]:
         """Object-store bytes in use, derived from Ray's own accounting."""
         try:
-            import ray
-
             if not ray.is_initialized():
                 return None
             total = ray.cluster_resources().get("object_store_memory", 0)
             available = ray.available_resources().get("object_store_memory", 0)
             used = max(0.0, float(total) - float(available))
             return round(used / (1024.0 * 1024.0), 2)
-        except Exception:  # pragma: no cover - defensive
+        except Exception:
             return None

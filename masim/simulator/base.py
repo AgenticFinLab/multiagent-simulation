@@ -1,104 +1,9 @@
-"""Base Simulator module for the Multi-Agent Simulation (MASim) framework.
+"""Simulator and runner contracts for the MASim framework.
 
-This module provides abstract base classes and type definitions.
-For concrete implementations, see `general_simulator.py`.
-
-================================================================================
-                          MODULE CONTENTS
-================================================================================
-
-Enums:
-    SimulatorStatus     - Lifecycle states: INITIALIZING → READY → RUNNING → TERMINATED
-    RoundPhase          - Phase within a round: PENDING → EXECUTING → COMPLETE
-
-Dataclasses:
-    ExecutionClock      - Hierarchical time tracking for rounds/cycles
-    SimulationConfig    - Top-level config: setting, ray, players, topology
-
-Abstract Classes:
-    BaseSimulator       - Abstract orchestrator with fundamental infrastructure:
-                          - Ray actor handles (player_persona_handles)
-                          - History management (HistoryBuffer for round results)
-                          - Status/phase tracking
-
-                          Abstract methods (must be implemented by subclasses):
-                          Ray Actor:   _launch_player_personas()
-                          Lifecycle:   setup(), run_round(), run(), shutdown()
-                          Utilities:   get_status(), get_round_history(), get_player_handle()
-
-                          Extension hooks (override in subclass for customization):
-                          update_topology(round_num) — called at the start of every round.
-                              Default: no-op (static topology).
-                              Override to: add/remove edges, rewire agents, switch between
-                              feedforward and feedback configurations.
-                              After mutation: call topology.invalidate_levels_cache() +
-                              _update_actor_topology_slices() to push new slices
-                              AND updated peer handles to all affected actors.
-
-================================================================================
-                            ARCHITECTURE
-================================================================================
-
-The Simulator interacts ONLY with NodeActors — Player implementation is hidden.
-All agents (including coordinators) are Players wrapped in NodeActor actors.
-Role distinctions (coordinator vs regular player) map to topology level 0 vs 1+.
-
-    Simulator
-        │
-        ├── Level 0 NodeActors (topology sources — execute first, e.g. coordinators)
-        │       └── NodeActor (Ray Actor) ──► BasePlayer
-        │
-        └── Level 1+ NodeActors (execute after Level 0, in parallel within a level)
-                └── NodeActor (Ray Actor) ──► BasePlayer
-
-Key Design Principles:
-- Simulator has no knowledge of concrete Player implementations
-- All interaction goes through NodeActor's public interface
-- NodeActors are Ray actors (distributed computing)
-- Level-ordered execution: Level N fully completes before Level N+1 starts
-
-================================================================================
-                        ROUND EXECUTION FLOW
-================================================================================
-
-Simulator.run():
-│
-└── for round_num in 1..total_rounds:
-    │
-    ├── update_topology(round_num)      # Extension hook (no-op for static topology)
-    │
-    ├── for level in topology_levels:
-    │   │
-    │   ├── Phase 1: EXECUTE
-    │   │   └── persona.operate(round_num, level=N)  [parallel for all actors in level]
-    │   │       └── Returns: (TurnResult, pending_infos) tuple
-    │   │
-    │   ├── Phase 2: COLLECT
-    │   │   └── ray.get(operate futures) → {player_id: TurnResult} + all pending_infos
-    │   │
-    │   └── Phase 3: DISPATCH
-    │       └── build_message_from_info() → channel.encode_and_deliver()
-    │           → target_persona.receive_message()  [Ray remote]
-    │           [all deliveries complete before next level's phase_execute starts]
-    │
-    └── Phase 4: RECORD (rate-limited)
-        └── topology.save_round_diagram()  [only if save_diagram_interval matches]
-
-================================================================================
-                              USAGE
-================================================================================
-
-    from masim.simulator.general_simulator import GeneralSimulator
-    from masim.simulator.base import SimulationConfig
-    from masim.utils.config import load_config
-
-    yaml_config = load_config("path/to/simulation.yml")
-    sim_config = SimulationConfig(**yaml_config)
-
-    simulator = GeneralSimulator(sim_config)
-    await simulator.setup()
-    results = await simulator.run()
-    await simulator.shutdown()
+Defines lifecycle enums, ExecutionClock, SimulationConfig, BaseSimulator and
+BaseSimulationRunner. Topology is a compiled object; NodeActor is the only
+Ray-visible runtime object. Concrete orchestration lives in
+general_simulator.py.
 """
 
 import os
@@ -231,7 +136,8 @@ class SimulationConfig:
 
     simulation_id: Optional[str] = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
+        """Assign a simulation id when one was not supplied."""
         if self.simulation_id is None:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             unique_id = str(uuid.uuid4())[:8]
@@ -251,7 +157,7 @@ class BaseSimulator(ABC):
     For concrete implementation, see GeneralSimulator in general_simulator.py.
     """
 
-    def __init__(self, config: SimulationConfig):
+    def __init__(self, config: SimulationConfig) -> None:
         """Initialize the simulator."""
         self.config = config
         self.simulation_id = config.simulation_id
@@ -261,14 +167,15 @@ class BaseSimulator(ABC):
         #   - Round 0: Setup phase (before simulation starts)
         #   - Round 1+: Actual simulation rounds
         self.status = SimulatorStatus.INITIALIZING
-        self.current_round: int = 0  # Starts at 0 (setup), advances to 1+ during run
+        # Round 0 is setup; executed rounds are numbered from 1.
+        self.current_round: int = 0
         self.current_phase: RoundPhase = RoundPhase.PENDING
 
         # Hierarchical execution clock for round-level timing
         self.round_clock: ExecutionClock = ExecutionClock()
 
         # Ray actor handles for NodeActors
-        self.player_persona_handles: Dict[str, "ActorHandle"] = {}
+        self.node_actor_handles: Dict[str, "ActorHandle"] = {}
 
         # History management for round results (hot memory + cold disk)
         history_folder = os.path.join(config.setting["record_path"], "history")
@@ -288,7 +195,7 @@ class BaseSimulator(ABC):
     # =========================================================================
 
     @abstractmethod
-    def _launch_player_personas(self) -> Dict[str, "ActorHandle"]:
+    def _launch_node_actors(self) -> Dict[str, "ActorHandle"]:
         """Create and launch NodeActors as Ray actors from config."""
         ...
 
@@ -422,7 +329,8 @@ class BaseSimulationRunner(ABC):
     runner to a specific ``BaseSimulator`` implementation.
     """
 
-    def __init__(self, config: SimulationConfig):
+    def __init__(self, config: SimulationConfig) -> None:
+        """Store the configuration and build the paired simulator."""
         self.config: SimulationConfig = config
         self.simulator: BaseSimulator = self._build_simulator(config)
 
@@ -443,10 +351,9 @@ class BaseSimulationRunner(ABC):
     def from_config(cls, path: str) -> "BaseSimulationRunner":
         """Load YAML from ``path`` and construct the runner (with its simulator)."""
         # Imported lazily to keep base.py free of utils dependency at import time.
-        from masim.utils.config import load_config
+        from masim.simulator.config_schema import load_and_validate_config
 
-        yaml_config = load_config(path)
-        return cls(SimulationConfig(**yaml_config))
+        return cls(load_and_validate_config(path))
 
     # ------------------------------------------------------------------
     # Lifecycle

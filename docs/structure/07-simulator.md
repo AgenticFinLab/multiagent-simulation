@@ -16,19 +16,21 @@
 
 | block | 必填/要点 |
 |-------|-----------|
-| `setting` | `name`、`record_path`、`round_history_limit`、`total_rounds`；`seed` 可选；`save_diagram_interval` 在 schema 里可选，但 `run_round()` 直接读取该键并按整数比较 |
+| `setting` | `name`、`record_path`、`round_history_limit`、`total_rounds`；`seed` 可选；`save_diagram_interval` 可选（缺省或 0 关闭） |
 | `topology` | `type`、非空 `sources`、`connections`（sender → targets） |
-| `communication` | `storage_path`；`record_messages`、`message_block_size` 有 schema 默认值 |
-| `players` | 非空；每项需 `name`、`num_instances`、`class`，可带 `config`、`persona` |
-| `ray` / `environment` | 透传配置 |
+| `communication` | `storage_path`；`record_messages`、`message_block_size` 可选，默认 True / 500 |
+| `players` | 非空；每项需 `name`、`num_instances`、`class`；`config.identity` 必填；`node_actor` 可省略，proxy 子块由运行时补齐 |
+| `ray` | `namespace` 必填；其它字段（`num_cpus`、`object_store_memory`、`actor_options` 等）透传 |
+| `environment` | 透传配置（`dotenv_path`、`workspace` 可选） |
 
 `SimulationConfigSchema` 的根级 `extra="forbid"`；子 block 允许扩展字段。
 `validate_simulation_config(raw)` 只校验不修改；`load_and_validate_config(path)`
 是 load + validate + 构造 dataclass 的便捷函数。
 
-注意：pydantic 只校验、不把 schema 默认值写回原始 dict；`run()` 会调用
-`validate_simulation_config()`，但 `BaseSimulationRunner.from_config()` 不会自动
-校验。程序化入口应显式调用校验，并确保 `setting`/`communication` 的可选键存在。
+`run()` 与 `BaseSimulationRunner.from_config()` 都会调用 schema 校验。pydantic 不
+回写默认值，但运行时对 `communication.record_messages` / `message_block_size` 及
+`setting.save_diagram_interval` 使用同样的可选缺省语义。完整字段见
+[14-configuration.md](14-configuration.md)。
 
 ## 2. setup：编译 Topology 并创建 NodeActor
 
@@ -38,7 +40,7 @@ Topology = compile_topology(
     config.topology, config.players, config.setting["total_rounds"]
 )
 实例化 topology.controller 与 topology.round.transition_controller（如果配置）
-_launch_player_personas():
+_launch_node_actors():
     每个 player → PlayerConfig、派生路径 → ray.remote(NodeActor)
     传入 node_spec=self.topology.nodes[player_id]
 并发 initialize() 所有 NodeActor
@@ -48,10 +50,10 @@ _setup_topology():
 ```
 
 `Topology` 编译发生在任何 actor 启动之前，见
-[13-topology.md](13-topology.md)。`_launch_player_personas` 仍是函数名（兼容）；
+[13-topology.md](13-topology.md)。`_launch_node_actors` 仍是函数名（兼容）；
 实际创建的远程类是 `NodeActor`。
 
-`derive_persona_output_paths(record_root, player_id)` 的约定仍是：storage 记录根
+`derive_node_output_paths(record_root, player_id)` 的约定仍是：storage 记录根
 为 `record_path`，`checkpoints/`、`monitoring/` 是同级目录并按 player id 分目录。
 
 ## 3. 轮次执行接口

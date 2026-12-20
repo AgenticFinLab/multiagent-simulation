@@ -47,6 +47,7 @@ class NodePortRef:
     port_id: str
 
     def __str__(self) -> str:
+        """Return the canonical ``node.port`` address."""
         return f"{self.node_id}.{self.port_id}"
 
 
@@ -63,10 +64,12 @@ class EdgeSpec:
 
     @property
     def source(self) -> NodePortRef:
+        """Return the source port reference."""
         return NodePortRef(self.source_node, self.source_port)
 
     @property
     def target(self) -> NodePortRef:
+        """Return the target port reference."""
         return NodePortRef(self.target_node, self.target_port)
 
 
@@ -83,14 +86,16 @@ class NodeSpec:
     name: str
     player_class: str
     player_config: Mapping[str, Any]
-    persona_config: Mapping[str, Any]
+    node_actor_config: Mapping[str, Any]
     input_ports: Tuple[PortSpec, ...]
     output_ports: Tuple[PortSpec, ...]
 
     def has_input_port(self, port_id: str) -> bool:
+        """Return whether this node declares the given input port."""
         return any(port.id == port_id for port in self.input_ports)
 
     def has_output_port(self, port_id: str) -> bool:
+        """Return whether this node declares the given output port."""
         return any(port.id == port_id for port in self.output_ports)
 
 
@@ -240,6 +245,7 @@ class Topology:
     _diagram_graph: Any = field(default=None, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
+        """Build cached adjacency and edge indexes from the immutable edge tuple."""
         outgoing: Dict[str, List[str]] = {node_id: [] for node_id in self.nodes}
         incoming: Dict[str, List[str]] = {node_id: [] for node_id in self.nodes}
         edge_by_id: Dict[str, EdgeSpec] = {}

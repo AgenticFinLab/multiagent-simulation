@@ -1,254 +1,9 @@
-"""Base Proxy module for the Multi-Agent Simulation (MASim) framework.
+"""Proxy contracts and configuration for actor-scoped infrastructure.
 
-This module provides abstract base classes and type definitions ONLY.
-For concrete implementations, see `send_receive_proxy.py`, `storage_proxy.py` and `monitoring_proxy.py`.
-
-================================================================================
-                          MODULE CONTENTS
-================================================================================
-
-Protocols:
-    ObservableEntity     - Minimal interface for proxy owners (identity, save_state, etc.)
-
-Dataclasses:
-    ProxyResult          - Result wrapper for graceful degradation (success, data, error)
-    SendReceiveConfig    - Config for SendReceiveProxy
-    StorageConfig        - Config for StorageProxy
-    ResourceConfig       - Config for ResourceProxy
-    MonitoringConfig     - Config for MonitoringProxy
-
-Abstract Classes:
-    BaseProxy            - Abstract base with owner weak reference pattern
-    SendReceiveProxy       - Message queue management for NodeActor
-    StorageProxy         - State persistence: checkpoint, restore
-    ResourceProxy        - MCP integration: fetch_resource, invoke_tool
-    ObservabilityProxy   - Metrics/logging: log_event, record_metric
-
-================================================================================
-                           MODULE OVERVIEW
-================================================================================
-
-This module defines the four micro-proxy types that provide infrastructure
-abstraction for Player entities (including coordinators):
-
-    1. SendReceiveProxy - Info send/receive queue management
-    2. StorageProxy       - State checkpoint and rollback
-    3. ResourceProxy      - MCP (Model Context Protocol) connection management
-    4. ObservabilityProxy - Metrics collection and structured logging
-
-Key Components:
-    - ObservableEntity: Protocol defining the minimal interface for proxy owners
-    - ProxyResult: Result wrapper for graceful degradation
-    - BaseProxy: Abstract base class for all proxy types
-    - Four concrete proxy implementations
-
-================================================================================
-                      CORE DESIGN PHILOSOPHY
-================================================================================
-
-1. MICRO-PROXY PATTERN
-   -------------------
-   Each proxy has SINGLE RESPONSIBILITY with ≤5 core methods.
-
-   Why "micro"?
-   - Easy to understand (focused interface)
-   - Easy to test (mock single proxy)
-   - Easy to replace (swap implementations)
-   - Easy to extend (add new proxy types)
-
-   ┌─────────────────────────────────────────────────────────────────────┐
-   │                    MICRO-PROXY INTERFACES                           │
-   │                                                                     │
-   │  SendReceiveProxy: enqueue_info, dequeue_infos, handle_incoming, get_received_infos
-   │  StorageProxy:       checkpoint, restore, list, delete, get_latest  │
-   │  ResourceProxy:      fetch, invoke, list, connect, disconnect       │
-   │  ObservabilityProxy: record_metric, log_event, start/stop_timer    │
-   └─────────────────────────────────────────────────────────────────────┘
-
-2. COMPOSITION OVER INHERITANCE
-   ----------------------------
-   Proxies are COMPOSED into entities (Players), not inherited.
-
-   ┌───────────────────────────────────────────────────────────────────┐
-   │  Owner (Player - may have role='coordinator' or 'player')        │
-   │      │                                                            │
-   │      │  ┌─────────────────────┐                                  │
-   │      ├──│ SendReceiveProxy        │──┐                               │
-   │      │  └─────────────────────┘  │                               │
-   │      │  ┌─────────────────────┐  │                               │
-   │      ├──│ StorageProxy        │──│ Each proxy holds             │
-   │      │  └─────────────────────┘  │ WEAK REFERENCE               │
-   │      │  ┌─────────────────────┐  │ back to owner                │
-   │      ├──│ ResourceProxy       │──│                               │
-   │      │  └─────────────────────┘  │                               │
-   │      │  ┌─────────────────────┐  │                               │
-   │      └──│ ObservabilityProxy  │──┘                               │
-   │         └─────────────────────┘                                  │
-   └───────────────────────────────────────────────────────────────────┘
-
-   Benefits:
-   - Clear ownership (owner controls proxy lifecycle)
-   - No circular references (weak ref in proxy → owner)
-   - Explicit assembly (no DI container magic)
-   - Testable (inject mock proxies)
-
-3. WEAK REFERENCE PATTERN
-   ----------------------
-   Proxies hold WEAK references to their owners to prevent memory leaks.
-
-   Problem (without weak ref):
-       Owner ────strong ref────► Proxy
-       Proxy ────strong ref────► Owner  ← CIRCULAR! Neither can be GC'd
-
-   Solution (with weak ref):
-       Owner ────strong ref────► Proxy
-       Proxy ────weak ref──────► Owner  ← Owner can be GC'd, proxy auto-invalidates
-
-   Implementation:
-       self._owner_ref = weakref.ref(owner)  # Weak reference
-       owner = self._owner_ref()              # Returns None if GC'd
-
-4. FAULT ISOLATION (ProxyResult Pattern)
-   ------------------------------------
-   Proxy failures MUST NOT crash the owner entity.
-
-   ┌─────────────────────────────────────────────────────────────────────┐
-   │                    FAULT ISOLATION PRINCIPLE                        │
-   │                                                                     │
-   │  Traditional (raises exception):                                   │
-   │      try:                                                          │
-   │          result = proxy.fetch_resource(uri)  # May throw!         │
-   │      except ProxyError:                                            │
-   │          # Owner must handle every possible exception             │
-   │                                                                     │
-   │  MASim Pattern (returns ProxyResult):                              │
-   │      result = await proxy.fetch_resource(uri)  # Never throws     │
-   │      if result.success:                                            │
-   │          data = result.data                                        │
-   │      else:                                                         │
-   │          # Graceful degradation with error info                   │
-   │          log(result.error_code, result.error_message)             │
-   └─────────────────────────────────────────────────────────────────────┘
-
-5. BACKEND AGNOSTIC
-   ----------------
-   Proxy interfaces hide implementation details (Ray, gRPC, Redis, etc.)
-
-   The same proxy interface can be implemented with different backends:
-
-   ┌────────────────────────────────────────────────────────────────────┐
-   │  StorageProxy Interface                                            │
-   │      │                                                             │
-   │      ├──► MemoryStorageProxy (in-memory, for testing)             │
-   │      ├──► FileStorageProxy (local filesystem)                     │
-   │      ├──► RedisStorageProxy (distributed cache)                   │
-   │      └──► S3StorageProxy (cloud object storage)                   │
-   └────────────────────────────────────────────────────────────────────┘
-
-================================================================================
-                      ACCESS CONTROL (ObservableEntity)
-================================================================================
-
-Proxies can only access SPECIFIC methods on the owner, defined by the
-ObservableEntity protocol. This is ACCESS CONTROL - proxies cannot call
-arbitrary owner methods.
-
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                     ACCESS CONTROL MATRIX                                    │
-│                                                                              │
-│  Proxy Type          │ Allowed Owner Access        │ Purpose                │
-│  ────────────────────┼─────────────────────────────┼───────────────────────│
-│  SendReceiveProxy      │ send/receive Info queues    │ Message queue mgmt    │
-│  StorageProxy        │ identity, save_state(),     │ State persistence     │
-│                      │ load_state()                │                        │
-│  ResourceProxy       │ identity, capabilities    │ Access control        │
-│  ObservabilityProxy  │ identity, get_system_metrics()│ Monitoring          │
-│                      │                               │                        │
-│                                                                              │
-│  Proxies CANNOT access:                                                      │
-│  ✗ _internal_strategy()    ✗ _compute_decision()    ✗ _private_cache       │
-└─────────────────────────────────────────────────────────────────────────────┘
-
-================================================================================
-                      PLAYER ROLE-BASED PROXY STRATEGIES
-================================================================================
-
-While all proxies share the same interface, implementations can differ
-based on the Player's role (coordinator vs regular player):
-
-┌─────────────────────────────────────────────────────────────────────────────┐
-│              DIFFERENTIATED PROXY STRATEGIES                                 │
-│                                                                              │
-│  Proxy Type      │ Regular Player Strategy   │ Coordinator Strategy         │
-│  ────────────────┼───────────────────────────┼─────────────────────────────│
-│  Communication   │ Point-to-point optimized  │ Broadcast/aggregate optimized│
-│                  │ Low latency focus         │ High throughput focus        │
-│  ────────────────┼───────────────────────────┼─────────────────────────────│
-│  Storage         │ Private, encrypted        │ Global, version-controlled  │
-│                  │ Per-step checkpointing    │ Distributed snapshots       │
-│  ────────────────┼───────────────────────────┼─────────────────────────────│
-│  Resource        │ Capability-filtered       │ Global coordination         │
-│                  │ Local caching             │ Request deduplication       │
-│  ────────────────┼───────────────────────────┼─────────────────────────────│
-│  Observability   │ Individual behavior audit │ System-level aggregation    │
-│                  │ Strategy performance      │ Coordination impact analysis│
-└─────────────────────────────────────────────────────────────────────────────┘
-
-================================================================================
-                          LIFECYCLE MANAGEMENT
-================================================================================
-
-Proxy lifecycle is tied to owner lifecycle through three phases:
-
-    ┌────────────────────────────────────────────────────────────────────┐
-    │  Phase 1: INITIALIZE                                               │
-    │    - Owner creates proxy (or factory creates)                     │
-    │    - Owner calls attach_*_proxy(proxy)                            │
-    │    - Proxy records weak reference to owner                        │
-    │    - Owner calls proxy.initialize() to setup resources           │
-    │                                                                    │
-    │  Phase 2: RUNTIME                                                  │
-    │    - Owner calls proxy methods (send, checkpoint, fetch, etc.)   │
-    │    - Proxy may callback owner (on_message, load_state)           │
-    │    - All operations return ProxyResult (no exceptions)           │
-    │                                                                    │
-    │  Phase 3: SHUTDOWN                                                 │
-    │    - Owner calls proxy.shutdown() to cleanup resources           │
-    │    - Proxy flushes pending data (metrics, logs)                  │
-    │    - When owner is GC'd, proxy weak ref becomes invalid          │
-    └────────────────────────────────────────────────────────────────────┘
-
-================================================================================
-                           USAGE EXAMPLE
-================================================================================
-
-    # 1. Create proxy with configuration
-    storage_config = StorageConfig(
-        storage_backend="memory",
-        max_checkpoints=50,
-        encrypt_state=True  # Player privacy
-    )
-    storage_proxy = StorageProxy(storage_config)
-
-    # 2. Attach to owner (establishes weak reference)
-    player.attach_storage_proxy(storage_proxy)
-
-    # 3. Initialize proxy resources
-    await storage_proxy.initialize()
-
-    # 4. Use proxy with graceful degradation
-    result = await storage_proxy.checkpoint(label="before_trade")
-    if result.success:
-        checkpoint_id = result.data
-        logger.info("    Checkpoint created: %s", checkpoint_id)
-    else:
-        logger.warning("    Checkpoint failed: %s", result.error_code)
-        # Continue execution - don't crash!
-
-    # 5. Shutdown when done
-    await storage_proxy.shutdown()
-
-================================================================================
+Defines ProxyType, the ProxyConfig dataclasses, ProxyResult, BaseProxy and
+ObservableEntity. Concrete implementations live in send_receive_proxy.py,
+storage_proxy.py and monitoring_proxy.py. NodeActor owns proxy instances;
+Node uses NodeState.mailbox and NodeContext.
 """
 
 import weakref
@@ -307,38 +62,11 @@ if TYPE_CHECKING:
 
 @runtime_checkable
 class ObservableEntity(Protocol):
-    """
-    Protocol defining the minimal interface for proxy owners.
+    """Structural protocol for objects that can own an infrastructure proxy.
 
-    ┌─────────────────────────────────────────────────────────────────────┐
-    │                   OBSERVABLE ENTITY PROTOCOL                        │
-    │                                                                     │
-    │  This is the ACCESS CONTROL boundary between proxies and owners.   │
-    │  Proxies can ONLY call methods defined in this protocol.           │
-    │                                                                     │
-    │  Any class implementing these methods can have proxies attached:   │
-    │  - BasePlayer implements ObservableEntity                            │
-    │  - Players with role='coordinator' also implement ObservableEntity   │
-    │  - Test mocks can implement ObservableEntity                       │
-    └─────────────────────────────────────────────────────────────────────┘
-
-    Benefits of Protocol-based Access Control:
-    ------------------------------------------
-    1. EXPLICIT BOUNDARIES: Clear contract of what proxies can access
-    2. TESTABILITY: Mock objects need only implement this interface
-    3. DECOUPLING: Proxies don't depend on concrete Player classes
-    4. DOCUMENTATION: Protocol IS the documentation of proxy-owner interface
-
-    Access Control Matrix:
-    ----------------------
-    | Method             | Used By               | Purpose                    |
-    |--------------------|-----------------------|----------------------------|
-    | identity           | All proxies           | Entity identification      |
-    | on_message()       | SendReceiveProxy    | Message delivery callback  |
-    | save_state()       | StorageProxy          | Get state for checkpoint   |
-    | load_state()       | StorageProxy          | Restore state from checkpoint|
-    | capabilities      | ResourceProxy         | Access control for resources|
-    """
+        NodeActor is the current owner. BaseProxy only uses identity; the other
+        members are legacy compatibility hooks and are not used by the Node
+        mailbox path."""
 
     @property
     def identity(self) -> str:
@@ -405,7 +133,6 @@ class ObservableEntity(Protocol):
         """
         ...
 
-    # capabilities: List[str] - direct attribute access for ResourceProxy
 
 
 # =============================================================================
@@ -465,47 +192,18 @@ class ProxyOperationError(ProxyError):
         message: Human-readable error description
     """
 
-    def __init__(self, message: str, error_code: str = "UNKNOWN"):
+    def __init__(self, message: str, error_code: str = "UNKNOWN") -> None:
+        """Initialize the error with a message and an error code."""
         super().__init__(message)
         self.error_code = error_code
 
 
 @dataclass
 class ProxyResult:
-    """
-    Result wrapper for proxy operations supporting graceful degradation.
+    """Optional result wrapper for proxy operations.
 
-    ┌─────────────────────────────────────────────────────────────────────┐
-    │                     PROXYRESULT PATTERN                             │
-    │                                                                     │
-    │  Instead of raising exceptions, proxy operations return ProxyResult│
-    │  to allow the owner to handle failures gracefully.                 │
-    │                                                                     │
-    │  Success case:                                                      │
-    │      result = await proxy.fetch_resource(uri)                      │
-    │      if result.success:                                            │
-    │          data = result.data  # Safe to use                        │
-    │                                                                     │
-    │  Failure case:                                                      │
-    │      result = await proxy.fetch_resource(uri)                      │
-    │      if not result.success:                                        │
-    │          log(result.error_code)  # Handle gracefully              │
-    │          return default_value    # Don't crash!                   │
-    └─────────────────────────────────────────────────────────────────────┘
-
-    Why not exceptions?
-    -------------------
-    1. EXPLICIT: Caller is forced to check success (can't forget try/catch)
-    2. COMPOSABLE: Easy to chain operations and aggregate failures
-    3. PREDICTABLE: No hidden control flow jumps
-    4. SERIALIZABLE: Can be transmitted over network (Ray)
-
-    Attributes:
-        success: True if operation succeeded, False otherwise
-        data: The result data (only valid if success=True)
-        error_code: Machine-readable error code (if success=False)
-        error_message: Human-readable error description (if success=False)
-    """
+        Current concrete proxies return values directly; this dataclass remains
+        for callers that want a success/error envelope."""
 
     success: bool
     data: Any = None
@@ -552,26 +250,16 @@ class ProxyResult:
 
 
 class ProxyType(Enum):
-    """
-    Enumeration of proxy types available in the framework.
+    """Infrastructure categories for proxies.
 
-    Each proxy type corresponds to a specific infrastructure concern:
-
-    ┌─────────────────────────────────────────────────────────────────────┐
-    │  ProxyType        │ Infrastructure Concern  │ Key Operations        │
-    │───────────────────┼─────────────────────────┼──────────────────────│
-    │  COMMUNICATION    │ Message passing         │ send, broadcast, recv │
-    │  STORAGE          │ State persistence       │ checkpoint, restore   │
-    │  RESOURCE         │ External resources      │ fetch, invoke         │
-    │  OBSERVABILITY    │ Monitoring & logging    │ metrics, events       │
-    └─────────────────────────────────────────────────────────────────────┘
-    """
+        COMMUNICATION, STORAGE and OBSERVABILITY have concrete proxies. RESOURCE
+        is a reserved enum value only."""
 
     # Message routing and delivery
     COMMUNICATION = auto()
-    # State checkpointing and rollback
+    # Record persistence
     STORAGE = auto()
-    # MCP resource access
+    # Reserved only; no proxy implementation
     RESOURCE = auto()
     # Metrics and structured logging
     OBSERVABILITY = auto()
@@ -624,55 +312,17 @@ OwnerType = Union["BasePlayer", ObservableEntity]
 
 
 class BaseProxy(ABC):
-    """
-    Abstract base class for all proxy types.
+    """Abstract base for actor-scoped infrastructure proxies.
 
-    ╔═════════════════════════════════════════════════════════════════════╗
-    ║                        BASE PROXY DESIGN                            ║
-    ╠═════════════════════════════════════════════════════════════════════╣
-    ║                                                                      ║
-    ║  BaseProxy provides the foundation for all concrete proxy types:    ║
-    ║                                                                      ║
-    ║  1. WEAK REFERENCE to owner (prevents circular dependency)          ║
-    ║  2. LIFECYCLE management (initialize/shutdown)                      ║
-    ║  3. CONFIGURATION storage                                            ║
-    ║  4. OWNER ACCESS via ObservableEntity protocol                      ║
-    ║                                                                      ║
-    ╚═════════════════════════════════════════════════════════════════════╝
-
-    ┌─────────────────────────────────────────────────────────────────────┐
-    │                    WEAK REFERENCE PATTERN                           │
-    │                                                                     │
-    │  Problem without weak reference:                                    │
-    │      Owner ──strong──► Proxy                                        │
-    │      Proxy ──strong──► Owner  ← CIRCULAR! Memory leak!             │
-    │                                                                     │
-    │  Solution with weak reference:                                      │
-    │      Owner ──strong──► Proxy                                        │
-    │      Proxy ──weak────► Owner  ← Owner can be GC'd normally         │
-    │                                                                     │
-    │  When owner is garbage collected:                                   │
-    │      self._owner_ref() returns None                                │
-    │      Proxy gracefully handles missing owner                        │
-    └─────────────────────────────────────────────────────────────────────┘
-
-    Subclass Responsibilities:
-    --------------------------
-    Subclasses MUST implement:
-        - initialize(): Set up proxy resources (connections, caches)
-        - shutdown(): Clean up resources (close connections, flush data)
-
-    Subclasses SHOULD:
-        - Return ProxyResult from operations (not raise exceptions)
-        - Check is_initialized before operations
-        - Handle missing owner gracefully (owner may be GC'd)
-    """
+        Subclasses implement initialize() and shutdown(). A proxy holds a weak
+        reference to its owner (NodeActor) and its config. Concrete proxy methods
+        return values directly; ProxyResult remains available for optional use."""
 
     def __init__(
         self,
         config: ProxyConfig,
         owner: Optional[OwnerType] = None,
-    ):
+    ) -> None:
         """
         Initialize the base proxy.
 
@@ -714,7 +364,8 @@ class BaseProxy(ABC):
         """
         if self.owner_ref is None:
             return None
-        return self.owner_ref()  # Returns None if owner was GC'd
+        # Returns None if the owner has been garbage collected.
+        return self.owner_ref()
 
     def set_owner(self, owner: OwnerType) -> None:
         """
@@ -816,39 +467,38 @@ class SendReceiveConfig(ProxyConfig):
             enable_compression=True,
             max_message_size_bytes=50 * 1024 * 1024,  # 50MB
             record_path="/path/to/records",
-            record_messages=True
+            is_record_messages=True
         )
     """
 
     # proxy_type is auto-set, not provided by user
     proxy_type: ProxyType = field(default=ProxyType.COMMUNICATION, init=False)
-    message_timeout_ms: int = 5000  # 5 second default timeout
-    enable_compression: bool = True  # Compress large messages
-    max_message_size_bytes: int = 10 * 1024 * 1024  # 10MB default max
-    # Message recording configuration
-    record_path: Optional[str] = None  # Directory for message storage
-    is_record_messages: bool = True  # Whether to record sent messages
+    message_timeout_ms: int = 5000
+    enable_compression: bool = True
+    max_message_size_bytes: int = 10 * 1024 * 1024
+    record_path: Optional[str] = None
+    is_record_messages: bool = True
 
 
 # =============================================================================
 #                            STORAGE PROXY
 # =============================================================================
 #
-# StorageProxy handles state checkpointing and rollback. It enables:
-# - Saving entity state at any point in time
-# - Restoring to previous states (rollback)
-# - Managing checkpoint history
-#
-# Key Design:
-# - Calls owner.save_state() to get state
-# - Calls owner.load_state() to restore state
-# - Supports multiple backends (memory, file, Redis, S3)
+# StorageProxy writes message and turn records through BlockBasedStoreManager.
+# checkpoint_dir is reserved; no checkpoint/restore call chain exists.
 # =============================================================================
 
 
 @dataclass
 class StorageConfig(ProxyConfig):
-    """Configuration for StorageProxy."""
+    """Configuration for StorageProxy record persistence.
+
+        Attributes:
+            checkpoint_dir: Reserved path; no checkpoint/restore caller exists.
+            record_path: Root directory for message and turn record blocks.
+            record_rounds: Whether turn records are written.
+            turn_block_size: Entries per block file.
+        """
 
     proxy_type: ProxyType = field(default=ProxyType.STORAGE, init=False)
     checkpoint_dir: Optional[str] = None
@@ -862,10 +512,8 @@ class StorageConfig(ProxyConfig):
 #                           RESOURCE PROXY  (removed)
 # =============================================================================
 #
-# ``ResourceConfig`` and the accompanying ``ResourceProxy`` (previously in
-# ``proxy/send_receive_proxy.py``) were dead stubs — instantiated on every NodeActor
-# but never consumed.  Both were removed.  The ``ProxyType.RESOURCE`` enum
-# entry is kept as a reserved slot for future MCP integration.
+# ResourceConfig and ResourceProxy were removed. ProxyType.RESOURCE remains
+# only as a reserved enum slot.
 
 
 
@@ -873,13 +521,8 @@ class StorageConfig(ProxyConfig):
 #                        OBSERVABILITY PROXY
 # =============================================================================
 #
-# ObservabilityProxy handles metrics collection and structured logging.
-# It provides visibility into entity behavior without affecting core logic.
-#
-# Key Design:
-# - Fire-and-forget operations (never fail, never block)
-# - Structured data for machine processing
-# - Timer support for performance measurement
+# MonitoringProxy records metrics, events and timers through HistoryBuffer.
+# It does not affect decision or routing logic.
 # =============================================================================
 
 
@@ -901,7 +544,7 @@ class MonitoringConfig(ProxyConfig):
     """
 
     proxy_type: ProxyType = field(default=ProxyType.OBSERVABILITY, init=False)
-    record_path: str = ""  # REQUIRED: Directory for HistoryBuffer persistence
+    record_path: str = ""
     # Max entries kept in hot memory before spilling to disk
     monitor_hot_limit: int = 3
 

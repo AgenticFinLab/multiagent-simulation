@@ -1,65 +1,8 @@
-"""Base Communication module for the Multi-Agent Simulation (MASim) framework.
+"""Wire protocol types and the CommunicationChannel contract.
 
-This module owns the wire-layer types (SimPacket, Message + enums) and the
-CommunicationChannel abstract base class. For concrete implementations, see
-`json_channel.py`.
-
-================================================================================
-                          MODULE CONTENTS
-================================================================================
-
-Enums:
-    MessageType          - OBSERVATION, ACTION, COORDINATION, PEER, SYSTEM, BROADCAST
-    MessagePriority      - LOW, NORMAL, HIGH, CRITICAL
-
-Dataclasses:
-    Message              - Routed message: sender_id, recipient_id, payload
-    SimPacket            - Channel wire envelope: encoded Message + transmission metadata
-
-Abstract Classes:
-    CommunicationChannel - Channel base class: encode, decode, dispatch
-
-================================================================================
-                         DESIGN PHILOSOPHY
-================================================================================
-
-Three-layer message model (definitions live with the wire layer that carries them):
-    Info      (player/base.py)         - Player-layer content: pure payload, no routing
-    Message   (this file)              - Routed message: adds sender_id / recipient_id
-    SimPacket (this file)              - Channel wire envelope: encoded Message on wire
-
-CommunicationChannel responsibility: SimPacket ONLY.
-    encode_message(Message) → SimPacket   [routed → wire]
-    decode_message(SimPacket) → Message   [wire → routed]
-
-Building a Message from an Info unit is handled by build_message_from_info()
-in `masim/communication/json_channel.py`, called by the Simulator in phase_dispatch.
-
-Dependency direction (correct after layer-inversion fix):
-    communication/base.py  → defines Message + enums (this file, no upward imports)
-    proxy/*                → CONSUMES Message from communication.base
-    simulator/*            → CONSUMES Message from communication.base
-
-================================================================================
-                    COMMUNICATION CHANNEL FLOW
-================================================================================
-
-    Simulator
-        │
-        │  1. collect_outbound_messages() from all NodeActors
-        │  2. build_message_from_info(Info) → Message   [communication helper]
-        │
-        ▼
-    CommunicationChannel.encode_and_deliver(messages, handles)
-        │
-        ├── 3. encode(Message) → SimPacket  [wire format]
-        │
-        ├── 4. record(SimPacket) for persistence
-        │
-        └── 5. decode(SimPacket) → Message, send via actor_handle.receive_message.remote()
-        │
-        ▼
-    Target NodeActor receives Message
+Defines Message, SimPacket, Message enums and the abstract channel.
+Info is the player-layer content object; build_message_from_info() in
+json_channel.py performs the Info -> Message conversion.
 """
 
 import os
@@ -142,7 +85,8 @@ class Message:
     priority: MessagePriority = MessagePriority.NORMAL
     extras: Dict[str, Any] = field(default_factory=dict)
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
+        """Validate and normalize message metadata after construction."""
         self._validate_payload()
 
     def _validate_payload(self) -> None:
@@ -246,7 +190,7 @@ class CommunicationChannel(ABC):
         - storage_path: Directory for message persistence (required)
     """
 
-    def __init__(self, config: Dict[str, Any]):
+    def __init__(self, config: Dict[str, Any]) -> None:
         """
         Initialize the communication channel.
 
@@ -257,7 +201,7 @@ class CommunicationChannel(ABC):
         self.storage_path = config["storage_path"]
         # Whether to persist encoded messages to disk.
         # Set false for large-scale runs (N > ~100 players) to avoid high write volume.
-        self.record_messages: bool = config["record_messages"]
+        self.record_messages: bool = config.get("record_messages", True)
 
         # Per-round encoded-message counter.
         #
@@ -279,14 +223,14 @@ class CommunicationChannel(ABC):
         # (the large-scale default) must neither import it nor touch the disk.
         self.message_store = None
 
-    def _ensure_message_store(self):
+    def _ensure_message_store(self) -> BlockBasedStoreManager:
         """Create the block store on first use and return it."""
         if self.message_store is None:
             os.makedirs(self.storage_path, exist_ok=True)
             self.message_store = BlockBasedStoreManager(
                 folder=self.storage_path,
                 file_format="json",
-                block_size=self.config["message_block_size"],
+                block_size=self.config.get("message_block_size", 500),
             )
         return self.message_store
 

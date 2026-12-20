@@ -51,16 +51,12 @@ Contract
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-if TYPE_CHECKING:
-    # Referenced only by the ``load_and_validate_config`` return annotation.
-    # ``from __future__ import annotations`` keeps that annotation lazy, so the
-    # import must stay under TYPE_CHECKING (importing base at runtime would
-    # create a cycle), but the name has to exist for tools that resolve hints.
-    from masim.simulator.base import SimulationConfig
+from masim.simulator.base import SimulationConfig
+from masim.utils.config import load_config
 
 
 # ---------------------------------------------------------------------------
@@ -126,6 +122,7 @@ class TopologySchema(BaseModel):
     @field_validator("sources")
     @classmethod
     def _sources_nonempty(cls, value: List[str]) -> List[str]:
+        """Reject an empty topology source list."""
         if not value:
             raise ValueError(
                 "topology.sources must be non-empty — at least one level-0 "
@@ -160,7 +157,7 @@ class PlayerBlockSchema(BaseModel):
     Enforces only the fields the framework itself reads
     (``expand_player_instances`` in :mod:`masim.utils.config`, the
     NodeActor/Player construction path, and the customized-bundle writer).
-    Scenario-specific fields under ``config:`` and ``persona:`` are
+    Scenario-specific fields under ``config:`` and ``node_actor:`` are
     left free-form.
     """
 
@@ -180,7 +177,15 @@ class PlayerBlockSchema(BaseModel):
         description="Dotted import path 'package.module:ClassName' for the player.",
     )
     config: Dict[str, Any] = Field(default_factory=dict)
-    persona: Dict[str, Any] = Field(default_factory=dict)
+    node_actor: Dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("config")
+    @classmethod
+    def _config_has_identity(cls, value: Dict[str, Any]) -> Dict[str, Any]:
+        """Require the Player identity used for routing and storage."""
+        if not isinstance(value.get("identity"), str) or not value["identity"]:
+            raise ValueError("players[*].config.identity must be a non-empty string")
+        return value
 
 
 class RaySchema(BaseModel):
@@ -191,6 +196,11 @@ class RaySchema(BaseModel):
     """
 
     model_config = ConfigDict(extra="allow")
+
+    namespace: str = Field(
+        ...,
+        description="Ray namespace used for this simulation's actors.",
+    )
 
 
 class EnvironmentSchema(BaseModel):
@@ -232,6 +242,7 @@ class SimulationConfigSchema(BaseModel):
     def _players_nonempty(
         cls, value: Dict[str, PlayerBlockSchema]
     ) -> Dict[str, PlayerBlockSchema]:
+        """Reject an empty player mapping."""
         if not value:
             raise ValueError(
                 "players must be non-empty — at least one player template "
@@ -265,10 +276,17 @@ class SimulationConfigSchema(BaseModel):
                         f"topology.connections[{sender!r}] -> {target!r} (target)"
                     )
 
+        for player_id, block in self.players.items():
+            if block.config.get("identity") != player_id:
+                missing.append(
+                    f"players[{player_id!r}].config.identity must equal the "
+                    f"expanded player key {player_id!r}"
+                )
+
         if missing:
             raise ValueError(
-                "Topology references player keys that do not exist in "
-                "players:\n  - " + "\n  - ".join(missing)
+                "Simulation configuration contains inconsistent references:\n  - "
+                + "\n  - ".join(missing)
             )
         return self
 
@@ -325,12 +343,6 @@ def load_and_validate_config(
     SimulationConfig
         Ready to hand to :class:`~masim.simulator.general_simulator.GeneralSimulator`.
     """
-    # Local imports to avoid module-load-time cycles: this module lives
-    # at masim/simulator/config_schema.py and load_config imports from
-    # masim.utils.config; SimulationConfig lives in masim/simulator/base.py.
-    from masim.simulator.base import SimulationConfig
-    from masim.utils.config import load_config
-
     raw = load_config(config_path, env_interpolate=env_interpolate)
     validate_simulation_config(raw)
     return SimulationConfig(**raw)

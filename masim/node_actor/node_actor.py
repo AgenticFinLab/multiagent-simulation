@@ -34,10 +34,11 @@ class NodeActor(BaseNodeActor):
         self,
         player_class: Type["BasePlayer"],
         player_config: PlayerConfig,
-        persona_config: Optional[Dict[str, Any]] = None,
+        node_actor_config: Optional[Dict[str, Any]] = None,
         node_spec: Optional[NodeSpec] = None,
     ) -> None:
-        super().__init__(player_class, player_config, persona_config, node_spec)
+        """Initialize the actor boundary from Player configuration and an optional NodeSpec."""
+        super().__init__(player_class, player_config, node_actor_config, node_spec)
         self._legacy_node_spec = node_spec
         self.node_spec = node_spec or self._make_legacy_spec(player_class, player_config)
         self.operate_start_time: Optional[float] = None
@@ -53,7 +54,7 @@ class NodeActor(BaseNodeActor):
             name=player_config.name,
             player_class=getattr(player_class, "__module__", "") + "." + player_class.__name__,
             player_config={},
-            persona_config={},
+            node_actor_config={},
             input_ports=(PortSpec(id=DEFAULT_INPUT_PORT),),
             output_ports=(PortSpec(id=DEFAULT_OUTPUT_PORT),),
         )

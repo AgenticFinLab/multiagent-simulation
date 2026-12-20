@@ -34,6 +34,7 @@ utils/          配置加载、HistoryBuffer、Ray 工具、旧版拓扑图/可�
 12. [10-boundaries-and-open-questions.md](10-boundaries-and-open-questions.md) — 已知边界与未完成项
 13. [11-glossary.md](11-glossary.md) — 术语表
 14. [12-data-storage-and-visualization.md](12-data-storage-and-visualization.md) — 数据保存、文件格式与可视化
+15. [14-configuration.md](14-configuration.md) — 配置文件字段、默认值与校验约定
 
 ## 一句话结构
 

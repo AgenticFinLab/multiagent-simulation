@@ -1,57 +1,12 @@
-"""
-Base Player module for the Multi-Agent Simulation (MASim) framework.
+"""Player contracts for the MASim framework.
 
-================================================================================
-                          MODULE CONTENTS
-================================================================================
+This module defines the decision-core boundary: actions, observations,
+results, PlayerConfig, PlayerState and BasePlayer. A Player is hosted inside a
+Node and invoked by Node.operate(); NodeActor is the Ray boundary.
 
-This module contains:
-- Dataclasses: Type definitions for Actions, Observations, Results
-- `Info`: Player-layer data unit (direction-agnostic: send as Info, receive as Info)
-- PlayerState: Private state container for Player entities
-- Abstract BasePlayer: Interface contract for all Player implementations
-
-For concrete implementations, see general_player.py:
-- GeneralPlayer: Ready-to-use implementation
-- EchoPlayer, NoOpPlayer, ReactivePlayer: Specialized players
-
-================================================================================
-                           MODULE OVERVIEW
-================================================================================
-
-This module defines the core Player abstraction - the fundamental autonomous
-entity in the MASim framework. A Player represents any agent that can:
-1. Perceive observations from the environment
-2. Make decisions based on internal state and observations
-3. Generate Actions that directly affect the environment
-
-================================================================================
-                      CORE DESIGN PHILOSOPHY
-================================================================================
-
-1. BEHAVIORAL CONTRACT PRINCIPLE
-   -----------------------------
-   Player is defined by its OUTPUT, not its internal capabilities.
-
-   The critical question: "If I remove this component, what breaks?"
-   Answer for Player: Environment cannot receive valid Actions.
-
-   This means:
-   - Player → Action → Environment (direct interpretation)
-   - Coordinator (role='coordinator') → Actions → Other Players (coordination)
-
-2. INFORMATION ASYMMETRY
-   ----------------------
-   Player state is PRIVATE and INVISIBLE to other components.
-
-3. NODE BOUNDARY
-   --------------
-   Player is the decision core hosted inside a Node. NodeActor is the Ray
-   boundary; Node owns ports, NodeState and calls Player.turn. The Player does
-   not access messages, Proxy objects or topology. Legacy mailbox fields below
-   remain only for compatibility with the pre-Node runtime.
-
-================================================================================
+Legacy mailbox fields on BasePlayer (received_infos, pending_info,
+expected_senders, topology_targets) remain for compatibility. NodeState is the
+authority for topology-facing state.
 """
 
 import time
@@ -124,7 +79,7 @@ class Action:
     extras: Dict[str, Any] = field(default_factory=dict)
     status: ActionStatus = ActionStatus.CREATED
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         """Post-initialization validation."""
         self._validate_payload()
 
@@ -169,7 +124,7 @@ class LocalObservation:
     timestamp: str = field(default_factory=lambda: datetime.now().isoformat())
     extras: Dict[str, Any] = field(default_factory=dict)
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         """Validate observation data."""
         if self.data is not None and not isinstance(
             self.data, (dict, list, np.ndarray, bytes)
@@ -375,7 +330,7 @@ class PlayerState:
     - those belong to the Player class directly.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize empty state container."""
         # Tracks how many perceive→decide→act turns have been executed.
         self.turn_count: int = 0
@@ -496,7 +451,7 @@ class BasePlayer(ABC):
     For a ready-to-use implementation, see GeneralPlayer in general_player.py.
     """
 
-    def __init__(self, config: PlayerConfig):
+    def __init__(self, config: PlayerConfig) -> None:
         """
         Initialize BasePlayer with configuration.
 
@@ -610,7 +565,7 @@ class BasePlayer(ABC):
     async def turn(
         self,
         round_num: int,
-        **kwargs,
+        **kwargs: Any,
     ) -> "TurnResult":
         """Execute a turn consisting of multiple steps."""
         ...
@@ -631,7 +586,7 @@ class BasePlayer(ABC):
 
     @abstractmethod
     def is_received_ready(
-        self, round_num: int, received_senders: set, **kwargs
+        self, round_num: int, received_senders: set, **kwargs: Any
     ) -> bool:
         """
         Check if player has received enough inbounds to proceed.

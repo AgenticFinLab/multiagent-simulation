@@ -99,3 +99,4 @@ Simulator
 | 已知边界与未完成项 | [10-boundaries-and-open-questions.md](10-boundaries-and-open-questions.md) |
 | 术语 | [11-glossary.md](11-glossary.md) |
 | 数据文件格式与可视化 | [12-data-storage-and-visualization.md](12-data-storage-and-visualization.md) |
+| 配置文件字段、默认值与校验 | [14-configuration.md](14-configuration.md) |

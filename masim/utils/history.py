@@ -32,7 +32,7 @@ Memory Profile:
 
 import os
 from collections import deque
-from typing import Any, List, Optional, Union
+from typing import Any, Iterator, List, Optional, Union
 
 from masim.utils.store_backend import BlockBasedStoreManager
 
@@ -74,7 +74,7 @@ class HistoryBuffer:
         entry_limit: int = 100,
         block_size: int = 50,
         initial_values: Optional[List[Any]] = None,
-    ):
+    ) -> None:
         """
         Initialize HistoryBuffer.
 
@@ -99,8 +99,10 @@ class HistoryBuffer:
         self.cold_store = None
 
         # Counters
-        self.cold_count: int = 0  # Items in cold storage
-        self.total_count: int = 0  # Total items ever appended
+        # Items in cold storage.
+        self.cold_count: int = 0
+        # Total items ever appended.
+        self.total_count: int = 0
 
         # Pending cold writes (batch before flush)
         self._pending_cold: List[Any] = []
@@ -122,7 +124,8 @@ class HistoryBuffer:
         # If deque is full, the oldest item will be evicted
         if len(self.hot) == self.entry_limit:
             # Move oldest item to cold pending list
-            oldest = self.hot[0]  # Will be evicted
+            # The oldest item will be evicted.
+            oldest = self.hot[0]
             self._pending_cold.append(oldest)
 
             # Flush to disk when batch is ready
@@ -132,7 +135,7 @@ class HistoryBuffer:
         self.hot.append(value)
         self.total_count += 1
 
-    def _ensure_cold_store(self):
+    def _ensure_cold_store(self) -> "BlockBasedStoreManager":
         """Create the on-disk block store on first write and return it."""
         if self.cold_store is None:
             os.makedirs(self._cold_folder, exist_ok=True)
@@ -174,7 +177,7 @@ class HistoryBuffer:
         """Return total count of items (hot + cold + pending)."""
         return self.total_count
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[Any]:
         """Iterate over hot (recent) items only. For all items, use get_all()."""
         return iter(self.hot)
 
@@ -291,7 +294,8 @@ class HistoryBuffer:
                 batch_data = self._ensure_cold_store().load(savename=savename)
                 result.extend(batch_data)
             except Exception:
-                pass  # Skip missing batches
+                # Skip missing batches.
+                pass
 
         # Add pending cold
         result.extend(self._pending_cold)
@@ -302,6 +306,7 @@ class HistoryBuffer:
         return result
 
     def __repr__(self) -> str:
+        """Return a compact summary of hot and cold item counts."""
         return (
             f"HistoryBuffer(total={self.total_count}, "
             f"hot={len(self.hot)}, cold={self.cold_count}, "

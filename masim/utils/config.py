@@ -45,7 +45,7 @@ class IncludeLoader(yaml.SafeLoader):
         market_config: !include markets/equity.yml
     """
 
-    def __init__(self, stream, base_path: Optional[Path] = None):
+    def __init__(self, stream: Any, base_path: Optional[Path] = None) -> None:
         """
         Initialize the loader.
 
@@ -253,7 +253,8 @@ def _interpolate_string(s: str) -> str:
     # Pattern: ${VAR_NAME} or ${VAR_NAME:-default}
     pattern = r"\$\{([^}:]+)(?::-([^}]*))?\}"
 
-    def replace(match):
+    def replace(match: re.Match[str]) -> str:
+        """Interpolate one environment-variable match."""
         var_name = match.group(1)
         default = match.group(2)
 

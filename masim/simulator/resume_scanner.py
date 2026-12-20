@@ -3,7 +3,7 @@
 Pure disk-inspection helpers that determine where to resume a simulation
 after an interruption. Kept in a dedicated module so that GeneralSimulator
 can stay focused on round orchestration; these functions have no runtime
-dependency on Ray, config schemas, or player personas.
+dependency on Ray, config schemas, or NodeActor state.
 
 Public API
 ----------

@@ -21,6 +21,12 @@ Usage:
 __version__ = "0.0.1"
 
 
+try:
+    from lmbase.inference.base import InferOutput
+except ImportError:
+    InferOutput = None
+
+
 def _install_lmbase_output_compatibility() -> None:
     """Let legacy scenarios read a modern InferOutput as ``outputs[0]``.
 
@@ -29,9 +35,7 @@ def _install_lmbase_output_compatibility() -> None:
     read-only compatibility property here keeps both calling conventions
     working without duplicating version checks across every scenario.
     """
-    try:
-        from lmbase.inference.base import InferOutput
-    except ImportError:
+    if InferOutput is None:
         return
 
     fields = getattr(InferOutput, "__dataclass_fields__", {})

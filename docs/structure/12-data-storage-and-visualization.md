@@ -18,7 +18,7 @@ communication:
   message_block_size: 500
 ```
 
-`GeneralSimulator` 会用 `derive_persona_output_paths(record_root, player_id)` 从
+`GeneralSimulator` 会用 `derive_node_output_paths(record_root, player_id)` 从
 `record_path` 派生：
 
 - storage 的 `record_path`：`<record_root>/<player_id>/`；

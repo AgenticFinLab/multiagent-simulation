@@ -30,6 +30,7 @@ class Node(BaseNode):
         context: NodeContext,
         mailbox: Any,
     ) -> None:
+        """Bind the Node runtime to its Player, context and mailbox state."""
         self.spec: NodeSpec = spec
         self.player: "BasePlayer" = player
         self.context: NodeContext = context

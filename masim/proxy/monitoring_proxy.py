@@ -35,7 +35,8 @@ class MonitoringProxy(BaseProxy):
         self,
         config: Optional[MonitoringConfig] = None,
         owner: Optional[OwnerType] = None,
-    ):
+    ) -> None:
+        """Initialize HistoryBuffers and timer state from MonitoringConfig."""
         super().__init__(config or MonitoringConfig(), owner)
         self.config: MonitoringConfig = config or MonitoringConfig()
 
@@ -55,9 +56,11 @@ class MonitoringProxy(BaseProxy):
         self._timers: Dict[str, float] = {}
 
     async def initialize(self) -> None:
+        """Mark the monitoring proxy as initialized."""
         self.is_initialized = True
 
     async def shutdown(self) -> None:
+        """Flush both HistoryBuffers and mark the proxy uninitialized."""
         self._metrics.flush()
         self._events.flush()
         self.is_initialized = False

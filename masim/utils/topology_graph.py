@@ -1,7 +1,7 @@
 """Topology Graph Utilities for MASim.
 
-This module provides NetworkX-based topology management for the multi-agent
-simulation framework. It handles:
+Legacy NetworkX topology helper retained for visualization. New scheduling uses
+the compiled Topology in masim.topology. It handles:
 - Building directed graphs from topology configuration
 - Querying targets (successors) and senders (predecessors)
 - Computing execution levels from source nodes (BFS)
@@ -38,7 +38,7 @@ class TopologyGraph:
         sources: List of source player IDs for execution ordering
     """
 
-    def __init__(self, topology_config: Optional[Dict[str, Any]] = None):
+    def __init__(self, topology_config: Optional[Dict[str, Any]] = None) -> None:
         """
         Initialize topology graph from configuration.
 
@@ -48,7 +48,8 @@ class TopologyGraph:
         """
         self.graph: nx.DiGraph = nx.DiGraph()
         self.sources: List[str] = []
-        self.levels: List[List[str]] = []  # Cached execution levels
+        # Cached execution levels
+        self.levels: List[List[str]] = []
         # True once levels have been computed. Invalidated by topology mutations.
         self._levels_valid: bool = False
         # Hash of the last saved edge set — used to skip redundant diagram renders.
@@ -264,9 +265,11 @@ class TopologyGraph:
             for node in level_nodes:
                 node_level[node] = level_idx
 
-        forward_edges = []  # out: blue, solid
-        backward_edges = []  # in: red, dashed
-        edge_levels = {}  # edge -> level label (source node's level)
+        # Declared forward edges (blue, solid) and backward edges (red, dashed).
+        forward_edges = []
+        backward_edges = []
+        # Edge -> level label (source node's level).
+        edge_levels = {}
 
         for u, v in self.graph.edges():
             u_level = node_level[u]
@@ -402,7 +405,8 @@ class TopologyGraph:
         """
         current_hash = frozenset(self.graph.edges())
         if current_hash == self._last_saved_edge_hash:
-            return None  # topology unchanged — skip render
+            # Topology unchanged; skip rendering.
+            return None
 
         self._last_saved_edge_hash = current_hash
         os.makedirs(output_dir, exist_ok=True)
@@ -414,4 +418,5 @@ class TopologyGraph:
         return save_path
 
     def __repr__(self) -> str:
+        """Return a compact node and edge count summary."""
         return f"TopologyGraph(nodes={len(self.graph.nodes())}, edges={len(self.graph.edges())})"

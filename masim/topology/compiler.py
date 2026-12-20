@@ -303,7 +303,7 @@ def compile_topology(
             name=cfg["name"],
             player_class=cfg["class"],
             player_config=dict(cfg.get("config", {})),
-            persona_config=dict(cfg.get("persona", {})),
+            node_actor_config=dict(cfg.get("node_actor", {})),
             input_ports=input_ports,
             output_ports=output_ports,
         )

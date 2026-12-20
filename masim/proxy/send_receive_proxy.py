@@ -11,31 +11,30 @@ from masim.proxy.base import BaseProxy, OwnerType, SendReceiveConfig
 
 
 class SendReceiveProxy(BaseProxy):
-    """
-    Proxy for Info send/receive queue management - strictly owned by NodeActor.
+    """Mailbox proxy for ``NodeState``.
 
-    Architecture:
-        Proxy owns Info queues but CANNOT access Channel (Simulator-owned).
-        Simulator accesses proxy via persona.message_proxy.xxx().
+    The NodeActor owns the instance; Node calls it through
+    ``NodeState.mailbox``. It never talks to the CommunicationChannel or to
+    the Simulator.
 
-    Core Methods:
-        1. enqueue_info(info)        - Called by NodeActor to queue Info for dispatch
-        2. dequeue_infos()           - Called by Simulator to collect all queued Info units
-        3. handle_incoming(message)  - Called by Simulator to deliver incoming Message
-        4. get_received_senders()    - Called by NodeActor to pass data to Player.is_received_ready()
-        5. get_received_infos()      - Called by NodeActor to deliver Info units to Player
+    Core methods:
+        - enqueue_info(info): Node queues outbound Info after Player.turn().
+        - dequeue_infos(): Node collects outbound Info for Simulator dispatch.
+        - handle_incoming(message): Node receives a decoded Message and queues Info.
+        - get_received_senders(): Node readiness reads current sender ids.
+        - get_received_infos(): Node delivers queued Info to Player.receive_info().
 
-    Flow:
-        SEND:    Player.decide() → NodeActor.enqueue_info() → Simulator.dequeue_infos()
-        RECEIVE: Simulator.handle_incoming() → NodeActor checks player.is_received_ready()
-                 → NodeActor.get_received_infos() → Player.receive_info()
+    Cross-round RoundEnvelope Info units also enter this queue; their extras
+    carry ``cross_round=True`` so Node readiness does not count them as current
+    round senders.
     """
 
     def __init__(
         self,
         config: Optional[SendReceiveConfig] = None,
         owner: Optional[OwnerType] = None,
-    ):
+    ) -> None:
+        """Initialize empty send and receive queues from SendReceiveConfig."""
         super().__init__(config or SendReceiveConfig(), owner)
         self.config: SendReceiveConfig = config or SendReceiveConfig()
         # Send queue: Info units waiting to be dispatched by Simulator
@@ -44,9 +43,11 @@ class SendReceiveProxy(BaseProxy):
         self.receive_queue: List[Info] = []
 
     async def initialize(self) -> None:
+        """Mark the message proxy as initialized."""
         self.is_initialized = True
 
     async def shutdown(self) -> None:
+        """Clear both queues and mark the proxy uninitialized."""
         self.send_queue.clear()
         self.receive_queue.clear()
         self.is_initialized = False
@@ -70,7 +71,7 @@ class SendReceiveProxy(BaseProxy):
         """
         Dequeue all Info units queued for dispatch.
 
-        Called by Simulator via persona.message_proxy.dequeue_infos().
+        Called by Node._collect_pending_infos_local() through NodeState.mailbox.
         Returns all queued Info units and clears the send queue.
 
         Returns:
@@ -88,8 +89,9 @@ class SendReceiveProxy(BaseProxy):
         """
         Handle an incoming Message from Simulator.
 
-        Called by Simulator via persona.message_proxy.handle_incoming().
-        Converts Message → Info (populates sender_id + time_received) and queues.
+        Called by Node.receive_message() for ordinary dispatch and by
+        Node.receive_round_envelopes() for cross-round Info. It converts the
+        Message to Info (sender_id, time_received) and queues it.
 
         Args:
             message: The proxy-layer Message received from another player

@@ -19,7 +19,7 @@ Topology
 ├── controller: ControllerSpec | None
 └── output_ports: tuple[NodePortRef, ...]
 
-NodeSpec: id, name, player_class, player_config, persona_config,
+NodeSpec: id, name, player_class, player_config, node_actor_config,
           input_ports, output_ports
 PortSpec: id, required, policy_class, policy_config
 EdgeSpec: id, source_node, source_port, target_node, target_port, transform

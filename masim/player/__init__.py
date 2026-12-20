@@ -1,20 +1,7 @@
-"""MASim Player Module.
+"""Public Player API.
 
-This module provides the core Player abstraction for autonomous agents.
-
-Base Classes (base.py) - Abstract Definitions Only:
-    - BasePlayer: Abstract base class for all Player implementations
-    - PlayerConfig: Configuration container for Player initialization
-    - PlayerState: Private state container for Player entities
-    - Action: Behavioral output contract (what Players produce)
-    - LocalObservation: Player's own perception from environment
-    - Observation: Complete observation (local + received Info units)
-    - Info: Player-layer data unit (direction-agnostic)
-    - StepResult: Result of one perceive-decide-act cycle
-    - TurnResult: Result of a turn (multiple steps)
-
-General Implementations (general_player.py):
-    - GeneralPlayer: Ready-to-use Player with default behavior
+Exports Player data contracts and BasePlayer from base.py, and GeneralPlayer
+from general_player.py.
 """
 
 from masim.player.base import (

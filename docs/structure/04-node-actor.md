@@ -22,7 +22,7 @@ NodeActor 本身不做 readiness、输入队列、路由或决策。
 ### initialize 顺序
 
 ```text
-读取 persona_config["proxy"]
+读取 node_actor_config["proxy"]
 → 把 storage record_path 注入 player_config.extras
 → 创建 StorageProxy / MonitoringProxy / SendReceiveProxy
 → 创建 Player 实例

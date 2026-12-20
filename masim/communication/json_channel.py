@@ -9,6 +9,7 @@ The communication layer OWNS Message and its enums; proxy consumes them.
 """
 
 import json
+import logging
 from collections import OrderedDict
 from datetime import datetime
 from typing import Any, Dict, List, Optional, TYPE_CHECKING
@@ -256,7 +257,6 @@ class GeneralCommunicationChannel(CommunicationChannel):
                     # Store shutdown failures should not mask upstream shutdown
                     # signals; log and continue. The rest of the finally block
                     # in Simulator.shutdown still needs to run.
-                    import logging
                     logging.getLogger(__name__).exception(
                         "GeneralCommunicationChannel.shutdown: %s() raised",
                         method_name,
