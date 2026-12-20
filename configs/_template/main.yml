@@ -16,12 +16,9 @@
 #   4. topology.yml: sources/connections, nodes/ports, controller and round
 #   5. players.yml: class, config.identity, and name
 #
-# The bundled example player makes this template runnable from the repo root.
-# This package has no console-script entry; call the function directly:
-#   python - <<'PY'
-#   from masim.simulator.general_simulator import run
-#   run(scenario="template", default_config="configs/_template/main.yml")
-#   PY
+# This is a schema-reference template, not a runnable experiment. It uses the
+# core GeneralPlayer, which does not emit outbound_messages; replace
+# players.<id>.class with an application Player for a connected run.
 # =============================================================================
 
 setting:
@@ -31,7 +28,7 @@ setting:
   round_history_limit: 20
   total_rounds: 2
   seed: 42
-  description: "Minimal runnable MASim core template"
+  description: "Minimal MASim core configuration template"
   # 0 or omitted disables periodic topology diagrams.
   save_diagram_interval: 0
 

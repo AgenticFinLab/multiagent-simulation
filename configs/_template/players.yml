@@ -8,6 +8,12 @@
 # Required fields per player:
 #   name, num_instances, class, config.identity
 #
+# `class` must be a BasePlayer subclass import path. This template uses the
+# core GeneralPlayer so every reference resolves without a config-local Python
+# file. GeneralPlayer does not emit outbound_messages; for an actual connected
+# topology, replace it with an application Player that does (see
+# docs/structure/03-player.md).
+#
 # `node_actor` is optional. When omitted, the Simulator creates the proxy
 # blocks and derives storage/monitoring paths from setting.record_path.
 # =============================================================================
@@ -15,7 +21,7 @@
 question:
   name: "Question"
   num_instances: 1
-  class: "configs._template.example_player:TemplatePlayer"
+  class: "masim.player.general_player:GeneralPlayer"
   config:
     identity: "question"
     role: "player"
@@ -24,7 +30,7 @@ question:
 solver:
   name: "Solver"
   num_instances: 1
-  class: "configs._template.example_player:TemplatePlayer"
+  class: "masim.player.general_player:GeneralPlayer"
   config:
     identity: "solver"
     role: "player"
@@ -43,7 +49,7 @@ solver:
 reviewer:
   name: "Reviewer"
   num_instances: 1
-  class: "configs._template.example_player:TemplatePlayer"
+  class: "masim.player.general_player:GeneralPlayer"
   config:
     identity: "reviewer"
     role: "player"

@@ -119,12 +119,22 @@ solver:
 
 ## 6. 当前模板实际覆盖
 
+`configs/` 目录只有配置文件，只有 `_template/` 下的三份 YAML：
+
+- `main.yml`：根块与 `!include`
+- `topology.yml`：拓扑核心配置
+- `players.yml`：Player 类与配置
+
+覆盖内容：
+
 - `setting` / `communication` / `ray` / `players`
 - topology 的 `nodes` 显式 ports、`controller`、`round`、
   `round_envelope_routes`、`output_ports`
 - 一个带 `node_actor` 的可选配置示例
-- 可直接运行的 `example_player.py`
 
-当前模板已通过 `load_and_validate_config()` 与 `compile_topology()`，并实际跑完
-两轮测试。`configs/_template` 不包含 `data`、`agents`、`training`、`log`、
-`evaluation` 五块，因为它们不在当前 MASim core 的配置模型中。
+`configs/` 只包含 YAML，不包含 config-local Python 文件；模板中的
+`players.<id>.class` 指向 core 的 `masim.player.general_player:GeneralPlayer`。
+该默认 Player 不会发出 `outbound_messages`，所以带边的模板是 schema reference，
+实际运行需换成应用自己的 Player 类。模板已通过 `load_and_validate_config()` 与
+`compile_topology()`。`configs/_template` 不包含 `data`、`agents`、`training`、
+`log`、`evaluation` 五块，因为它们不在当前 MASim core 的配置模型中。
