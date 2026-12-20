@@ -29,6 +29,16 @@ solver:
     identity: "solver"
     role: "player"
     steps_per_turn: 1
+  # Optional actor-scoped proxy settings. Paths are derived from setting.record_path
+  # and overwrite record_path / checkpoint_dir during launch.
+  node_actor:
+    proxy:
+      storage:
+        record_rounds: true
+        turn_block_size: 3
+      monitoring:
+        monitor_hot_limit: 20
+      communication: {}
 
 reviewer:
   name: "Reviewer"
@@ -39,13 +49,5 @@ reviewer:
     role: "player"
     steps_per_turn: 1
 
-# Optional per-player proxy configuration. Paths below are overwritten by the
-# Simulator with values derived from setting.record_path.
-# node_actor:
-#   proxy:
-#     storage:
-#       record_rounds: true
-#       turn_block_size: 3
-#     monitoring:
-#       monitor_hot_limit: 20
-#     communication: {}
+# node_actor is omitted for question/reviewer, so the Simulator supplies the
+# derived storage/monitoring paths and an empty communication block for them.

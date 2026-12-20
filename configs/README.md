@@ -39,4 +39,5 @@ This is not the archived MASBS seven-block schema. In the current MASim core:
 
 The original MASBS templates are preserved under
 [`docs/structure-masbs/configs/_template/`](../docs/structure-masbs/configs/_template/)
-as historical discussion record.
+as historical discussion record. The field-by-field migration comparison is in
+[`docs/structure/15-masbs-template-migration.md`](../docs/structure/15-masbs-template-migration.md).
