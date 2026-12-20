@@ -8,7 +8,7 @@
 # Required topology fields:
 #   type         topology kind label
 #   sources      non-empty list of zero-indegree node ids
-#   connections  sender -> [target, ...] adjacency
+#   connections  sender -> [target, ...] adjacency (sinks may be omitted or [])
 #
 # Optional core topology fields used below:
 #   id / name       topology identity
@@ -25,6 +25,7 @@ sources: ["question"]
 connections:
   question: ["solver"]
   solver: ["reviewer"]
+  reviewer: []
 
 # Port declarations are the topology's static contract. The compiler uses them
 # to build/validate EdgeSpecs. The current Node runtime still uses one

@@ -96,8 +96,9 @@ name: ...
 
 - `connections` 是当前拓扑的邻接写法；节点只声明一个输出/输入端口时自动映射到它，
   多个端口时必须使用 `outbox` / `inbox` 默认名，否则报歧义错误。
-- `sources` 与零入度节点必须完全一致；`connections` 引用必须存在；重复边、未知边、
-  环、不可达节点都会让 `compile_topology()` 抛 `TopologyError`。
+- `sources` 与零入度节点必须完全一致；`connections` 是 sender → targets 邻接表，
+  没有出边的 sink 可以不写，也可以写成 `reviewer: []`；重复边、未知边、环、
+  不可达节点都会让 `compile_topology()` 抛 `TopologyError`。
 - `Topology.edges` 是当前轮 DAG；`round_envelope_routes` 是编译后的静态声明，
   不进入 edge/DAG，模拟器当前也不按它自动生成 envelope——跨轮数据必须由
   `RoundTransitionController` 返回。
