@@ -15,8 +15,10 @@
 | `simulator/` | 配置校验、Topology 编译入口、轮次/level 调度、控制、指标、续跑 |
 | `utils/` | 配置加载、HistoryBuffer、Ray 工具、旧版拓扑图/可视化辅助 |
 
-没有 `examples/`、`configs/`、`tests/` 和领域层实现。`docs/structure/design/` 是收缩前的
-历史设计；当前结构以 `docs/structure/` 为准。
+没有 `examples/`、`tests/` 和领域层实现；`configs/_template/` 是当前通用的
+schema-valid 配置模板。`docs/structure/design/` 是收缩前的历史设计，
+`docs/structure-masbs/` 是 MASBS 阶段结构与配置模板的归档；当前结构以
+`docs/structure/` 为准。
 
 ## 2. vNext 分层
 

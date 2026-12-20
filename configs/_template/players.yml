@@ -1,0 +1,51 @@
+# =============================================================================
+# MASim players template
+# =============================================================================
+# A player block becomes one topology node. Keep config.identity equal to the
+# final player key; with num_instances > 1 the loader expands keys to
+# <key>_1..<key>_N and rewrites sources/connections for you.
+#
+# Required fields per player:
+#   name, num_instances, class, config.identity
+#
+# `node_actor` is optional. When omitted, the Simulator creates the proxy
+# blocks and derives storage/monitoring paths from setting.record_path.
+# =============================================================================
+
+question:
+  name: "Question"
+  num_instances: 1
+  class: "configs._template.example_player:TemplatePlayer"
+  config:
+    identity: "question"
+    role: "player"
+    steps_per_turn: 1
+
+solver:
+  name: "Solver"
+  num_instances: 1
+  class: "configs._template.example_player:TemplatePlayer"
+  config:
+    identity: "solver"
+    role: "player"
+    steps_per_turn: 1
+
+reviewer:
+  name: "Reviewer"
+  num_instances: 1
+  class: "configs._template.example_player:TemplatePlayer"
+  config:
+    identity: "reviewer"
+    role: "player"
+    steps_per_turn: 1
+
+# Optional per-player proxy configuration. Paths below are overwritten by the
+# Simulator with values derived from setting.record_path.
+# node_actor:
+#   proxy:
+#     storage:
+#       record_rounds: true
+#       turn_block_size: 3
+#     monitoring:
+#       monitor_hot_limit: 20
+#     communication: {}

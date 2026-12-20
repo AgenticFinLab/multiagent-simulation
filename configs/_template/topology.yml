@@ -1,0 +1,58 @@
+# =============================================================================
+# MASim topology template
+# =============================================================================
+# Node ids are the keys of the `players` block. The topology layer compiles a
+# NodeSpec per player; there is no `node_class` or `node_config` in MASim.
+# Every runtime node uses the core Node class and hosts the Player class named
+# by its player block.
+#
+# Required fields:
+#   type         topology kind label
+#   sources      non-empty list of zero-indegree node ids
+#   connections  sender -> [target, ...] adjacency
+#
+# Optional fields (not used by this minimal template):
+#   nodes         per-node port overrides, keyed by node id
+#   controller    TopologyController spec: {class, controller_config}
+#   round         {num_rounds, transition_controller, round_envelope_routes}
+#   output_ports  static NodePortRef declarations
+#                  ("node_id.port_id")
+# =============================================================================
+
+id: "template"
+name: "Template topology"
+type: "directed"
+sources: ["question"]
+connections:
+  question: ["solver"]
+  solver: ["reviewer"]
+
+# Optional: the round count must equal setting.total_rounds.
+round:
+  num_rounds: 2
+
+# Optional intra-round controller spec:
+# controller:
+#   class: "masim.topology.controllers:AllEdgesActiveController"
+#   controller_config: {}
+#
+# Optional cross-round transition controller spec:
+# round:
+#   num_rounds: 2
+#   transition_controller:
+#     class: "my_package.controllers:MyTransitionController"
+#     controller_config: {}
+#   round_envelope_routes: []
+#
+# Port overrides can be declared under topology.nodes, for example:
+# nodes:
+#   solver:
+#     input_ports:
+#       - id: "input_question_port"
+#         required: true
+#         policy_class: null
+#         policy_config: {}
+# When a node declares exactly one input or output port, connections may use
+# that sole port; with multiple ports use explicit "outbox" / "inbox" names
+# or declare matching port ids. Port policies are static declarations only
+# in the current core; Node still uses one mailbox.

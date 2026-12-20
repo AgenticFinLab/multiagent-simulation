@@ -1,7 +1,8 @@
 # 14 · Configuration
 
 配置文件只描述输入；所有运行时结构（Topology、Node、NodeActor、controller）由
-`SimulationConfig` 与 `compile_topology()` 生成。
+`SimulationConfig` 与 `compile_topology()` 生成。可直接校验的当前模板见
+[`configs/_template/main.yml`](../../configs/_template/main.yml)。
 
 ## 1. 加载顺序
 

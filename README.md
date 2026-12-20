@@ -9,8 +9,9 @@ static nodes and ports drive a Ray-backed runtime where `NodeActor` owns a
 ## Current repository scope (`simu-improve`)
 
 This branch is stripped down to the **generic framework core** so it can be
-upgraded from a clean base.  There are no example scenarios, configs,
-domain-specific agent templates, or order/trading abstractions left.
+upgraded from a clean base. There are no example scenarios, domain-specific
+agent templates, or order/trading abstractions left; `configs/_template/` is
+the schema-valid generic configuration template.
 
 ```
 masim/
@@ -28,11 +29,13 @@ Implementation modules are named by concept, such as `topology/compiler.py`
 and `node/node.py`; generic `implementation.py` / `general.py` filenames are
 not used.
 
-The former `examples/`, `configs/`, `agent_library/`, `evaluation/`,
-`tests/`, `app/`, `scripts/`, `third-part/`, `masim/agents/`,
+The former `examples/`, domain-specific `configs/`, `agent_library/`,
+`evaluation/`, `tests/`, `app/`, `scripts/`, `third-part/`, `masim/agents/`,
 `masim/format/`, `masim/execution/`, `masim/knowledge/` and
-`masim/player/portfolio.py` are removed.  `docs/structure/` is the current code-derived structure documentation;
-`docs/structure/design/` is kept as historical design reference.
+`masim/player/portfolio.py` are removed. `docs/structure/` is the current
+code-derived structure documentation; `docs/structure/design/` is kept as
+historical design reference, and `docs/structure-masbs/` is the archived MASBS
+structure discussion and config-template snapshot (not current code).
 
 ## Checking the tree
 

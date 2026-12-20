@@ -2,7 +2,9 @@
 
 > 本目录描述当前 `simu-improve` 分支的通用框架核心（`masim/`）。
 > 内容以仓库中的实际代码为准。`docs/structure/design/` 等旧文档描述的是收缩前的
-> MASim（含领域层和已删除模块），只作为历史设计参考。
+> MASim（含领域层和已删除模块），只作为历史设计参考；`docs/structure-masbs/`
+> 是 MASBS 阶段的结构说明与配置模板快照。当前通用配置模板见
+> [`configs/_template/`](../../configs/_template/)。
 
 ## 模块
 

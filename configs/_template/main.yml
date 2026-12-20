@@ -1,0 +1,57 @@
+# =============================================================================
+# MASim configuration template
+# =============================================================================
+# This is the current generic-core schema. It is NOT the archived MASBS
+# seven-block template; that snapshot is under
+# docs/structure-masbs/configs/_template/.
+#
+# Root blocks:
+#   setting, topology, communication, players, ray
+# Optional root keys: environment, simulation_id.
+#
+# Copy this directory, then edit:
+#   1. setting.name / setting.record_path
+#   2. communication.storage_path
+#   3. ray.namespace
+#   4. topology.yml: sources and connections
+#   5. players.yml: class, config.identity, and name
+#
+# The bundled example player makes this template runnable from the repo root.
+# This package has no console-script entry; call the function directly:
+#   python - <<'PY'
+#   from masim.simulator.general_simulator import run
+#   run(scenario="template", default_config="configs/_template/main.yml")
+#   PY
+# =============================================================================
+
+setting:
+  name: "masim_template"
+  # All run outputs (records, monitoring, checkpoints) are derived from this.
+  record_path: "EXPERIMENT/template/records"
+  round_history_limit: 20
+  total_rounds: 2
+  seed: 42
+  description: "Minimal runnable MASim core template"
+  # 0 or omitted disables periodic topology diagrams.
+  save_diagram_interval: 0
+
+communication:
+  storage_path: "EXPERIMENT/template/communication"
+  record_messages: true
+  message_block_size: 500
+
+ray:
+  # Required: every simulation is isolated in a Ray namespace.
+  namespace: "masim_template"
+  # Optional Ray settings include num_cpus, object_store_memory, num_gpus,
+  # address, logging_level, runtime_env, and actor_options.
+
+# The optional environment block has schema fields dotenv_path / workspace.
+# The current generic core does not consume those values; omit the block if
+# your application does not read them.
+# environment:
+#   dotenv_path: ".env"
+#   workspace: "."
+
+topology: !include "topology.yml"
+players: !include "players.yml"
