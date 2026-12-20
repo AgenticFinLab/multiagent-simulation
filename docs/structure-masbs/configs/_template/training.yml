@@ -1,0 +1,116 @@
+# =============================================================================
+# TEMPLATE-TRAINING: Training Configuration Template
+# =============================================================================
+# Purpose:
+#   Training hyperparameters and settings for multi-agent learning.
+#
+# STATUS UNDER THE SHIPPED CLI:
+#   `masbs.run` runs inference only. This block is still required by the
+#   seven-block schema, but its values are inert there -- and `trainable: true`
+#   makes the inference parser reject the whole config. The template therefore
+#   ships `trainable: false`; flip it to true only when a separate training
+#   entry point will consume this file.
+#
+# Structure:
+#   batch_size, num_epochs, gradient  - General settings for all agents
+#   {AgentName}:                      - Per-agent settings (trainable, lora, lr)
+#   rl:                               - RL-specific settings (optional)
+#     reward, shaping
+#
+# Separation of Concerns:
+#   - agents.yml:    Inference settings (model, generation, prompts)
+#   - training.yml:  Training settings (batch/epoch, per-agent trainability, lora, lr)
+#   - topology.yml:  Graph, stop_mode, round semantics
+#   - main.yml:      Experiment orchestration (data, environment, includes)
+#
+# Read by:
+#   masbs.pipeline.run_config.YamlRunConfigParser
+#       requires the seven-block `training` block to exist, and rejects any
+#       agent with `trainable: true` because masbs.pipeline is inference-only.
+#   A separate training entry point (outside masbs.pipeline) is the intended
+#   consumer of the values below. The current framework records them as a
+#   reserved contract placeholder; it does not run an optimizer.
+#
+# Do not add stop_mode or round settings here; they belong to the topology.
+# =============================================================================
+
+# =============================================================================
+# General Training Settings
+# =============================================================================
+# These settings apply to all training paradigms (supervised, RL, etc.)
+# =============================================================================
+
+# Number of samples processed before gradient update
+# For gradient accumulation: effective_batch_size = batch_size * accumulation_steps
+batch_size: 1
+
+# Number of passes over the entire dataset
+num_epochs: 1
+
+gradient:
+  # Maximum gradient norm for clipping (prevents exploding gradients)
+  max_grad_norm: 1.0
+
+  # Number of steps to accumulate gradients before optimizer step
+  # Use this to simulate larger batch sizes with limited memory
+  accumulation_steps: 1
+
+# =============================================================================
+# Per-Agent Training Settings
+# =============================================================================
+# Each agent is keyed directly by its name at the top level.
+# Include only agents that need training settings.
+# Agent names are PLACEHOLDERS - replace with your actual agent names.
+# =============================================================================
+Agent_1:
+  # Whether this agent's parameters are trainable.
+  # Keep false for `masbs.run` (inference); true requires a training entry point
+  # and is rejected by the inference parser.
+  trainable: false
+
+  # Attach value head for RL methods (PPO, etc.)
+  # Set true only when using RL with value function
+  use_value_head: false
+
+  # LoRA configuration for parameter-efficient fine-tuning
+  # Remove this section entirely to use full fine-tuning instead
+  lora:
+    # LoRA rank. Higher rank gives more capacity and more trainable parameters.
+    r: 8
+    # Scaling factor. The effective LoRA learning rate is alpha / r.
+    lora_alpha: 16
+    # Dropout applied to LoRA layers.
+    lora_dropout: 0.1
+
+  # Optimizer settings
+  # Learning rate used by the optimizer.
+  learning_rate: 1.0e-5
+
+  # PPO-specific settings (uncomment if using PPO)
+  # ppo:
+  #   clip_ratio: 0.2       # PPO clipping parameter
+  #   entropy_coef: 0.0     # Entropy bonus coefficient
+  #   gamma: 0.99           # Discount factor
+  #   lam: 0.95             # GAE lambda
+  #   mini_batch_size: 4    # Mini-batch size for PPO updates
+  #   ppo_epochs: 4         # Number of PPO epochs per iteration
+
+# Agent_2 - Non-trainable example
+# Include only agents that require explicit training configuration.
+# Agents not listed here are assumed non-trainable by default.
+# Agent_2:
+#   trainable: false
+#   use_value_head: false
+
+# =============================================================================
+# RL Settings (Optional)
+# =============================================================================
+# Uncomment and configure only when using reinforcement learning.
+# =============================================================================
+# rl:
+#   reward:
+#     accuracy_weight: 1.0       # Weight for accuracy-based reward
+#     format_weight: 0.1         # Weight for format correctness reward
+#
+#   shaping:
+#     enabled: false             # Enable dense reward signals

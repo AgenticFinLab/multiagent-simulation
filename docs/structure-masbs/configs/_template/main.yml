@@ -1,0 +1,381 @@
+# =============================================================================
+# QUICK START -- copy this directory, then change six things
+# =============================================================================
+#   1. data.data_name          a real key in lmbase.dataset.registry
+#                              ("YourDataset" does not exist and will fail)
+#   2. data.data_path          where that dataset is cached
+#   3. log.save_folder         EXPERIMENT/{dataset}/{method}/{variant}
+#   4. agents.yml              client.model_provider / model_name, and the
+#                              prompts -- the bundled ones are GSM8K-specific
+#   5. topology.yml            nodes/ports/edges (or copy a shipped method)
+#   6. environment.device_map  null for API clients; a mapping only when every
+#                              listed agent uses a local hf / hf_vlm client
+#
+# Run it (from the repository root):
+#   .venv/bin/python masbs.run -c configs/<dataset>/<method>/<variant>/main.yml --limit 1
+# or, for this reference file:
+#   .venv/bin/python masbs.run -c configs/_template/main.yml --limit 1
+#
+# This directory is a SCHEMA REFERENCE, not a runnable experiment.
+# =============================================================================
+
+# =============================================================================
+# MODULE MAP -- which MASBS module consumes which block
+# =============================================================================
+#   YAML block     file           MASBS module -> object
+#   ------------   ------------   ---------------------------------------------
+#   data           main.yml       lmbase.dataset.registry.get
+#                                 -> pipeline.samples.LmbaseSampleSource
+#                                 -> runtime["sample"] for every node
+#   environment    main.yml       pipeline.run_config -> RunSettings
+#                                 -> runner (seed / device_map / data_store /
+#                                    raise_on_error)
+#   agents         agents.yml     config.compile_topology_config -> MafAgentFactory
+#                                 -> agent_framework.Agent
+#                                 referenced by topology node_config.agent_ref
+#   topology       topology.yml   config.compile_topology_config -> Topology
+#                                 -> topology.execution.backend.MafWorkflowBackend
+#   training       training.yml   schema-only here; an external trainer consumes it
+#   log            main.yml       runner output directory / console / analysis
+#   evaluation     main.yml       evaluation judge rules + runner scoring
+#
+# CROSS-FILE CONTRACTS -- names that must match across files
+#   agents.yml key                 == topology nodes[*].node_config.agent_ref
+#   agents.yml key                 == environment.device_map key (local clients only)
+#   topology node/port id          == edges[*].source_port / .target_port
+#                                     (both written as "<node_id>.<port_id>")
+#   topology input/output port id  == round.transition_controller
+#                                     .round_envelope_routes[].from / .to
+#   evaluation.answer_type         == the answer format the prompts were written for
+# =============================================================================
+
+# =============================================================================
+# TEMPLATE-MAIN: Multi-Agent Experiment Configuration Template
+# =============================================================================
+# Purpose:
+#   Master configuration for multi-agent experiments.
+#   The file is intentionally split into exactly seven top-level blocks; every
+#   block has one clear owner. Do not add an eighth block.
+#
+# Current ownership:
+#   1. data         dataset selection and loading
+#   2. environment  process-level runtime (seed, device, dotenv)
+#   3. agents       agent construction and inference settings
+#   4. topology     graph, execution policy, round semantics
+#   5. training     training-only settings
+#   6. log          output locations and logging intervals
+#   7. evaluation   evaluation datasets and metrics
+#
+# Important placement rules in the current design:
+#   - execution policy belongs to topology:
+#       topology.stop_mode
+#   - round count belongs to topology:
+#       topology.round.num_rounds
+#   - round transition controller belongs to topology:
+#       topology.round.transition_controller.class
+#   - environment MUST NOT contain:
+#       stop_mode
+#       round_idx
+#       num_rounds / rounds
+#
+# Why:
+#   stop_mode and round semantics describe HOW this topology executes, so they
+#   are properties of the topology, not properties of the Python process.
+#
+# Read by:
+#   masbs.config.load_config
+#       YAML parse + local !include resolution.
+#   masbs.pipeline.run_config.YamlRunConfigParser.parse
+#       validates the seven blocks and returns RunSettings.
+#   masbs.config.compile_topology_config
+#       compiles the agents/topology blocks into MAF Agents and Topology.
+#   masbs.pipeline.runner.DefaultPipelineRunner
+#       consumes RunSettings and drives samples/rounds/analysis.
+#
+# Runtime data flow:
+#   data        -> LmbaseSampleSource -> sample runtime mapping
+#   environment -> RunSettings -> runner seed/device/store/failure policy
+#   agents      -> MafAgentFactory -> agent_framework.Agent
+#   topology    -> Topology -> MafWorkflowBackend -> MAF Workflow
+#   training    -> required by the seven-block contract; external trainer only
+#                  (masbs.pipeline is inference-only and rejects trainable agents)
+#   log         -> runner output directory / logging / progress
+#   evaluation  -> masbs.evaluation judge rules + runner scoring
+#
+# End-to-end example (single topology):
+#   sample question
+#     -> RuntimeSampleSourceNode -> Payload
+#     -> edge
+#     -> MafAgentNode -> Agent -> Payload(answer)
+#     -> PayloadSinkNode
+#     -> TopologyExecutionResult.final_outputs
+#     -> evaluation/run_analysis
+#
+# Configuration is structure, not strategy:
+#   - YAML declares nodes, ports, edges, num_rounds, transition controller class, and
+#     optional static RoundEnvelope routes used by the default transition.
+#   - Code transition controller implements per-round transitions when the initial
+#     RoundEnvelope routes must be adjusted.
+#
+# Port rule:
+#   round.transition_controller.round_envelope_routes[].from MUST reference an existing output port from
+#   topology.nodes[*].output_ports.
+#   round.transition_controller.round_envelope_routes[].to MUST reference an existing input port from
+#   topology.nodes[*].input_ports.
+#   round never declares a new port and never creates a port implicitly.
+#
+# SCHEMA STATUS:
+#   This is the only current schema; no legacy alias is accepted.
+#   topology.stop_mode and topology.round are compiled by the current runner.
+#   The transition controller class named in topology.yml must exist in code.
+#   NoRoundEnvelopeFixedRoundsController is the explicit no-round-envelope
+#   baseline. Cross-round routing is declared by
+#   transition_controller.round_envelope_routes and executed by the runner.
+#
+# RECORDING / DATA MODEL:
+#   Payload = single index-only data object (content + metadata + DataRefs)
+#             used by Node.run, Envelopes and recording.
+#   DataRef = id/uri/kind/media_type plus size/time/hash stats; bytes/tensors
+#             stay at the URI and load only on demand.
+#   MafMessage = model-layer object built only by MafAgentNode; text-only
+#                contents plus the Payload in `additional_properties["masbs_payload"]`.
+#   DataStore = data-ref read/write boundary; nodes write generated data
+#                     here and return the resulting refs.
+#   recorder schema_version = 8; edge records use outgoing_edges[].envelope,
+#   round transition records use envelopes / envelope_id / payload.
+# =============================================================================
+
+# =============================================================================
+# BLOCK 1: Data
+# =============================================================================
+# WHERE THE DATA COMES FROM
+#   lmbase owns the datasets; MASBS does not ship a dataset adapter.
+#   `data_name` is looked up in lmbase.dataset.registry.hf_datasets, and the
+#   registry instantiates that dataset class with `data_path` as its HF cache.
+#   MASBS then wraps each returned sample:
+#       LmbaseSampleSource.load_samples -> runtime_sample()
+#       -> RuntimeSampleSourceNode emits Payload(content=question, data_refs=...)
+#   Consequences:
+#     - an unknown data_name fails before any model call (the error lists the
+#       available keys);
+#     - adding a dataset means adding it to lmbase, not to this repository;
+#     - data_path is an input location, so launcher -s never rewrites it.
+#
+# Consumed by:
+#   masbs.pipeline.run_config._run_config -> RunSettings.data
+#   masbs.pipeline.samples.LmbaseSampleSource -> runtime sample values
+data:
+  # Dataset registry key understood by lmbase.dataset.registry (case-insensitive).
+  # Discover the current keys with:
+  #   .venv/bin/python -c "from lmbase.dataset.registry import hf_datasets; print(sorted(hf_datasets))"
+  # Examples: "GSM8K", "MMMU", "hotpotqa", "stark", "financebench", "aime2025".
+  # "YourDataset" is a placeholder and does not exist; replace it before running.
+  data_name: "YourDataset"
+
+  # Local cache / dataset path.
+  # Convention: "EXPERIMENT/data/{dataset_name}".
+  data_path: "EXPERIMENT/data/YourDataset"
+
+  # Dataset split used by this experiment.
+  # Common values: "train", "validation", "test".
+  # NOTE: evaluation.datasets[0].split below MUST equal this value (and its
+  # path MUST equal data.data_path); the runner rejects a mismatch.
+  split: "test"
+
+  # Dataset subset when the dataset exposes multiple configurations.
+  # Examples:
+  #   hotpotqa: "distractor" | "fullwiki"
+  #   stark:    "amazon" | "mag" | "prime"
+  #   aime2025: "AIME2025-I" | "AIME2025-II"
+  # Use "" for datasets without a subset.
+  subset: ""
+
+# =============================================================================
+# BLOCK 2: Environment
+# =============================================================================
+# Consumed by:
+#   masbs.pipeline.run_config._run_config -> RunSettings
+#   DefaultPipelineRunner: seed_everything / device_map / log_dir
+#   MafWorkflowBackend.run: raise_on_error
+#   LocalDataStore or custom DataStore: data_store
+environment:
+  # Path to environment variables (API keys, cache locations, etc.).
+  # Loaded through lmbase.env.load_env_into_os (the sanctioned parser); shell
+  # exports win over file values. Inspect it with:
+  #   python -m lmbase.env --project . --show
+  dotenv_path: ".env"
+
+  # Process-level random seed.
+  seed: 42
+
+  # Whether workflow/node failures raise immediately or return a failed result.
+  raise_on_error: false
+
+  # Optional custom DataStore. null -> built-in LocalDataStore.
+  # The class must inherit masbs.topology.payloads.DataStore; its
+  # constructor contract is Class(root=root, **config). The default store
+  # writes data bytes plus a per-round written_file_index.json with size/hash.
+  #
+  # data_store:
+  #   class: "my.module:MyDataStore"
+  #   config: {}
+  data_store: null
+
+  # Per-agent device policy. `null` means "no mapping": every local HF client
+  # keeps its default device (CUDA:0 when available).
+  #
+  # IMPORTANT: device_map only accepts LOCAL clients (hf / hf_vlm / hf_latent).
+  # The template ships null because the example agent is `deepseek`, a remote
+  # API client; a mapping that lists it is rejected when the config compiles.
+  #
+  # Each key must be an agent key from agents.yml.
+  #
+  # device:
+  #   "auto"   assign to the least-loaded available device
+  #   "cpu"    force CPU
+  #   "cuda" / "cuda:N" / "mps" force a device
+  # priority:
+  #   lower value = higher allocation priority for "auto"
+  #
+  # For local agents, uncomment and edit:
+  # device_map:
+  #   Agent_1:
+  #     device: "auto"
+  #     priority: 1
+  device_map: null
+
+# =============================================================================
+# BLOCK 3: Agents
+# =============================================================================
+# Agent definitions are included from agents.yml.
+#
+# Each agent declares:
+#   name
+#   class: "module:Class"                  # AgentFactory class, not Agent impl.
+#                                            Built-in: masbs.agents:MafAgentFactory
+#   config:
+#     client:
+#       model_provider: "..."              # hf_vlm/openai/deepseek/...
+#       model_name: "..."                        # model name or local path
+#       # remaining keys are client-specific kwargs
+#     inference_config: {}
+#     generation_config: {...}
+#     sys_message: "module:VARIABLE"       # -> leading system message
+#     user_message: "module:VARIABLE"      # or null; -> MafAgentNode user messages
+#
+# How these names travel:
+#   agents.yml key  --(topology.yml node_config.agent_ref)-->  MafAgentNode
+#   agents.yml key  --(environment.device_map key)-->          local hf placement
+#   client block    --(clients.build_chat_client)-->           ChatClient
+#
+# Consumed by:
+#   masbs.config.compile_topology_config._compile_agents
+#   masbs.agents.load_agent_factory -> MafAgentFactory.from_config
+#   MafAgentFactory -> agent_framework.Agent
+#   MafAgentNode via topology node_config.agent_ref
+#
+# Do not put round logic in agent config; round logic belongs to
+# topology.round.transition_controller.
+# =============================================================================
+agents: !include "agents.yml"
+
+# =============================================================================
+# BLOCK 4: Topology
+# =============================================================================
+# Topology owns:
+#   - graph structure: nodes / ports / edges / output_ports
+#   - execution policy: stop_mode
+#   - round semantics: round.num_rounds + round.transition_controller
+#   - intra-round dynamic edge control: topology_controller
+#
+# The included topology.yml contains the full annotated schema. Read it before
+# editing this block; do not duplicate topology fields here.
+#
+# Rules:
+#   - every node declares its own input_ports and output_ports
+#   - edges reference existing node ports only
+#   - round config references existing node ports only
+#   - round does not define or create ports
+#   - transition_controller.class is mandatory; there is no implicit controller
+#
+# Consumed by:
+#   masbs.config.compile_topology_config -> Topology
+#   Topology -> masbs.topology.execution.backend.MafWorkflowBackend
+# =============================================================================
+topology: !include "topology.yml"
+
+# =============================================================================
+# BLOCK 5: Training
+# =============================================================================
+# Training-only settings are included from training.yml.
+#
+# Separation:
+#   agents.yml    client/inference/prompt configuration
+#   topology.yml  graph, stop policy, round policy
+#   training.yml  batch/epoch, per-agent training, LoRA, RL settings
+#
+# Consumed by:
+#   masbs.pipeline.run_config.YamlRunConfigParser
+#       requires the block and rejects any trainable:true agent for this
+#       inference-only entry point.
+#   An external training entry point owns actual training consumption.
+# =============================================================================
+training: !include "training.yml"
+
+# =============================================================================
+# BLOCK 6: Log
+# =============================================================================
+# Consumed by:
+#   masbs.pipeline.run_config._run_config -> RunSettings
+#   DefaultPipelineRunner: existing_run / save_folder / log_level /
+#   log_step_interval; checkpoint_step_interval must stay 0 for inference.
+log:
+  # error refuses reuse; archive preserves the previous experiment folder.
+  existing_run: "error"
+  # Experiment output directory: relative paths resolve against the project
+  # root, an absolute path is used as written.
+  # Shipped convention: "EXPERIMENT/{dataset}/{method}/{variant}".
+  # At launch the value is rewritten to DIR/<project>/<value>: -s names the
+  # filesystem root, -p the project namespace (default: the repository name).
+  save_folder: "EXPERIMENT/YourDataset/YourMethod/YourVariant"
+
+  # Logging level: DEBUG | INFO | WARNING | ERROR | CRITICAL.
+  log_level: "INFO"
+
+  # Checkpoint interval in training steps.
+  # masbs.pipeline validates this as 0 because it is inference-only;
+  # non-zero values belong to an external training entry point.
+  checkpoint_step_interval: 0
+
+  # In masbs.pipeline: sample progress output interval (positive integer).
+  log_step_interval: 1
+
+# =============================================================================
+# BLOCK 7: Evaluation
+# =============================================================================
+# Consumed by:
+#   masbs.pipeline.run_config._run_config -> RunSettings
+#   DefaultPipelineRunner + masbs.evaluation:
+#       enabled / answer_type / datasets / metrics; eval_step_interval must be 1.
+evaluation:
+  # Judge rules: math | coding | open | multiple-choice (alias: choice).
+  # A dataset mixing types lists them, e.g. ["choice", "open"].
+  answer_type: "math"
+  enabled: true
+
+  # In masbs.pipeline: must be 1; every processed sample is evaluated if enabled.
+  eval_step_interval: 1
+
+  # masbs.pipeline accepts exactly one descriptor, and it must point at the
+  # same data_path/split as BLOCK 1. `name` is a display label only.
+  datasets:
+    - name: "YourDataset_test"
+      path: "EXPERIMENT/data/YourDataset"   # MUST equal data.data_path
+      split: "test"                          # MUST equal data.split
+      # Reserved in masbs.pipeline: omit or set null; --limit selects run samples.
+      num_samples: null
+
+  # masbs.pipeline supports exactly ["accuracy"]; other values are rejected
+  # rather than silently ignored.
+  metrics:
+    - "accuracy"

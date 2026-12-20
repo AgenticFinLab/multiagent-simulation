@@ -1,0 +1,103 @@
+# =============================================================================
+# Agents Configuration Template
+# =============================================================================
+# BEFORE YOU RUN -- three placeholders in this file:
+#   1. the key `Agent_1` must match `node_config.agent_ref` in topology.yml,
+#      and any key used by environment.device_map;
+#   2. `client.model_provider` / `model_name` must name a client this machine
+#      can actually reach: an API (deepseek / openai / ark_vlm ...) with
+#      credentials in .env, or a local checkpoint (hf / hf_vlm) that is cached;
+#   3. `sys_message` / `user_message` point at GSM8K prompts. For any other
+#      dataset, replace them with prompts that match its answer format.
+#
+# client.model_provider -> client implementation (masbs/clients/factory.py).
+# Pick the row that matches how the model is reached; device_map only works
+# with the LOCAL rows.
+#
+#   provider              where it runs   needs
+#   --------------------  --------------  ------------------------------------
+#   deepseek              remote API      DEEPSEEK_API_KEY + DEEPSEEK_BASE_URL
+#   deepseek_logprob      remote API      same, plus top_logprobs support
+#   openai                remote API      client.api_key or OPENAI_API_KEY
+#   openai_compat         remote API      OpenAI-compatible endpoint
+#   openai_vlm            remote API      OpenAI vision endpoint
+#   openai_compat_vlm     remote API      OpenAI-compatible vision endpoint
+#   ark_vlm               remote API      Volcengine Ark vision endpoint
+#   ark                   remote API      Volcengine Ark text endpoint
+#   foundry               remote API      Azure/Foundry endpoint
+#   vllm                  remote server   a running vLLM server
+#   hf                    LOCAL weights   cached checkpoint (text)
+#   hf_vlm                LOCAL weights   cached checkpoint (text + image)
+#   hf_latent             LOCAL weights   cached checkpoint (latent variant)
+#
+# hf / hf_vlm / hf_latent resolve model_name from $HF_MODEL_ROOT when the repo
+# id exists there (flat store, e.g. /Data/HFModels/Qwen/Qwen3.5-4B), and from
+# the HuggingFace cache otherwise.
+#
+# Agent definitions only. Do not put round policy, stop policy, or topology
+# edges here.
+#
+# Read by:
+#   masbs.config.compile_topology_config._compile_agents
+#   masbs.agents.load_agent_factory
+#   masbs.agents.MafAgentFactory.from_config
+#   MafAgentNode via topology.nodes[*].node_config.agent_ref
+#
+# Key consumers:
+#   class               AgentFactory class path; NOT an Agent implementation.
+#                       Built-in: masbs.agents:MafAgentFactory.
+#   config.client       model_provider/model_name + client-specific kwargs ->
+#                       clients.build_chat_client -> ChatClient.
+#   config.inference_config
+#                       MAF-compatible runtime options; must be empty for the
+#                       built-in MAF chat clients.
+#   config.generation_config
+#                       max_new_tokens/temperature/top_p passed to Agent defaults.
+#   config.sys_message  prompt ref -> MafAgentNode.build_client_messages
+#                       (leading system message).
+#   config.user_message prompt ref -> MafAgentNode user message rendering;
+#                       null means "send input payloads as messages directly".
+#
+# Required schema for each agent:
+#
+#   {AgentName}:
+#     name: "Display name"
+#     class: "masbs.agents:MafAgentFactory"
+#     config:
+#       client:
+#         model_provider: "..."      # hf_vlm / openai / deepseek / ...
+#                             # VLM: openai_vlm / openai_compat_vlm / hf_vlm
+#         model_name: "..."      # model name or local path
+#       inference_config: {}   # inference runtime options; empty for MAF chat clients
+#       generation_config:      # sampling / generation options
+#         max_new_tokens: 8192
+#         temperature: 0.0
+#       sys_message: "module:VARIABLE"
+#       user_message: "module:VARIABLE"   # or null
+
+#
+# If a node receives a new input port, update the agent prompt only when that
+# port is meant to be consumed by the agent; port routing itself is declared in
+# topology.yml, never here.
+# =============================================================================
+
+Agent_1:
+  name: "Solver"
+  class: "masbs.agents:MafAgentFactory"
+
+  config:
+
+    # Engine/loading options; the MAF chat client accepts none, so keep it empty.
+    inference_config: {}
+
+    generation_config:
+      # Plans are structured lists, so they need more room than a final answer.
+      max_new_tokens: 8192
+      temperature: 0.0
+
+    sys_message: "masbs.prompts.gsm8k:GSM8K_SOLVER_SYS"
+    user_message: "masbs.prompts.gsm8k:GSM8K_SINGLE_SOLVER_USER"
+
+    client:
+      model_provider: "deepseek"
+      model_name: "deepseek-chat"

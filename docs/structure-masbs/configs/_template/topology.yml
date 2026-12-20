@@ -1,0 +1,298 @@
+# =============================================================================
+# Topology Configuration Template
+# =============================================================================
+# A topology owns BOTH:
+#   1. the static graph executed inside one round
+#   2. the execution policy and round semantics
+#
+# WHAT YOU NORMALLY EDIT (the rest of the file is reference material):
+#   id / name                  topology identity recorded in every run
+#   stop_mode                  "graceful" (finish the node) or "immediate"
+#   nodes[*]                   one entry per role: node_class + node_config
+#   nodes[*].input_ports       the only legal input port ids
+#   nodes[*].output_ports      the only legal output port ids
+#   edges[*]                   source_port/target_port as "<node_id>.<port_id>"
+#   round.num_rounds           rounds per sample (shipped examples use 3)
+#   round.transition_controller.class + controller_config
+#
+# Read by:
+#   masbs.config.compile_topology_config
+#       _build_node / _build_input_port / _build_output_port / _build_edge /
+#       _build_controller / _build_round -> Topology
+#   masbs.topology.base.Topology.__post_init__
+#       validates ids, ports, directions, DAG and round routes
+#   masbs.topology.execution.backend.MafWorkflowBackend
+#       compiles Topology -> MAF Workflow for each round
+#
+# Runtime consumer per section:
+#   id/name          -> Topology identity, records
+#   stop_mode        -> MafControlPlane
+#   nodes            -> MafSourceExecutor / MafNodeExecutor / Node.run
+#   edges            -> MafEdgeDispatcher + input port policies
+#   output_ports     -> TopologyExecutionResult.final_outputs
+#   round            -> DefaultRoundBoundary + RoundTransitionController
+#   topology_controller -> MafControlPlane active-edge/stop decisions
+#
+# This file is intentionally verbose because it is the reference schema for
+# new experiments. Keep port definitions and references aligned:
+#
+#   nodes[*].input_ports[*].id    define the only legal input port ids
+#   nodes[*].output_ports[*].id   define the only legal output port ids
+#   edges[*].source_port          MUST point to an existing output port
+#   edges[*].target_port          MUST point to an existing input port
+#   topology.round.transition_controller.round_envelope_routes[].from MUST point to an existing output port
+#   topology.round.transition_controller.round_envelope_routes[].to   MUST point to an existing input port
+#
+# PORT POLICIES -- what a node receives / emits
+#   input_ports[*].policy_class (null = the framework default merge):
+#     masbs.topology.port_policies:SinglePayloadNodePortPolicy     one payload
+#     ...:CrossRoundPayloadNodePortPolicy                          merge prior rounds
+#     ...:ConcatPayloadsNodePortPolicy                             concatenate
+#     ...:ListPayloadsNodePortPolicy                               keep as list
+#     ...:LastPayloadNodePortPolicy                                newest only
+#     ...:CallableNodePortPolicy                                   custom
+#   output_ports[*].policy_class (null = emit unchanged):
+#     masbs.topology.port_policies:PassPayloadNodePortPolicy
+#     ...:AppendTextPayloadNodePortPolicy
+#     ...:CallablePayloadNodePortPolicy
+#     examples.<method>.output_port_policies:... (method-specific, e.g. answer
+#       extraction into Payload.metadata["extracted_answer"])
+#
+# NODE CLASSES -- where node_class values come from
+#   masbs.topology.nodes:RuntimeSampleSourceNode   entry node (one per sample)
+#   masbs.topology.nodes:PayloadSinkNode           exit node
+#   examples.<method>.nodes:*                      method-specific nodes
+# A "method" is therefore this YAML plus the node/policy classes it references.
+#
+# Port references use one syntax only: <node_id>.<port_id>.
+# Never use a bare port id; port ids are node-local and may repeat across nodes.
+#
+# The graph in `edges` is a DAG. Round feedback is NOT a normal edge here:
+# the backend owns the round boundary/start loop separately.
+#
+# Current data/recording schema:
+#   - node input is a Payload (merged and prepared by the input port policy);
+#   - prepare_node_input validates DataRefs and fills size/time without loading;
+#   - normal nodes return Payload directly;
+#   - nodes that generate data write it through data_store.write_data and return
+#     the resulting DataRefs;
+#   - recorder stores PayloadBatch/Payload/Envelope only, schema_version = 8;
+#   - edge records use outgoing_edges[].envelope, never a message field;
+#   - round transition records use envelopes / envelope_id / payload.
+#
+# There is no legacy alias layer: config keys and JSON fields in this file are
+# the only accepted current schema.
+# =============================================================================
+
+id: template
+name: "Template topology"
+
+# =============================================================================
+# Execution policy
+# =============================================================================
+# stop_mode controls how a controller stop request is applied:
+#   graceful  finish the current node execution, then stop
+#   immediate stop as soon as the stop signal is observed
+#
+# This is topology execution semantics, not a process/environment setting.
+# There is no environment.stop_mode in the target schema.
+stop_mode: "graceful"
+
+# =============================================================================
+# Nodes
+# =============================================================================
+# Every node declares:
+#   id            unique node id
+#   name          human-readable name
+#   node_class    "module:Class"
+#   node_config   class-specific config, passed unchanged to Node.from_config
+#   input_ports   incoming contracts
+#   output_ports  outgoing contracts
+#
+# Input port:
+#   id, purpose, policy_class, policy_config, required
+#
+# Output port:
+#   id, purpose, envelope_kind, policy_class, policy_config
+# =============================================================================
+nodes:
+  # ---------------------------------------------------------------------------
+  # Input/source node
+  # ---------------------------------------------------------------------------
+  # RuntimeSampleSourceNode wraps the unified lmbase sample into a
+  # Payload (source data already has concrete refs/content).
+  # Consumer: MafSourceExecutor -> RuntimeSampleSourceNode.run; no input ports.
+  - id: question_node
+    name: "Question source"
+    node_class: "masbs.topology.nodes:RuntimeSampleSourceNode"
+    node_config:
+      runtime_key: sample
+
+    input_ports: []
+
+    output_ports:
+      - id: output_question_port
+        purpose: "question from the runtime sample"
+        # envelope_kind: assistant -> producer label written into every Envelope
+        # this port emits and recorded in the run JSON; not a chat message role.
+        envelope_kind: assistant
+        # policy_class: null -> no output policy; the payload is emitted unchanged. Add a policy class to post-process.
+        policy_class: null
+        policy_config: {}
+
+  # ---------------------------------------------------------------------------
+  # Reasoning/agent node
+  # ---------------------------------------------------------------------------
+  # MafAgentNode accepts one or more input ports and produces exactly one output
+  # port. If user_message is configured, input port ids are prompt
+  # placeholders; without user_message, input payloads become messages.
+  # Consumer: MafNodeExecutor -> MafAgentNode.run -> agent.run.
+  - id: solver_node
+    name: "Solver"
+    node_class: "masbs.topology.nodes:MafAgentNode"
+    node_config:
+      agent_ref: Agent_1
+
+    input_ports:
+      - id: input_question_port
+        purpose: "question text"
+        policy_class: "masbs.topology.port_policies:SinglePayloadNodePortPolicy"
+        policy_config: {}
+        required: true
+
+    output_ports:
+      - id: output_answer_port
+        purpose: "solver answer"
+        # envelope_kind: assistant -> producer label written into every Envelope
+        # this port emits and recorded in the run JSON; not a chat message role.
+        envelope_kind: assistant
+        # policy_class: null -> no output policy; the payload is emitted unchanged. Add a policy class to post-process.
+        policy_class: null
+        policy_config: {}
+
+  # ---------------------------------------------------------------------------
+  # Output/sink node
+  # ---------------------------------------------------------------------------
+  # PayloadSinkNode has no outputs; it consumes Payload and
+  # terminates the graph. The final declared result points at a real emitting
+  # output port.
+  # Consumer: MafNodeExecutor -> PayloadSinkNode.run.
+  - id: answer_node
+    name: "Answer sink"
+    node_class: "masbs.topology.nodes:PayloadSinkNode"
+    node_config: {}
+
+    input_ports:
+      - id: input_answer_port
+        purpose: "final answer"
+        policy_class: "masbs.topology.port_policies:SinglePayloadNodePortPolicy"
+        policy_config: {}
+        required: true
+
+    output_ports: []
+
+# =============================================================================
+# Edges (intra-round DAG only)
+# =============================================================================
+# One edge per node-to-node delivery.
+# source_port / target_port use <node_id>.<port_id>.
+# envelope_transforms are applied by MafEdgeDispatcher before delivery.
+# Input-port policies merge delivered Envelopes into one Payload.
+#
+# Do NOT put a round feedback edge here:
+#   round boundary -> round start is backend-owned and is not part of this DAG.
+# =============================================================================
+edges:
+  - source_port: question_node.output_question_port
+    target_port: solver_node.input_question_port
+    edge_id: edge_question_node_to_solver_node
+    envelope_transforms: []
+
+  - source_port: solver_node.output_answer_port
+    target_port: answer_node.input_answer_port
+    edge_id: edge_solver_node_to_answer_node
+    envelope_transforms: []
+
+# =============================================================================
+# Final output ports
+# =============================================================================
+# Consumer: MafWorkflowBackend + MafRunRecorder.final_outputs.
+# The backend copies Envelopes emitted at these addresses into the run result.
+# Each address MUST already be an output port of an existing node.
+output_ports:
+  - node_id: solver_node
+    port_id: output_answer_port
+
+# =============================================================================
+# Rounds
+# =============================================================================
+# num_rounds:
+#   total number of rounds for this topology.
+#   The runner generates round_idx = 1..num_rounds automatically.
+#   Users do NOT configure round_idx.
+#
+# transition_controller.class:
+#   required class path. There is no default controller and no fallback.
+#   The class must implement the RoundTransitionController interface from
+#   masbs.topology.base.
+#   Consumer: masbs.pipeline.rounds.DefaultRoundBoundary / pipeline runner.
+#
+# transition_controller.controller_config:
+#   optional constructor kwargs for the controller class. It defaults to {}.
+#   Use this when a custom controller needs node prefixes, ports or settings.
+#
+# transition_controller.round_envelope_routes:
+#   optional static RoundEnvelope routes used by the default transition.
+#   Each entry MUST reference only existing node ports:
+#       from: <existing output node>.<existing output port>
+#       to:
+#         - <existing input node>.<existing input port>
+#
+#   Rules:
+#   - round does not declare ports
+#   - round does not create ports
+#   - missing node/port is a compile-time error
+#   - unknown port ids are never silently skipped
+#   - envelope ids must be unique
+#   - target ports must be unique across all routes
+#   - there is no round.entry_ports field
+#
+#   Default behavior when round_envelope_routes is empty is defined by the transition controller
+#   implementation (for example: previous final outputs to an explicit
+#   existing receiver port). The framework must not invent a target port.
+#
+#   The template's default topology does not define a cross-round receiver, so
+#   round_envelope_routes is empty. A target must be an input port that
+#   topology already defines; round does not add or create receiver ports.
+#
+# Controller code may adjust, per round:
+#   - which output ports become RoundEnvelopes
+#   - which existing node.port receives each RoundEnvelope
+#   - whether to stop early
+# Intra-round active edges are owned by topology_controller, not by the
+# round-transition controller. The transition controller returns a
+# RoundTransition; the boundary validates, records, then delivers it.
+# Controller code never sends envelopes directly.
+# =============================================================================
+round:
+  num_rounds: 3
+
+  transition_controller:
+    class: "masbs.topology.controllers:NoRoundEnvelopeFixedRoundsController"
+
+    # Optional constructor kwargs for the controller class.
+    controller_config: {}
+
+    # No invented ports: this template does not add a cross-round input port.
+    round_envelope_routes: []
+
+# =============================================================================
+# Intra-round dynamic edge control
+# =============================================================================
+# Consumer: masbs.topology.execution.control_plane.MafControlPlane.
+# Separate from rounds. A TopologyController may choose which edges are active
+# after each node and may request stop within the current round.
+#
+# null = keep all edges active; never stop early.
+# Use a class path only if the controller exists and is intentionally configured.
+topology_controller: null
