@@ -26,9 +26,12 @@ connections:
   question: ["solver"]
   solver: ["reviewer"]
 
-# Port declarations are the topology's static contract. A port may be a bare
-# string (id only) or a mapping as shown here. If a node has exactly one input
-# or output port, `connections` can omit the port name and use that sole port.
+# Port declarations are the topology's static contract. The compiler uses them
+# to build/validate EdgeSpecs. The current Node runtime still uses one
+# node-level mailbox; per-port buffering and port-policy execution are not wired.
+# A port may be a bare string (id only) or a mapping as shown here. If a node
+# has exactly one input or output port, `connections` can omit the port name and
+# use that sole port.
 nodes:
   question:
     output_ports:
@@ -80,6 +83,8 @@ round:
       to: ["solver.feedback"]
 
 # Static final-output declaration; each address must be an existing output port.
+# It is compiled and validated, but the current Simulator has no consumer for
+# Topology.output_ports yet.
 output_ports:
   - "reviewer.outbox"
 

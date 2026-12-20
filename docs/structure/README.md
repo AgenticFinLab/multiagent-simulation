@@ -38,6 +38,7 @@ utils/          配置加载、HistoryBuffer、Ray 工具、旧版拓扑图/可�
 14. [12-data-storage-and-visualization.md](12-data-storage-and-visualization.md) — 数据保存、文件格式与可视化
 15. [14-configuration.md](14-configuration.md) — 配置文件字段、默认值与校验约定
 16. [15-masbs-template-migration.md](15-masbs-template-migration.md) — MASBS 模板到 MASim 的字段迁移对照
+17. [16-config-field-map.md](16-config-field-map.md) — 配置字段的消费模块与生效状态
 
 ## 一句话结构
 

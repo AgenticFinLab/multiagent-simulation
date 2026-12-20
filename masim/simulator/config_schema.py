@@ -348,6 +348,13 @@ class SimulationConfigSchema(BaseModel):
             if node_id not in player_keys:
                 missing.append(f"topology.nodes[{node_id!r}]")
 
+        configured_rounds = self.topology.round.num_rounds
+        if configured_rounds is not None and configured_rounds != self.setting.total_rounds:
+            missing.append(
+                f"topology.round.num_rounds={configured_rounds} must equal "
+                f"setting.total_rounds={self.setting.total_rounds}"
+            )
+
         for player_id, block in self.players.items():
             if block.config.get("identity") != player_id:
                 missing.append(
