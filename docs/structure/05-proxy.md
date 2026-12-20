@@ -1,7 +1,9 @@
 # 05 · Proxy
 
 入口：[`masim/proxy/base.py`](../../masim/proxy/base.py)、
-[`masim/proxy/implementation.py`](../../masim/proxy/implementation.py)。
+[`masim/proxy/send_receive_proxy.py`](../../masim/proxy/send_receive_proxy.py)、
+[`masim/proxy/storage_proxy.py`](../../masim/proxy/storage_proxy.py)、
+[`masim/proxy/monitoring_proxy.py`](../../masim/proxy/monitoring_proxy.py)。
 
 Proxy 是 actor 级基础设施适配层：它们不是 Ray actor，与 Node/Player 同处一个
 NodeActor 进程。NodeActor 负责创建、持有、shutdown 三个 Proxy；Node 通过

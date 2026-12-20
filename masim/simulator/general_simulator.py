@@ -25,7 +25,7 @@ Round execution (for each topology level):
     Phase 4 RECORD:  save_round_diagram (rate-limited by save_diagram_interval)
 
 Usage:
-    from masim.simulator.implementation import GeneralSimulator
+    from masim.simulator.general_simulator import GeneralSimulator
     from masim.simulator.base import SimulationConfig
     from masim.utils.config import load_config
 
@@ -63,8 +63,8 @@ from masim.simulator.resume_scanner import (
     write_resume_checkpoint,
 )
 from masim.player.base import PlayerConfig
-from masim.node_actor.implementation import NodeActor
-from masim.communication.implementation import (
+from masim.node_actor.node_actor import NodeActor
+from masim.communication.json_channel import (
     GeneralCommunicationChannel,
     build_message_from_info,
 )
@@ -1234,7 +1234,7 @@ class GeneralSimulationRunner(BaseSimulationRunner):
 
     Programmatic usage::
 
-        from masim.simulator.implementation import GeneralSimulationRunner
+        from masim.simulator.general_simulator import GeneralSimulationRunner
 
         runner = GeneralSimulationRunner.from_config(
             "path/to/simulation.yml"
@@ -1315,7 +1315,7 @@ def run(
     instead of silently skipping rounds and mixing two datasets.
     """
     # Delayed imports: keep base module import free of dotenv / argparse
-    # side effects so ``from masim.simulator.implementation import GeneralSimulator``
+    # side effects so ``from masim.simulator.general_simulator import GeneralSimulator``
     # stays cheap for tests and notebooks.
     import argparse
     import asyncio

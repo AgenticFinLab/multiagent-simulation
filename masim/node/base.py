@@ -11,7 +11,8 @@ from masim.topology.base import NodeSpec
 if TYPE_CHECKING:
     from masim.communication.base import Message
     from masim.player.base import BasePlayer, Info, TurnResult
-    from masim.proxy.implementation import MonitoringProxy, StorageProxy
+    from masim.proxy.monitoring_proxy import MonitoringProxy
+    from masim.proxy.storage_proxy import StorageProxy
 
 
 @dataclass

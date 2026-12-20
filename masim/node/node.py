@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from typing import Any, Dict, List, Optional, TYPE_CHECKING
 
-from masim.communication.implementation import build_message_from_info
+from masim.communication.json_channel import build_message_from_info
 from masim.node.base import BaseNode, NodeContext, NodeState
 from masim.player.base import Info
 from masim.topology.base import NodeSpec, RoundEnvelope

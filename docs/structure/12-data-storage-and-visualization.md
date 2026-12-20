@@ -188,7 +188,7 @@ block 家族，块文件叫 `{base}_block_{idx}.json`；记录 key 就是完整 
 这一轮收缩后，核心**不再包含 evaluation/analysis 指标库，也不画指标图**。核心
 自己会生成的图只有**拓扑图**：
 
-- 实现：`masim/utils/topology.py` — `TopologyGraph.visualize(save_path)` 用
+- 实现：`masim/utils/topology_graph.py` — `TopologyGraph.visualize(save_path)` 用
   networkx + matplotlib（Agg 后端）绘制有向图；前向边（执行方向）为蓝色实线，
   反向边为红色虚线；
 - 入口：`Topology.save_round_diagram(output_dir, round_num)`（内部 lazily 建一个

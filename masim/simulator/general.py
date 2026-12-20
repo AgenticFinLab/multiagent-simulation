@@ -1,6 +1,6 @@
-"""Backward-compatible re-export from the implementation module."""
+"""Backward-compatible re-export from the descriptive implementation module."""
 
-from masim.simulator.implementation import (
+from masim.simulator.general_simulator import (
     GeneralSimulator,
     GeneralSimulationRunner,
     run,

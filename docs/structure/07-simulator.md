@@ -1,7 +1,7 @@
 # 07 · Simulator
 
 入口：[`masim/simulator/base.py`](../../masim/simulator/base.py)、
-[`masim/simulator/implementation.py`](../../masim/simulator/implementation.py)、
+[`masim/simulator/general_simulator.py`](../../masim/simulator/general_simulator.py)、
 [`masim/simulator/config_schema.py`](../../masim/simulator/config_schema.py)、
 [`masim/simulator/metrics.py`](../../masim/simulator/metrics.py)、
 [`masim/simulator/resume_scanner.py`](../../masim/simulator/resume_scanner.py)。
@@ -101,7 +101,7 @@ topology。旧 hook 仅保留为兼容 seam，不再推荐。
 `setup()` → `run()` → `shutdown()`（`finally` 保证异常时也 shutdown）。
 `GeneralSimulationRunner` 绑定 `GeneralSimulator`。
 
-`masim.simulator.implementation.run(scenario=..., default_config=..., variant=None,
+`masim.simulator.general_simulator.run(scenario=..., default_config=..., variant=None,
 phenomenon=None, load_env=True)` 是 CLI 入口：解析 `-c/--config`、`-r/--rounds`、
 `--resume`、`--fresh`，加载、校验并构造 `SimulationConfig` 后执行 runner。
 旧 `masim.simulator.general.run` 路径通过兼容 shim 仍可导入。

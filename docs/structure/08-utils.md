@@ -1,7 +1,7 @@
 # 08 · Utils
 
 入口：[`masim/utils/config.py`](../../masim/utils/config.py)、
-[`masim/utils/topology.py`](../../masim/utils/topology.py)、
+[`masim/utils/topology_graph.py`](../../masim/utils/topology_graph.py)、
 [`masim/utils/history.py`](../../masim/utils/history.py)、
 [`masim/utils/ray_utils.py`](../../masim/utils/ray_utils.py)、
 [`masim/utils/store_backend.py`](../../masim/utils/store_backend.py)。
@@ -26,7 +26,7 @@
 ## 2. 旧版拓扑辅助：TopologyGraph
 
 当前编译后的拓扑是 `masim/topology` 的 `Topology`（见 [13-topology.md](13-topology.md)）。
-`utils/topology.py` 的 `TopologyGraph` 仅供旧 API/可视化使用：
+`utils/topology_graph.py` 的 `TopologyGraph` 仅供旧 API/可视化使用：
 
 - 输入 `topology_config`：`{connections: {sender: [targets]}, sources: [...]}`；
 - `get_targets(id)` / `get_senders(id)` / `can_send(a,b)` / `get_all_players()`；
@@ -61,12 +61,12 @@
 ## 5. 目录关系和依赖
 
 ```text
-simulator/implementation.py → utils.config / utils.ray_utils
-topology/base.py             → utils.topology (legacy visualization only)
-topology/implementation.py   → utils.config (class paths at runtime via Simulator)
+simulator/general_simulator.py → utils.config / utils.ray_utils
+topology/base.py             → utils.topology_graph (legacy visualization only)
+topology/compiler.py   → utils.config (class paths at runtime via Simulator)
 simulator/base.py            → utils.history
-node_actor/implementation.py → utils.ray_utils
-proxy/implementation.py      → utils.history / utils.store_backend
+node_actor/node_actor.py → utils.ray_utils
+proxy/send_receive_proxy.py      → utils.history / utils.store_backend
 communication/base.py        → utils.store_backend
 ```
 

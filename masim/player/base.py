@@ -11,7 +11,7 @@ This module contains:
 - PlayerState: Private state container for Player entities
 - Abstract BasePlayer: Interface contract for all Player implementations
 
-For concrete implementations, see implementation.py:
+For concrete implementations, see general_player.py:
 - GeneralPlayer: Ready-to-use implementation
 - EchoPlayer, NoOpPlayer, ReactivePlayer: Specialized players
 
@@ -493,7 +493,7 @@ class BasePlayer(ABC):
     2. decide() -> PayloadType - Make a decision
     3. act(decision_payload) -> Action - Create the Action
 
-    For a ready-to-use implementation, see GeneralPlayer in implementation.py.
+    For a ready-to-use implementation, see GeneralPlayer in general_player.py.
     """
 
     def __init__(self, config: PlayerConfig):

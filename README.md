@@ -25,7 +25,7 @@ masim/
 ```
 
 `masim/persona/` and `masim/*/general.py` remain as compatibility re-exports;
-new code uses `masim/node_actor/` and `masim/*/implementation.py`.
+new code uses `masim/node_actor/` and descriptive implementation modules such as `topology/compiler.py` and `node/node.py`.
 
 The former `examples/`, `configs/`, `agent_library/`, `evaluation/`,
 `tests/`, `app/`, `scripts/`, `third-part/`, `masim/agents/`,

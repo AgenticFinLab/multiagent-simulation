@@ -12,7 +12,7 @@
   负责 mailbox / readiness / Player 调用；
 - `NodeState` / `NodeContext` 已存在；NodeState 持 mailbox，NodeContext 提供
   record / monitor 窄接口；
-- 模块实现入口已统一为 `implementation.py`；`general.py`、`persona` 为兼容层；
+- 具体实现模块已改为语义化文件名（compiler、node、json_channel、general_player 等）；`general.py`、`persona` 为兼容层；
 - `execution_levels` 改为 DAG 最长路径层级；拓扑中存在环会在编译期报
   `TopologyError`。
 
@@ -34,11 +34,11 @@
 | `SendReceiveConfig` 若干字段未生效 | `message_timeout_ms`、`enable_compression`、`max_message_size_bytes`、`record_path`、`is_record_messages` 未被投递路径使用 | 配置字段仍存在，但不产生行为 |
 | 优先级未生效 | `MessagePriority` 被序列化，`phase_dispatch` 不按优先级排序 | 无优先级队列/抢占 |
 | checkpoint 未接线 | `StorageConfig.checkpoint_dir` 存在，但没有 checkpoint/restore 调用链 | 无自动 checkpoint/restore |
-| 旧 `TopologyGraph` 仍是 BFS | `utils/topology.py` 的兼容图/可视化类没有改成新层级算法 | 新调度只使用 `Topology.execution_levels`；旧 API 仅用于可视化/兼容 |
+| 旧 `TopologyGraph` 仍是 BFS | `utils/topology_graph.py` 的兼容图/可视化类没有改成新层级算法 | 新调度只使用 `Topology.execution_levels`；旧 API 仅用于可视化/兼容 |
 | 旧 `update_topology` 可变图不再适用 | `Topology` 无 `.graph`；旧 hook 仍存在但内部动态边应使用 TopologyController；结构变更需新 Topology | 旧子类改图代码会失败，应迁移 |
 | `TopologyController` 决策是 level 粒度 | 每层 `phase_collect()` 后调用 `decide()`，不是每个 Node 完成即决策 | 与 MASBS 的逐节点动态语义有粒度差异 |
 | `Payload/DataRef/DataStore` 未实现 | 仍用 `Info.payload` 直接传值 | 大数据、多模态、按需加载尚未支持 |
-| a-Skills 全量合规未完成 | 仍存在 default、函数内 import、`.get`、历史语言/注释等 | 新模块遵循 base.py/implementation.py；旧模块需继续清理 |
+| a-Skills 全量合规未完成 | 仍存在 default、函数内 import、`.get`、历史语言/注释等 | 新模块遵循 base.py + 语义化实现文件；旧模块需继续清理，`implementation.py` 命名不再使用 |
 
 ## 3. 值得继续讨论的升级项
 

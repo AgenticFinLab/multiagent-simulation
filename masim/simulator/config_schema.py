@@ -323,7 +323,7 @@ def load_and_validate_config(
     Returns
     -------
     SimulationConfig
-        Ready to hand to :class:`~masim.simulator.implementation.GeneralSimulator`.
+        Ready to hand to :class:`~masim.simulator.general_simulator.GeneralSimulator`.
     """
     # Local imports to avoid module-load-time cycles: this module lives
     # at masim/simulator/config_schema.py and load_config imports from

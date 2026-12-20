@@ -1,6 +1,6 @@
-"""Backward-compatible re-export from the implementation module."""
+"""Backward-compatible re-export from the descriptive implementation module."""
 
-from masim.communication.implementation import (
+from masim.communication.json_channel import (
     GeneralCommunicationChannel,
     build_message_from_info,
 )

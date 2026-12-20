@@ -5,7 +5,7 @@ masim.node_actor. This package only keeps old import paths working.
 """
 
 from masim.node_actor.base import BaseNodeActor
-from masim.node_actor.implementation import NodeActor
+from masim.node_actor.node_actor import NodeActor
 
 BasePersona = BaseNodeActor
 PlayerPersona = NodeActor

@@ -1,7 +1,7 @@
 """Base Simulator module for the Multi-Agent Simulation (MASim) framework.
 
 This module provides abstract base classes and type definitions.
-For concrete implementations, see `implementation.py`.
+For concrete implementations, see `general_simulator.py`.
 
 ================================================================================
                           MODULE CONTENTS
@@ -88,7 +88,7 @@ Simulator.run():
                               USAGE
 ================================================================================
 
-    from masim.simulator.implementation import GeneralSimulator
+    from masim.simulator.general_simulator import GeneralSimulator
     from masim.simulator.base import SimulationConfig
     from masim.utils.config import load_config
 
@@ -115,7 +115,7 @@ from masim.utils.history import HistoryBuffer
 if TYPE_CHECKING:
     from ray.actor import ActorHandle
     from masim.topology import Topology
-    from masim.communication.implementation import CommunicationChannel
+    from masim.communication.json_channel import CommunicationChannel
 
 
 # =============================================================================
@@ -248,7 +248,7 @@ class BaseSimulator(ABC):
     Abstract base class for simulation orchestration.
 
     The Simulator is the top-level controller. It interacts ONLY with NodeActors.
-    For concrete implementation, see GeneralSimulator in implementation.py.
+    For concrete implementation, see GeneralSimulator in general_simulator.py.
     """
 
     def __init__(self, config: SimulationConfig):
@@ -414,7 +414,7 @@ class BaseSimulationRunner(ABC):
 
     Every concrete ``{Variant}Simulator`` lives in the same module as its
     matching ``{Variant}SimulationRunner`` (see e.g.
-    ``masim/simulator/implementation.py`` for the ``General`` pair).
+    ``masim/simulator/general_simulator.py`` for the ``General`` pair).
 
     Subclass contract
     -----------------

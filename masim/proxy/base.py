@@ -1,7 +1,7 @@
 """Base Proxy module for the Multi-Agent Simulation (MASim) framework.
 
 This module provides abstract base classes and type definitions ONLY.
-For concrete implementations, see `implementation.py`.
+For concrete implementations, see `send_receive_proxy.py`, `storage_proxy.py` and `monitoring_proxy.py`.
 
 ================================================================================
                           MODULE CONTENTS
@@ -863,7 +863,7 @@ class StorageConfig(ProxyConfig):
 # =============================================================================
 #
 # ``ResourceConfig`` and the accompanying ``ResourceProxy`` (previously in
-# ``proxy/implementation.py``) were dead stubs — instantiated on every NodeActor
+# ``proxy/send_receive_proxy.py``) were dead stubs — instantiated on every NodeActor
 # but never consumed.  Both were removed.  The ``ProxyType.RESOURCE`` enum
 # entry is kept as a reserved slot for future MCP integration.
 
@@ -906,5 +906,5 @@ class MonitoringConfig(ProxyConfig):
     monitor_hot_limit: int = 3
 
 
-# MonitoringProxy implementation is in implementation.py
+# MonitoringProxy implementation is in monitoring_proxy.py
 # This section contains only the MonitoringConfig dataclass above

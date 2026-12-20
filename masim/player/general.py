@@ -1,6 +1,6 @@
-"""Backward-compatible re-export from the implementation module."""
+"""Backward-compatible re-export from the descriptive implementation module."""
 
-from masim.player.implementation import (
+from masim.player.general_player import (
     GeneralPlayer,
 )
 

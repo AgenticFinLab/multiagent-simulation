@@ -11,7 +11,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
-from masim.utils.topology import TopologyGraph
+from masim.utils.topology_graph import TopologyGraph
 
 DEFAULT_INPUT_PORT = "inbox"
 DEFAULT_OUTPUT_PORT = "outbox"

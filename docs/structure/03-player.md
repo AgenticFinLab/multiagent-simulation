@@ -1,7 +1,7 @@
 # 03 · Player
 
 入口：[`masim/player/base.py`](../../masim/player/base.py)、
-[`masim/player/implementation.py`](../../masim/player/implementation.py)。
+[`masim/player/general_player.py`](../../masim/player/general_player.py)。
 
 ## 1. 数据对象
 

@@ -1,7 +1,7 @@
 # 06 · Communication
 
 入口：[`masim/communication/base.py`](../../masim/communication/base.py)、
-[`masim/communication/implementation.py`](../../masim/communication/implementation.py)。
+[`masim/communication/json_channel.py`](../../masim/communication/json_channel.py)。
 
 ## 1. 三层消息表示
 

@@ -46,6 +46,6 @@ TopologyController / RoundTransitionController → Simulator
 ```
 
 `masim/persona/` 和 `general.py` 路径仍保留为兼容 re-export；新代码使用
-`node_actor` 和 `implementation.py`。
+`node_actor` 和语义化的实现文件（如 `topology/compiler.py`、`node/node.py`）。
 
 框架是领域无关的：订单、成交、市场、现金/持仓、archetype、RAG 等都不在核心中。

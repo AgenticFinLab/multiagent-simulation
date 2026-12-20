@@ -9,7 +9,7 @@ Player 的定义仍是 `perceive → decide → act`，产出 `Action`，内部�
 Node 负责把逻辑输入交给它，并收集它产生的输出。
 
 依据：[`player/base.py`](../../masim/player/base.py)、
-[`player/implementation.py`](../../masim/player/implementation.py)。
+[`player/general_player.py`](../../masim/player/general_player.py)。
 
 ## P2 · Topology 是编译后的结构事实来源
 
@@ -25,7 +25,7 @@ Node 负责把逻辑输入交给它，并收集它产生的输出。
 - 结构增删需要编译新的 `Topology`，不能在原对象上修改。
 
 依据：[`topology/base.py`](../../masim/topology/base.py)、
-[`topology/implementation.py`](../../masim/topology/implementation.py)。
+[`topology/compiler.py`](../../masim/topology/compiler.py)。
 
 ## P3 · NodeActor → Node → Player 的边界
 
@@ -41,7 +41,7 @@ NodeContext 是 Node 访问 Proxy 的窄接口，不是独立模块。
 
 依据：[`node_actor/base.py`](../../masim/node_actor/base.py)、
 [`node/base.py`](../../masim/node/base.py)、
-[`node/implementation.py`](../../masim/node/implementation.py)。
+[`node/node.py`](../../masim/node/node.py)。
 
 ## P4 · 失败要显式
 
@@ -54,10 +54,10 @@ NodeContext 是 Node 访问 Proxy 的窄接口，不是独立模块。
 - 空 recipient 或未知 recipient → `ValueError` / `KeyError`；
 - `run()` 遇到已有 completed rounds 且未指定 `resume` / `fresh` → `RuntimeError`。
 
-依据：[`topology/implementation.py`](../../masim/topology/implementation.py)、
-[`node/implementation.py`](../../masim/node/implementation.py)、
-[`simulator/implementation.py`](../../masim/simulator/implementation.py)、
-[`communication/implementation.py`](../../masim/communication/implementation.py)。
+依据：[`topology/compiler.py`](../../masim/topology/compiler.py)、
+[`node/node.py`](../../masim/node/node.py)、
+[`simulator/general_simulator.py`](../../masim/simulator/general_simulator.py)、
+[`communication/json_channel.py`](../../masim/communication/json_channel.py)。
 
 ## P5 · 逻辑时间：round → level，层间屏障
 
@@ -67,8 +67,8 @@ NodeContext 是 Node 访问 Proxy 的窄接口，不是独立模块。
 下一层。
 
 `ExecutionClock` 只记录耗时，不参与调度。
-依据：[`simulator/implementation.py`](../../masim/simulator/implementation.py)、
-[`topology/implementation.py`](../../masim/topology/implementation.py)。
+依据：[`simulator/general_simulator.py`](../../masim/simulator/general_simulator.py)、
+[`topology/compiler.py`](../../masim/topology/compiler.py)。
 
 ## P6 · 拓扑 / 端口有静态契约，运行时有控制策略
 
@@ -78,7 +78,7 @@ NodeContext 是 Node 访问 Proxy 的窄接口，不是独立模块。
 - 无 controller 配置时，静态拓扑语义保持原行为（所有边 active）。
 
 依据：[`topology/base.py`](../../masim/topology/base.py)、
-[`topology/implementation.py`](../../masim/topology/implementation.py)。
+[`topology/compiler.py`](../../masim/topology/compiler.py)。
 
 ## P7 · 配置边界显式校验
 
@@ -89,23 +89,32 @@ NodeContext 是 Node 访问 Proxy 的窄接口，不是独立模块。
 
 依据：[`utils/config.py`](../../masim/utils/config.py)、
 [`simulator/config_schema.py`](../../masim/simulator/config_schema.py)、
-[`topology/implementation.py`](../../masim/topology/implementation.py)。
+[`topology/compiler.py`](../../masim/topology/compiler.py)。
 
-## P8 · base.py / implementation.py 的模块结构
+## P8 · base.py 加语义化实现模块
 
-每个模块：
+每个模块的 `base.py` 只放 ABC / dataclass / Protocol / 类型契约；具体实现放在
+能说明内容的文件名里，而不是含义空泛的 `implementation.py` / `general.py`：
 
 ```text
-base.py          ABC / dataclass / Protocol / 类型契约
-implementation.py 具体实现
-__init__.py      公共导出
+topology/compiler.py          编译、校验、层级推导
+topology/controllers.py       内置 controller 实现
+node/node.py                  Node 运行时
+node_actor/node_actor.py      NodeActor
+player/general_player.py      GeneralPlayer
+communication/json_channel.py GeneralCommunicationChannel
+proxy/send_receive_proxy.py   SendReceiveProxy
+proxy/storage_proxy.py        StorageProxy
+proxy/monitoring_proxy.py     MonitoringProxy
+simulator/general_simulator.py GeneralSimulator / Runner / CLI
 ```
 
-旧 `general.py` 现在只是 re-export 兼容层；新代码使用 `*.implementation`。
-`persona` 也是 `node_actor` 的兼容层。新增逻辑优先实现接口分离，而不是继续加宽
-`general.py`。
+旧 `general.py` 与 `masim/persona/` 只是 re-export 兼容层。`docs/a-Skills` 示例
+使用 `implementation.py`，但本项目优先语义化、可定位的文件名；不再新增
+`implementation.py`。
 
-依据：`llm-coding-rules.md` / `phase2-modular-architecture.md` 的模块组织规则。
+依据：本项目命名约束 + `llm-coding-rules.md` / `phase2-modular-architecture.md` 的
+接口/实现分离原则。
 
 ## P9 · 规模感知，但观测不改变行为
 
@@ -116,8 +125,8 @@ __init__.py      公共导出
 - `RunMetrics` 只记录耗时和计数。`TopologyController` active 过滤后，消息计数会
   按实际 active edge 的投递目标计算。
 
-依据：[`simulator/implementation.py`](../../masim/simulator/implementation.py)、
-[`communication/implementation.py`](../../masim/communication/implementation.py)、
+依据：[`simulator/general_simulator.py`](../../masim/simulator/general_simulator.py)、
+[`communication/json_channel.py`](../../masim/communication/json_channel.py)、
 [`utils/history.py`](../../masim/utils/history.py)、
 [`simulator/metrics.py`](../../masim/simulator/metrics.py)。
 

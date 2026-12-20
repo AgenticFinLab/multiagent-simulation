@@ -1,9 +1,9 @@
 # 02 · Runtime Flow
 
-以下流程对应当前代码：`masim/simulator/implementation.py` 的
+以下流程对应当前代码：`masim/simulator/general_simulator.py` 的
 `GeneralSimulator.setup() / run() / run_round()`，以及
-`masim/node_actor/implementation.py` 的 `NodeActor.operate()` 和
-`masim/node/implementation.py` 的 `Node.operate()`。
+`masim/node_actor/node_actor.py` 的 `NodeActor.operate()` 和
+`masim/node/node.py` 的 `Node.operate()`。
 
 ## 1. 配置到 Simulator
 
@@ -146,12 +146,12 @@ SendReceive，最后 Simulator 释放 Ray actor 与资源。`BaseSimulationRunne
 
 ```python
 from masim.simulator.base import SimulationConfig
-from masim.simulator.implementation import GeneralSimulationRunner
+from masim.simulator.general_simulator import GeneralSimulationRunner
 
 # config 经 load_config / validate_simulation_config 得到
 runner = GeneralSimulationRunner(config)
 await runner.execute(resume=False, fresh=True)
 ```
 
-模块级 CLI 仍位于 `masim.simulator.implementation.run`（旧 `general` 路径兼容）。
+模块级 CLI 仍位于 `masim.simulator.general_simulator.run`（旧 `general` 路径兼容）。
 核心不自带 example / config。

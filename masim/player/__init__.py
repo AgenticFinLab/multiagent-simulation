@@ -13,7 +13,7 @@ Base Classes (base.py) - Abstract Definitions Only:
     - StepResult: Result of one perceive-decide-act cycle
     - TurnResult: Result of a turn (multiple steps)
 
-General Implementations (implementation.py):
+General Implementations (general_player.py):
     - GeneralPlayer: Ready-to-use Player with default behavior
 """
 
@@ -35,7 +35,7 @@ from masim.player.base import (
     BasePlayer,
 )
 
-from masim.player.implementation import (
+from masim.player.general_player import (
     # Player implementations
     GeneralPlayer,
 )

@@ -5,11 +5,13 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Type, TYPE_CHECKING
 
 from masim.node.base import NodeContext
-from masim.node.implementation import Node
+from masim.node.node import Node
 from masim.node_actor.base import BaseNodeActor
 from masim.player.base import PlayerConfig
 from masim.proxy.base import MonitoringConfig, SendReceiveConfig, StorageConfig
-from masim.proxy.implementation import MonitoringProxy, SendReceiveProxy, StorageProxy
+from masim.proxy.monitoring_proxy import MonitoringProxy
+from masim.proxy.send_receive_proxy import SendReceiveProxy
+from masim.proxy.storage_proxy import StorageProxy
 from masim.topology.base import (
     DEFAULT_INPUT_PORT,
     DEFAULT_OUTPUT_PORT,

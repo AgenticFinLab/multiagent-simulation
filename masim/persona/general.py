@@ -1,6 +1,6 @@
 """Backward-compatible aliases for the former PlayerPersona implementation."""
 
-from masim.node_actor.implementation import NodeActor
+from masim.node_actor.node_actor import NodeActor
 
 PlayerPersona = NodeActor
 

@@ -20,7 +20,7 @@ Module Structure:
 - base.py:    Abstract base classes, type definitions, enums, plus the
               abstract ``BaseSimulationRunner`` that pairs 1:1 with each
               concrete simulator (shared preflight + lifecycle).
-- implementation.py: Concrete Ray-backed ``GeneralSimulator`` **and** its paired
+- general_simulator.py: Concrete Ray-backed ``GeneralSimulator`` **and** its paired
               ``GeneralSimulationRunner`` + module-level ``run()`` CLI helper.
 """
 
@@ -39,8 +39,8 @@ from masim.simulator.base import (
     detect_variant,
 )
 
-# Concrete implementations (implementation.py) — engine, runner, and CLI entry
-from masim.simulator.implementation import (
+# Concrete implementations (general_simulator.py) — engine, runner, and CLI entry
+from masim.simulator.general_simulator import (
     # Ray utilities
     ensure_ray,
     get_actor_name,
@@ -60,7 +60,7 @@ __all__ = [
     "BaseSimulator",
     "BaseSimulationRunner",
     "detect_variant",
-    # From implementation.py
+    # From general_simulator.py
     "ensure_ray",
     "get_actor_name",
     "load_class",

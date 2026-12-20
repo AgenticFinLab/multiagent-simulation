@@ -12,14 +12,14 @@ Base Classes and Types (base.py):
     - Config dataclasses: SendReceiveConfig, StorageConfig, MonitoringConfig
     - Error types: ProxyError, ProxyNotInitializedError, ProxyOperationError
 
-Proxy Implementations (implementation.py):
-    - SendReceiveProxy: Message routing and transmission
-    - StorageProxy: State checkpoint and rollback
-    - MonitoringProxy: Metrics and structured logging
+Proxy Implementations:
+    - send_receive_proxy.py: SendReceiveProxy mailbox
+    - storage_proxy.py: StorageProxy record persistence
+    - monitoring_proxy.py: MonitoringProxy metrics and events
 
 Message-layer types (Message, MessageType, MessagePriority) and the
 Info → Message helper (build_message_from_info) live in
-masim.communication.base / masim.communication.implementation — proxy is a
+masim.communication.base / masim.communication.json_channel — proxy is a
 consumer of those types, not their owner.
 """
 
@@ -42,12 +42,9 @@ from masim.proxy.base import (
     MonitoringConfig,
 )
 
-from masim.proxy.implementation import (
-    # Proxy implementations
-    SendReceiveProxy,
-    StorageProxy,
-    MonitoringProxy,
-)
+from masim.proxy.send_receive_proxy import SendReceiveProxy
+from masim.proxy.storage_proxy import StorageProxy
+from masim.proxy.monitoring_proxy import MonitoringProxy
 
 __all__ = [
     # Observable Entity Protocol

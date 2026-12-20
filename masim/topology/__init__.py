@@ -19,7 +19,8 @@ from masim.topology.base import (
     TopologyDecision,
     TopologyError,
 )
-from masim.topology.implementation import AllEdgesActiveController, compile_topology
+from masim.topology.compiler import compile_topology
+from masim.topology.controllers import AllEdgesActiveController
 
 __all__ = [
     "DEFAULT_INPUT_PORT",

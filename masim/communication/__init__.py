@@ -12,7 +12,7 @@ base.py exports:
     - SimPacket (channel wire envelope dataclass)
     - CommunicationChannel (abstract base class)
 
-implementation.py exports:
+json_channel.py exports:
     - GeneralCommunicationChannel (concrete implementation)
     - build_message_from_info (Info → Message adapter, called by Simulator)
 
@@ -33,7 +33,7 @@ from masim.communication.base import (
     CommunicationChannel,
 )
 
-from masim.communication.implementation import (
+from masim.communication.json_channel import (
     # Concrete channel implementation
     GeneralCommunicationChannel,
     # Info → Message adapter (called by Simulator in phase_dispatch)
@@ -49,7 +49,7 @@ __all__ = [
     # base.py - Wire type
     "SimPacket",
     "CommunicationChannel",
-    # implementation.py - Channel + helper
+    # json_channel.py - Channel + helper
     "GeneralCommunicationChannel",
     "build_message_from_info",
 ]

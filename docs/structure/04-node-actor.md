@@ -1,9 +1,9 @@
 # 04 · NodeActor, Node, NodeState and NodeContext
 
 入口：[`masim/node_actor/base.py`](../../masim/node_actor/base.py)、
-[`masim/node_actor/implementation.py`](../../masim/node_actor/implementation.py)、
+[`masim/node_actor/node_actor.py`](../../masim/node_actor/node_actor.py)、
 [`masim/node/base.py`](../../masim/node/base.py)、
-[`masim/node/implementation.py`](../../masim/node/implementation.py)。
+[`masim/node/node.py`](../../masim/node/node.py)。
 
 旧 `masim/persona/` 现在是兼容 re-export：`BasePersona`/`PlayerPersona` 分别
 指向 `BaseNodeActor`/`NodeActor`。
