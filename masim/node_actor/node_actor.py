@@ -52,6 +52,7 @@ class NodeActor(BaseNodeActor):
         return NodeSpec(
             id=player_config.identity,
             name=player_config.name,
+            player_ref=player_config.identity,
             player_class=getattr(player_class, "__module__", "") + "." + player_class.__name__,
             player_config={},
             node_actor_config={},

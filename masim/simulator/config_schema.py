@@ -113,12 +113,15 @@ class PortSchema(BaseModel):
 
 
 class TopologyNodeSchema(BaseModel):
-    """Per-node port overrides under ``topology.nodes``."""
+    """One topology node: node identity, Player template ref and port contract."""
 
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="forbid")
 
+    name: Optional[str] = None
+    player: str = Field(min_length=1, description="Key in the players mapping.")
     input_ports: Optional[List[Union[str, PortSchema]]] = None
     output_ports: Optional[List[Union[str, PortSchema]]] = None
+    node_actor: Dict[str, Any] = Field(default_factory=dict)
 
 
 class ControllerSpecSchema(BaseModel):
@@ -182,7 +185,7 @@ class TopologySchema(BaseModel):
     )
     id: Optional[str] = None
     name: Optional[str] = None
-    nodes: Dict[str, TopologyNodeSchema] = Field(default_factory=dict)
+    nodes: Dict[str, TopologyNodeSchema]
     controller: Optional[ControllerSpecSchema] = None
     round: TopologyRoundSchema = Field(default_factory=TopologyRoundSchema)
     output_ports: Union[str, List[str]] = Field(default_factory=list)
@@ -194,8 +197,18 @@ class TopologySchema(BaseModel):
         if not value:
             raise ValueError(
                 "topology.sources must be non-empty — at least one level-0 "
-                "source (typically a coordinator) is required."
+                "source is required."
             )
+        return value
+
+    @field_validator("nodes")
+    @classmethod
+    def _nodes_nonempty(
+        cls, value: Dict[str, TopologyNodeSchema]
+    ) -> Dict[str, TopologyNodeSchema]:
+        """Reject an empty topology node mapping."""
+        if not value:
+            raise ValueError("topology.nodes must define at least one node")
         return value
 
 
@@ -219,41 +232,38 @@ class CommunicationSchema(BaseModel):
     )
 
 
-class PlayerBlockSchema(BaseModel):
-    """One player entry inside the ``players:`` dict.
+class PlayerConfigSchema(BaseModel):
+    """Player-level settings accepted by :class:`masim.player.base.PlayerConfig`.
 
-    Enforces only the fields the framework itself reads
-    (``expand_player_instances`` in :mod:`masim.utils.config`, the
-    NodeActor/Player construction path, and the customized-bundle writer).
-    Scenario-specific fields under ``config:`` and ``node_actor:`` are
-    left free-form.
+    ``name`` and ``identity`` are derived from the topology node and must not
+    be set in a reusable Player template.
     """
 
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="forbid")
 
-    name: str = Field(..., description="Human-readable player display name.")
-    num_instances: int = Field(
-        ...,
-        ge=1,
-        description="Number of instances to spawn from this template. "
-        "1 keeps the key unchanged; >1 expands to name_1, name_2, ...",
-    )
+    role: str = "player"
+    steps_per_turn: int = Field(default=1, ge=1)
+    group_tags: List[str] = Field(default_factory=list)
+    extras: Dict[str, Any] = Field(default_factory=dict)
+
+
+class PlayerBlockSchema(BaseModel):
+    """One reusable Player template inside the ``players:`` mapping.
+
+    A template is referenced by one or more nodes' ``player`` field. It has no
+    node identity or display name; those belong to the topology node.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
     # Python 'class' is a reserved keyword; pydantic v2 supports aliases.
     class_: str = Field(
         ...,
         alias="class",
+        min_length=1,
         description="Dotted import path 'package.module:ClassName' for the player.",
     )
-    config: Dict[str, Any] = Field(default_factory=dict)
-    node_actor: Dict[str, Any] = Field(default_factory=dict)
-
-    @field_validator("config")
-    @classmethod
-    def _config_has_identity(cls, value: Dict[str, Any]) -> Dict[str, Any]:
-        """Require the Player identity used for routing and storage."""
-        if not isinstance(value.get("identity"), str) or not value["identity"]:
-            raise ValueError("players[*].config.identity must be a non-empty string")
-        return value
+    config: PlayerConfigSchema = Field(default_factory=PlayerConfigSchema)
 
 
 class RaySchema(BaseModel):
@@ -313,40 +323,36 @@ class SimulationConfigSchema(BaseModel):
         """Reject an empty player mapping."""
         if not value:
             raise ValueError(
-                "players must be non-empty — at least one player template "
-                "is required (coordinator + regular player at minimum)."
+                "players must be non-empty — at least one reusable Player "
+                "template is required."
             )
         return value
 
     @model_validator(mode="after")
     def _cross_check_topology_players(self) -> "SimulationConfigSchema":
-        """Every topology source/connection key must map to a real player.
-
-        Runs after ``expand_player_instances`` has rewritten ``sources`` and
-        ``connections`` to use fully-expanded instance keys, so keys must
-        appear verbatim in ``players``.  Missing references are the single
-        largest source of "actor not found" failures at runtime; catching
-        them here saves a Ray actor spin-up cycle per bad config.
-        """
-        player_keys = set(self.players.keys())
+        """Verify that topology data references existing nodes and players."""
+        node_keys = set(self.topology.nodes)
         missing: List[str] = []
 
         for source in self.topology.sources:
-            if source not in player_keys:
+            if source not in node_keys:
                 missing.append(f"topology.sources[{source}]")
 
         for sender, targets in self.topology.connections.items():
-            if sender not in player_keys:
+            if sender not in node_keys:
                 missing.append(f"topology.connections[{sender!r}] (sender)")
             for target in targets:
-                if target not in player_keys:
+                if target not in node_keys:
                     missing.append(
                         f"topology.connections[{sender!r}] -> {target!r} (target)"
                     )
 
-        for node_id in self.topology.nodes:
-            if node_id not in player_keys:
-                missing.append(f"topology.nodes[{node_id!r}]")
+        for node_id, node in self.topology.nodes.items():
+            if node.player not in self.players:
+                missing.append(
+                    f"topology.nodes[{node_id!r}].player references "
+                    f"unknown player template {node.player!r}"
+                )
 
         configured_rounds = self.topology.round.num_rounds
         if configured_rounds is not None and configured_rounds != self.setting.total_rounds:
@@ -354,13 +360,6 @@ class SimulationConfigSchema(BaseModel):
                 f"topology.round.num_rounds={configured_rounds} must equal "
                 f"setting.total_rounds={self.setting.total_rounds}"
             )
-
-        for player_id, block in self.players.items():
-            if block.config.get("identity") != player_id:
-                missing.append(
-                    f"players[{player_id!r}].config.identity must equal the "
-                    f"expanded player key {player_id!r}"
-                )
 
         if missing:
             raise ValueError(
@@ -382,7 +381,7 @@ def validate_simulation_config(config: Dict[str, Any]) -> Dict[str, Any]:
     ----------
     config
         The dict produced by :func:`masim.utils.config.load_config`
-        (after ``!include`` resolution and ``expand_player_instances``).
+        (after ``!include`` resolution and environment interpolation).
 
     Returns
     -------
@@ -432,6 +431,7 @@ __all__ = [
     "ControllerSpecSchema",
     "EnvironmentSchema",
     "PlayerBlockSchema",
+    "PlayerConfigSchema",
     "PortSchema",
     "RaySchema",
     "RoundEnvelopeRouteSchema",

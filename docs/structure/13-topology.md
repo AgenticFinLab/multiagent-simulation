@@ -19,8 +19,8 @@ Topology
 ├── controller: ControllerSpec | None
 └── output_ports: tuple[NodePortRef, ...]
 
-NodeSpec: id, name, player_class, player_config, node_actor_config,
-          input_ports, output_ports
+NodeSpec: id, name, player_ref, player_class, player_config,
+          node_actor_config, input_ports, output_ports
 PortSpec: id, required, policy_class, policy_config
 EdgeSpec: id, source_node, source_port, target_node, target_port, transform
 ```
@@ -48,16 +48,17 @@ topology = compile_topology(
 
 编译内容：
 
-1. 每个 player block → `NodeSpec`，并生成默认 `inbox` / `outbox` 端口；
-2. `topology.connections` 的 `sender → [targets]` → 端口级 `EdgeSpec`；
+1. `topology.nodes.<node_id>` → `NodeSpec`；`player` 引用 `players` 模板，`name`
+   默认是 node id，未声明端口时生成默认 `inbox` / `outbox`；
+2. `topology.connections` 的 `node_id → [targets]` → 端口级 `EdgeSpec`；
 3. 校验 sources、连接引用、重复边、节点可达性、DAG 环；
 4. 计算 `execution_levels` —— 使用 DAG 最长路径层级，而不是 BFS 最短层；
-5. 解析可选 `topology.nodes[*].input_ports / output_ports`；
+5. 解析每个 node 的 `input_ports` / `output_ports`（或默认端口）；
 6. 解析可选 `topology.controller` 与 `topology.round` controller spec。
 
-`Topology.nodes[*].input_ports / output_ports` 可以覆盖默认端口；如果旧
-`connections` 写法指向默认端口且节点只声明了一个 input/output port，编译器
-会使用那个唯一端口。端口多于一个且没有默认名时，旧 connections 会报歧义。
+`players.<template>` 可以被多个节点引用；编译时每个节点把自己的 node id 注入
+`player_config["identity"]`、把 node name 写入 `NodeSpec.name`。端口多于一个且
+没有默认名时，`connections` 会报歧义。
 
 ## 3. 控制器
 

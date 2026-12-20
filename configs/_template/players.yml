@@ -1,59 +1,35 @@
 # =============================================================================
-# MASim players template
+# MASim player templates
 # =============================================================================
-# A player block becomes one topology node. Keep config.identity equal to the
-# final player key; with num_instances > 1 the loader expands keys to
-# <key>_1..<key>_N and rewrites sources/connections for you.
+# `players` is a dictionary of reusable Player templates. A template never
+# defines a topology node; topology nodes reference templates by key through
+# `topology.nodes.<node_id>.player`.
 #
-# Required fields per player:
-#   name, num_instances, class, config.identity
+# One template can be referenced by many nodes. Node id, node name, ports and
+# node-level actor/proxy settings live in topology.yml; Player settings live
+# here. The Simulator fills PlayerConfig.name and identity from the node.
 #
-# `class` must be a BasePlayer subclass import path. This template uses the
-# core GeneralPlayer so every reference resolves without a config-local Python
-# file. GeneralPlayer does not emit outbound_messages; for an actual connected
-# topology, replace it with an application Player that does (see
-# docs/structure/03-player.md).
+# Required fields per template:
+#   class   BasePlayer subclass import path
 #
-# `node_actor` is optional. When omitted, the Simulator creates the proxy
-# blocks and derives storage/monitoring paths from setting.record_path.
+# Optional:
+#   config  PlayerConfig settings: role, steps_per_turn, group_tags, extras
+#           (`name` and `identity` are derived from the node and forbidden here)
 # =============================================================================
 
-question:
-  name: "Question"
-  num_instances: 1
+default_player:
   class: "masim.player.general_player:GeneralPlayer"
   config:
-    identity: "question"
     role: "player"
     steps_per_turn: 1
+    group_tags: []
+    extras: {}
 
-solver:
-  name: "Solver"
-  num_instances: 1
-  class: "masim.player.general_player:GeneralPlayer"
-  config:
-    identity: "solver"
-    role: "player"
-    steps_per_turn: 1
-  # Optional actor-scoped proxy settings. Paths are derived from setting.record_path
-  # and overwrite record_path / checkpoint_dir during launch.
-  node_actor:
-    proxy:
-      storage:
-        record_rounds: true
-        turn_block_size: 3
-      monitoring:
-        monitor_hot_limit: 20
-      communication: {}
-
-reviewer:
-  name: "Reviewer"
-  num_instances: 1
-  class: "masim.player.general_player:GeneralPlayer"
-  config:
-    identity: "reviewer"
-    role: "player"
-    steps_per_turn: 1
-
-# node_actor is omitted for question/reviewer, so the Simulator supplies the
-# derived storage/monitoring paths and an empty communication block for them.
+# Optional alternative template, shown for separate Player settings:
+# reviewer_player:
+#   class: "my_package.players:MyReviewer"
+#   config:
+#     role: "player"
+#     steps_per_turn: 2
+#     extras:
+#       prompt: "Review the answer"

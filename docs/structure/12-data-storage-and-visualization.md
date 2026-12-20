@@ -18,12 +18,12 @@ communication:
   message_block_size: 500
 ```
 
-`GeneralSimulator` 会用 `derive_node_output_paths(record_root, player_id)` 从
+`GeneralSimulator` 会用 `derive_node_output_paths(record_root, node_id)` 从
 `record_path` 派生：
 
-- storage 的 `record_path`：`<record_root>`；StorageProxy 再拼上 `<player_id>/`；
-- monitoring：`<run_root>/monitoring/<player_id>/`；
-- checkpoints：`<run_root>/checkpoints/<player_id>/`（当前核心没有 restore 调用）。
+- storage 的 `record_path`：`<record_root>`；StorageProxy 再拼上 `<node_id>/`；
+- monitoring：`<run_root>/monitoring/<node_id>/`；
+- checkpoints：`<run_root>/checkpoints/<node_id>/`（当前核心没有 restore 调用）。
 
 `<run_root>` 就是 `record_path` 的父目录。默认情况下 `record_path` 以 `records` 结尾，
 因此 `monitoring` / `checkpoints` 是它的兄弟目录。
@@ -37,19 +37,19 @@ communication:
 │   ├── .masim-progress.json                  # 最近完成轮次（原子写）
 │   ├── diagrams/
 │   │   └── topology_r000000.png              # 拓扑变化时才写
-│   └── <player_id>/
+│   └── <node_id>/
 │       ├── turns/turn_block_*.json           # TurnResult 记录
 │       └── messages/msg_block_*.json         # 收到的 Message 记录
 ├── communication/                            # channel 的编码消息
 │   └── msg_block_*.json
 └── monitoring/
     ├── run_metrics.json                      # driver 级 RunMetrics 汇总
-    └── <player_id>/
+    └── <node_id>/
         ├── metrics/…                         # MonitoringProxy 指标
         └── events/…                          # MonitoringProxy 事件
 ```
 
-`records/<player_id>/…` 和 `communication/…` 的块存储文件旁还会有
+`records/<node_id>/…` 和 `communication/…` 的块存储文件旁还会有
 `*-store-information.json` 索引文件；它们是 BlockBasedStoreManager 的内部元数据，
 **不要用它们做数据分析**。
 
@@ -90,7 +90,7 @@ block 家族，块文件叫 `{base}_block_{idx}.json`；记录 key 就是完整 
 - key 形状：`turn_r{round:06d}_{seq:06d}`；`seq` 按 `(kind, player, round)` 重新开始；
 - `turn_result` 就是 `TurnResult.to_dict()`；`decision_payload` 内容由使用者的
   Player 决定，核心不再规定任何字段；
-- 目录按 player id 隔离，所以不同 actor 不会碰撞 key。
+- 目录按 node id 隔离，所以不同 actor 不会碰撞 key。
 
 ### 3.2 收到的 Message — `messages/msg_block_*.json`
 
@@ -154,16 +154,17 @@ block 家族，块文件叫 `{base}_block_{idx}.json`；记录 key 就是完整 
 
 ### 3.5 运行元数据
 
-- `records/run_manifest.json`：`simulation_id`、`name`、`seed`、`total_rounds`、
-  `started_at`、`git_commit`、每个 player 的 `player_id`/`class`/`num_instances`/`role`。
-  不记录密钥。
+- `records/run_manifest.json`（`schema_version: 2`）：`simulation_id`、`name`、
+  `seed`、`total_rounds`、`started_at`、`git_commit`；`player_templates` 列表含
+  模板的 `player_id`/`class`/`role`；`nodes` 列表含每个节点的
+  `node_id`/`name`/`player`/`class`/`role`。不记录密钥。
 - `records/.masim-progress.json`：`{"completed_round": N}`；由 `write_resume_checkpoint`
   用 `fsync + os.replace` 原子写，只有本轮所有 level 和 dispatch 完成后才写。
 - `monitoring/run_metrics.json`：`RunMetrics.summary()` 的 JSON，包含每轮的
   `wall_ms`/`execute_ms`/`collect_ms`/`dispatch_ms`、`operate_calls`、`messages`、
   `deliveries`、`max_fanout`、`agents_active`、`levels`、driver/对象存储内存，以及
   p50/p95/max 汇总（`run_metrics.json` 是纯观测，写入失败不影响仿真）。
-- `monitoring/<player_id>/metrics/` 与 `events/`：`MonitoringProxy` 用 HistoryBuffer
+- `monitoring/<node_id>/metrics/` 与 `events/`：`MonitoringProxy` 用 HistoryBuffer
   写的结构化列表，每项自带 `entity_id`、`timestamp`；`metrics` 还有 `name`/`value`/
   `tags`。
 

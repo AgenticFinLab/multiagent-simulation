@@ -27,39 +27,44 @@
 | `environment.dotenv_path` / `workspace` | 当前 `GeneralSimulator` 不读取 | schema-only |
 | `simulation_id` | `SimulationConfig`；未给则生成 | runtime（可选） |
 
-## players
+## players（可复用 Player 模板）
 
 | 字段 | 读取方 | 状态 |
 |---|---|---|
-| `name` | `NodeSpec.name`、`PlayerConfig.name` | runtime |
-| `num_instances` | `load_config()` 实例展开 | runtime |
-| `class` | `load_class()` → Player 类 | runtime |
-| `config.identity` | `PlayerConfig.identity`、Node id 校验、storage/actor 身份 | runtime（必填且等于最终 key） |
-| `config.role` | 仅写入 run manifest；当前 core 无调度分支 | metadata |
-| `config.steps_per_turn` | `GeneralPlayer.turn` 循环次数 | runtime |
-| `config.group_tags` | `PlayerConfig.group_tags` / `in_group()` | runtime（Player API） |
-| `config.extras` | Player 自由配置；`seed` 和 `capabilities` 有内置读取 | runtime（应用契约） |
-| `config` 其他键 | 传给 `PlayerConfig(**...)`，未知键会 `TypeError` | 不支持；应用专用字段放 `extras` |
-| `node_actor.proxy.storage.record_rounds` / `turn_block_size` | `StorageProxy` | runtime |
-| `node_actor.proxy.storage.record_path` | Simulator 按 `setting.record_path` 覆盖派生；`StorageProxy` 再拼 `<player_id>/` | runtime（不要手写） |
-| `node_actor.proxy.storage.checkpoint_dir` | Simulator 派生该值，但当前没有 checkpoint/restore 调用链 | compile / 未消费 |
-| `node_actor.proxy.monitoring.monitor_hot_limit` | `MonitoringProxy` 的 HistoryBuffer | runtime |
-| `node_actor.proxy.monitoring.record_path` | 由 setting 派生覆盖，`MonitoringProxy` 写入 | runtime（不要手写） |
-| `node_actor.proxy.communication` | `SendReceiveConfig` 被接受，但投递路径当前不读取其时序/压缩等字段 | schema-only |
+| `players.<template>.class` | `compile_topology` → `NodeSpec.player_class`；`load_class()` | runtime |
+| `players.<template>.config.role` | `PlayerConfig.role`；当前 core 无调度分支，写入 manifest | metadata |
+| `players.<template>.config.steps_per_turn` | `GeneralPlayer.turn` 循环次数 | runtime |
+| `players.<template>.config.group_tags` | `PlayerConfig.group_tags` / `in_group()` | runtime（Player API） |
+| `players.<template>.config.extras` | Player 自由配置；`seed` 和 `capabilities` 有内置读取 | runtime（应用契约） |
+| `players.<template>.config` 其他字段 | `PlayerConfigSchema` 拒绝（`extra="forbid"`） | 不支持；应用字段放 `extras` |
+| `players.<template>.name` / `config.identity` / `num_instances` | 已移除：名称与 identity 由 topology node 派生；模板可被多个节点引用 | 不支持 |
+
+## topology.nodes（节点）
+
+| 字段 | 读取方 | 状态 |
+|---|---|---|
+| `nodes.<node_id>.player` | `compile_topology` → `NodeSpec.player_ref`；必须存在于 `players` | compile（必填） |
+| `nodes.<node_id>.name` | `NodeSpec.name` → `PlayerConfig.name`；缺省为 node id | runtime（可选） |
+| `nodes.<node_id>.input_ports` / `output_ports` | `_parse_ports` → `NodeSpec`/`PortSpec` 与端口引用校验 | compile（当前 Node 仍是单 mailbox，不按端口收发） |
+| `nodes.<node_id>.input_ports[].required` / `policy_class` / `policy_config` | 编入 `PortSpec`；`policy_class` 当前不加载、不执行 | compile（policy 未执行） |
+| `nodes.<node_id>.node_actor.proxy.storage.record_rounds` / `turn_block_size` | `StorageProxy` | runtime |
+| `nodes.<node_id>.node_actor.proxy.storage.record_path` | Simulator 按 `setting.record_path` 覆盖派生；`StorageProxy` 再拼 `<node_id>/` | runtime（不要手写） |
+| `nodes.<node_id>.node_actor.proxy.storage.checkpoint_dir` | Simulator 派生该值，但当前没有 checkpoint/restore 调用链 | compile / 未消费 |
+| `nodes.<node_id>.node_actor.proxy.monitoring.monitor_hot_limit` | `MonitoringProxy` 的 HistoryBuffer | runtime |
+| `nodes.<node_id>.node_actor.proxy.monitoring.record_path` | 由 setting 派生覆盖，`MonitoringProxy` 写入 | runtime（不要手写） |
+| `nodes.<node_id>.node_actor.proxy.communication` | `SendReceiveConfig` 被接受，但投递路径当前不读取其时序/压缩等字段 | schema-only |
 | Proxy 基类 `backend` / `retry_policy` / `extras` | 数据类接受，当前 proxy 代码不读取 | schema-only |
 | `node_actor` 缺省 | Simulator 补齐 storage/monitoring 路径与空 communication block | runtime |
 
-## topology
+## topology（图级）
 
 | 字段 | 读取方 | 状态 |
 |---|---|---|
 | `type` | `compile_topology` 只检查非空字符串；当前没有按类型分支 | metadata |
-| `sources` | `compile_topology` 建立零入度入口并校验精确匹配 | compile |
-| `connections` | 编译成 `EdgeSpec(source_port → target_port)` | compile |
-| `nodes.<id>.input_ports` / `output_ports` | `_parse_ports` → `NodeSpec`/`PortSpec` 与端口引用校验 | compile（当前 Node 仍是单 mailbox，不按端口收发） |
-| `nodes.<id>.input_ports[].required` / `policy_class` / `policy_config` | 编入 `PortSpec`；`policy_class` 当前不加载、不执行 | compile（policy 未执行） |
+| `sources` | `compile_topology` 建立零入度入口并校验精确匹配（node id） | compile |
+| `connections` | 编译成 `EdgeSpec(source_port → target_port)`（node id） | compile |
 | `controller` | 由 Simulator `load_class` 实例化；`initial_decision` / `decide` 参与 dispatch 过滤与 expected senders | runtime |
-| `round.num_rounds` | 与 `setting.total_rounds` 必须相等；传给 controller | compile / runtime |
+| `round.num_rounds` | 必须等于 `setting.total_rounds`；传给 controller | compile / runtime |
 | `round.transition_controller` | 由 Simulator 实例化并调用 | runtime |
 | `round.round_envelope_routes` | 编译并校验为 `RoundEnvelopeRoute`；Simulator 当前不按它自动生成 envelope | compile |
 | `id` / `name` | 写入 `Topology.id` / `.name`；当前无运行时分支 | metadata |
@@ -68,13 +73,17 @@
 
 ## 模块间关联约束（校验层）
 
-- `topology.sources` / `connections` / `topology.nodes` 的 node id 必须存在于 `players`；
-- `players[*].config.identity` 必须等于展开后的 player key；
+- `topology.nodes` 必填且非空；每个节点必须写 `player`，且必须存在于 `players`；
+- `topology.sources` / `connections` 的引用是 **node id**，必须存在于 `topology.nodes`；
+- node id 由 `NodeSpec.id` / `NodeState.node_id` / `NodeContext.node_id` 使用；
+  `PlayerConfig.identity` 与 `PlayerConfig.name` 由 node id / node name 派生；
+- 同一个 Player 模板可被多个 node 引用；`players` 模板里不再有 `identity` 或
+  `name`；
 - `topology.round.num_rounds` 若提供，必须等于 `setting.total_rounds`；
 - `compile_topology()` 继续校验端口引用、重复边、环路、可达性和 `output_ports` /
   route 的实际 port 存在性；
 - controller `class` 由 `load_class()` 解析，`controller_config` 作为构造函数 kwargs；
 - `round.transition_controller` 与 `controller` 都在 `GeneralSimulator.setup()` 中创建。
 
-模板当前只使用有效且路径闭合的字段；对 `compile` 或未实现的字段在
+模板只使用有效且路径闭合的字段；对 `compile` 或未实现的字段在
 [`configs/_template/topology.yml`](../../configs/_template/topology.yml) 中明确注释。

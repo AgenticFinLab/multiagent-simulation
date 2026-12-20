@@ -85,6 +85,7 @@ class NodeSpec:
 
     id: str
     name: str
+    player_ref: str
     player_class: str
     player_config: Mapping[str, Any]
     node_actor_config: Mapping[str, Any]

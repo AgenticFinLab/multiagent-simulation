@@ -243,7 +243,7 @@ def compile_topology(
 
     Args:
         topology_config: The raw ``topology:`` block from simulation config.
-        player_configs: Expanded player blocks keyed by node id.
+        player_configs: Reusable Player templates keyed by template name.
         total_rounds: The authoritative run length from ``setting.total_rounds``.
 
     Returns:
@@ -269,49 +269,60 @@ def compile_topology(
     if not isinstance(raw_connections, Mapping):
         raise TopologyError("topology.connections must be a mapping")
 
-    node_cfgs: Dict[str, Mapping[str, Any]] = {}
-    for node_id, cfg in player_configs.items():
-        if not isinstance(cfg, Mapping):
-            raise TopologyError(f"players[{node_id!r}] must be a mapping")
-        node_cfgs[node_id] = cfg
+    raw_nodes = topology_config.get("nodes")
+    if not isinstance(raw_nodes, Mapping) or not raw_nodes:
+        raise TopologyError("topology.nodes must be a non-empty mapping")
+    if any(not isinstance(node_id, str) or not node_id for node_id in raw_nodes):
+        raise TopologyError("topology.nodes keys must be non-empty node ids")
 
-    missing = [node_id for node_id in sources if node_id not in node_cfgs]
+    missing = [node_id for node_id in sources if node_id not in raw_nodes]
     if missing:
         raise TopologyError(
             "topology.sources references unknown nodes: " + ", ".join(missing)
         )
 
-    raw_nodes = topology_config.get("nodes", {})
-    if not isinstance(raw_nodes, Mapping):
-        raise TopologyError("topology.nodes must be a mapping when present")
-    unknown_node_overrides = set(raw_nodes) - set(node_cfgs)
-    if unknown_node_overrides:
-        raise TopologyError(
-            "topology.nodes references unknown nodes: "
-            + ", ".join(sorted(unknown_node_overrides))
-        )
-
     nodes: Dict[str, NodeSpec] = {}
-    for node_id, cfg in node_cfgs.items():
-        node_overrides = raw_nodes.get(node_id, {})
-        if not isinstance(node_overrides, Mapping):
+    for node_id, node_cfg in raw_nodes.items():
+        if not isinstance(node_cfg, Mapping):
             raise TopologyError(f"topology.nodes[{node_id!r}] must be a mapping")
+        if "player" not in node_cfg:
+            raise TopologyError(f"topology.nodes[{node_id!r}].player is required")
+        player_key = node_cfg["player"]
+        if not isinstance(player_key, str) or not player_key:
+            raise TopologyError(
+                f"topology.nodes[{node_id!r}].player must be a non-empty player key"
+            )
+        if player_key not in player_configs:
+            raise TopologyError(
+                f"topology.nodes[{node_id!r}].player references unknown player "
+                f"{player_key!r}"
+            )
+        player_cfg = player_configs[player_key]
+        if not isinstance(player_cfg, Mapping):
+            raise TopologyError(f"players[{player_key!r}] must be a mapping")
         input_ports = _parse_ports(
-            node_overrides.get("input_ports"),
+            node_cfg.get("input_ports"),
             f"topology.nodes[{node_id!r}].input_ports",
             DEFAULT_INPUT_PORT,
         )
         output_ports = _parse_ports(
-            node_overrides.get("output_ports"),
+            node_cfg.get("output_ports"),
             f"topology.nodes[{node_id!r}].output_ports",
             DEFAULT_OUTPUT_PORT,
         )
+        node_actor_config = node_cfg.get("node_actor", {})
+        if not isinstance(node_actor_config, Mapping):
+            raise TopologyError(f"topology.nodes[{node_id!r}].node_actor must be a mapping")
+        player_config = dict(player_cfg.get("config", {}))
+        player_config["identity"] = node_id
+        name = node_cfg.get("name") or node_id
         nodes[node_id] = NodeSpec(
             id=node_id,
-            name=cfg["name"],
-            player_class=cfg["class"],
-            player_config=dict(cfg.get("config", {})),
-            node_actor_config=dict(cfg.get("node_actor", {})),
+            name=str(name),
+            player_ref=player_key,
+            player_class=player_cfg["class"],
+            player_config=player_config,
+            node_actor_config=dict(node_actor_config),
             input_ports=input_ports,
             output_ports=output_ports,
         )

@@ -9,7 +9,7 @@
 
 ```text
 simulation.yml
-  → load_config(path)                # !include、环境变量、num_instances 展开
+  → load_config(path)                # !include、环境变量插值
   → validate_simulation_config()     # run() 与 from_config() 都会调用
   → SimulationConfig(**cfg)
   → GeneralSimulator(config) / GeneralSimulationRunner(config)
@@ -22,13 +22,15 @@ simulation.yml
 
 ```text
 ensure_ray(config.ray)
-compile_topology(topology_config, player_configs, total_rounds)
-  → Topology（节点、端口、边、levels、round、controller specs）
+compile_topology(topology_config, players, total_rounds)
+  → Topology（node id + player 引用 → NodeSpec、端口、边、levels、round、controller specs）
   → 如果配置了 controller：实例化 TopologyController / RoundTransitionController
 _launch_node_actors()
-  → 每个 node：构建 PlayerConfig，派生 NodeActor 的 storage/monitoring 路径
+  → 每个 topology.nodes[<node_id>]：读取 node_spec.player_ref 的 Player 模板
+  → 构建 PlayerConfig(name=node_spec.name, identity=node_id, ...)
+  → 从 node_spec.node_actor_config 派生 storage/monitoring 路径
   → ray.remote(NodeActor).remote(player_class, player_config,
-                               node_actor_config, node_spec=topology.nodes[node_id])
+                               node_actor_config, node_spec=node_spec)
 并发 initialize() 所有 NodeActor
 _setup_topology()
   → 下发局部 topology 切片 {targets, senders}

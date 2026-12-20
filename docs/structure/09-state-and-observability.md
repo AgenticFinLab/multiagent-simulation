@@ -36,19 +36,19 @@ NodeActor 侧的 storage / monitoring / checkpoint 路径由 `setting.record_pat
 ├── records/
 │   ├── run_manifest.json             # 每次 run 开始时写
 │   ├── .masim-progress.json          # 最近完成轮次（原子写）
-│   └── <player_id>/
+│   └── <node_id>/
 │       ├── messages/msg_block_*.json
 │       └── turns/turn_block_*.json
 ├── communication/                    # channel 的消息存储（配置相关）
 ├── monitoring/
 │   ├── run_metrics.json              # driver 级运行指标
-│   └── <player_id>/                  # metrics / events 块
-└── checkpoints/<player_id>/          # 预留的路径（当前核心未使用 restore）
+│   └── <node_id>/                  # metrics / events 块
+└── checkpoints/<node_id>/          # 预留的路径（当前核心未使用 restore）
 ```
 
-`derive_node_output_paths(record_root, player_id)` 返回 storage / monitoring /
+`derive_node_output_paths(record_root, node_id)` 返回 storage / monitoring /
 checkpoint 三项配置：`storage.record_path` 是 `<record_root>`，由 StorageProxy
-再拼上 `<player_id>/`；`monitoring` 和 `checkpoints` 会按 player id 分子目录，
+再拼上 `<node_id>/`；`monitoring` 和 `checkpoints` 会按 node id 分子目录，
 避免不同 actor 在同一个目录写相同 key。
 
 ## 4. RunMetrics

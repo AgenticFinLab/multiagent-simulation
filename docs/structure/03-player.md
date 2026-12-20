@@ -16,6 +16,9 @@
 | `PlayerConfig` | 构造 Player 的配置 | `name`、`identity`、`role`、`steps_per_turn`、`group_tags`、`extras` |
 | `PlayerState` | Player 私有状态 | `custom_state`、turn/step 计数与计时、`last_observation`、`last_action` |
 
+`PlayerConfig.name` / `identity` 在运行时由 topology node 的 name / id 派生，
+Player 模板的 `config` 里不再填写这两项。
+
 `PayloadType` 包含 `dict`、`list`、numpy ndarray、`bytes` 与 `None`。
 `Action._validate_payload` 与 `LocalObservation.__post_init__` 会在运行时拒绝
 其他类型；`Info` 使用同一类型标注，但没有 `__post_init__` 运行时校验。这样为

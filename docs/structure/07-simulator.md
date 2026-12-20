@@ -17,13 +17,13 @@
 | block | 必填/要点 |
 |-------|-----------|
 | `setting` | `name`、`record_path`、`round_history_limit`、`total_rounds`；`seed` 可选；`save_diagram_interval` 可选（缺省或 0 关闭） |
-| `topology` | `type`、非空 `sources`、`connections`（sender → targets）；可选 `nodes` 端口覆盖、`controller`、`round`、`output_ports` |
+| `topology` | `type`、非空 `sources`、`connections`（node id → targets）和必填 `nodes`；每个 node 需 `player` 模板引用；可选 `controller`、`round`、`output_ports` |
 | `communication` | `storage_path`；`record_messages`、`message_block_size` 可选，默认 True / 500 |
-| `players` | 非空；每项需 `name`、`num_instances`、`class`；`config.identity` 必填；`node_actor` 可省略，proxy 子块由运行时补齐 |
+| `players` | 非空；每个可复用 Player 模板需 `class`，可选 `config`（role/steps_per_turn/group_tags/extras）；不含 node 名称、identity 或 `num_instances` |
 | `ray` | `namespace` 必填；其它字段（`num_cpus`、`object_store_memory`、`actor_options` 等）透传 |
 | `environment` | 透传配置（`dotenv_path`、`workspace` 可选） |
 
-`SimulationConfigSchema` 的根级 `extra="forbid"`；子 block 允许扩展字段。
+`SimulationConfigSchema` 的根级 `extra="forbid"`；部分子块也禁止未知字段。
 `validate_simulation_config(raw)` 只校验不修改；`load_and_validate_config(path)`
 是 load + validate + 构造 dataclass 的便捷函数。
 
@@ -41,8 +41,9 @@ Topology = compile_topology(
 )
 实例化 topology.controller 与 topology.round.transition_controller（如果配置）
 _launch_node_actors():
-    每个 player → PlayerConfig、派生路径 → ray.remote(NodeActor)
-    传入 node_spec=self.topology.nodes[player_id]
+    每个 node_spec（按 node id）→ 读取 node_spec.player_ref 的 Player 模板
+    → PlayerConfig(name=node_spec.name, identity=node id, ...)
+    → 派生 NodeActor 路径 → ray.remote(NodeActor)
 并发 initialize() 所有 NodeActor
 _setup_topology():
     下发局部 {targets, senders} 切片与 target handles，保存 round 0 拓扑图
@@ -52,9 +53,9 @@ _setup_topology():
 `Topology` 编译发生在任何 actor 启动之前，见
 [13-topology.md](13-topology.md)。`_launch_node_actors` 创建的远程类是 `NodeActor`。
 
-`derive_node_output_paths(record_root, player_id)` 的约定仍是：storage 的
-`record_path` 是 `setting.record_path`，StorageProxy 在其下按 player id 写
-messages/turns；`checkpoints/`、`monitoring/` 是同级目录并按 player id 分目录。
+`derive_node_output_paths(record_root, node_id)` 的约定仍是：storage 的
+`record_path` 是 `setting.record_path`，StorageProxy 在其下按 node id 写
+messages/turns；`checkpoints/`、`monitoring/` 是同级目录并按 node id 分目录。
 
 ## 3. 轮次执行接口
 

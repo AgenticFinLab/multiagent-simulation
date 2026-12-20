@@ -1,46 +1,51 @@
 # =============================================================================
 # MASim topology configuration (current core schema)
 # =============================================================================
-# A node id is a key in players.yml. Topology compiles one NodeSpec per player;
-# there is no MASBS-style node_class / node_config. Every runtime node uses the
-# core Node class and hosts the Player named by its player block.
+# `topology.nodes` is the authoritative node list. Each node has its own node
+# id (the mapping key), display name, player-template reference, port contract
+# and optional node-actor config. Several nodes may reference the same
+# `players.<key>` template.
+#
+# All node references elsewhere in this file use NODE ids:
+#   sources / connections / round_envelope_routes / output_ports
+# They are not player-template keys.
 #
 # Required topology fields:
 #   type         topology kind label
 #   sources      non-empty list of zero-indegree node ids
-#   connections  sender -> [target, ...] adjacency (sinks may be omitted or [])
+#   connections  node_id -> [target node_id, ...] adjacency
+#   nodes        non-empty mapping of node definitions
 #
-# Optional core topology fields used below:
-#   id / name       topology identity
-#   nodes           per-node input_ports / output_ports declarations
-#   controller      in-round TopologyController spec
-#   round           num_rounds, transition_controller, round_envelope_routes
-#   output_ports    static final-output declarations ("node_id.port_id")
+# Required per node:
+#   player       key in players.yml
+# Optional per node:
+#   name         display name (defaults to node id)
+#   input_ports / output_ports
+#   node_actor   actor/proxy settings owned by that node
 # =============================================================================
 
 id: "template"
 name: "Template topology"
 type: "directed"
-sources: ["question"]
+sources: ["question_node"]
 connections:
-  question: ["solver"]
-  solver: ["reviewer"]
-  reviewer: []
+  question_node: ["solver_node"]
+  solver_node: ["reviewer_node"]
+  reviewer_node: []
 
-# Port declarations are the topology's static contract. The compiler uses them
-# to build/validate EdgeSpecs. The current Node runtime still uses one
-# node-level mailbox; per-port buffering and port-policy execution are not wired.
-# A port may be a bare string (id only) or a mapping as shown here. If a node
-# has exactly one input or output port, `connections` can omit the port name and
-# use that sole port.
 nodes:
-  question:
+  question_node:
+    name: "Question source"
+    player: "default_player"
     output_ports:
       - id: "outbox"
         required: true
         policy_class: null
         policy_config: {}
-  solver:
+
+  solver_node:
+    name: "Solver"
+    player: "default_player"
     input_ports:
       - id: "inbox"
         required: true
@@ -55,7 +60,20 @@ nodes:
         required: true
         policy_class: null
         policy_config: {}
-  reviewer:
+    # Optional node-level Actor/proxy settings. Paths are derived from
+    # setting.record_path and overwrite record_path / checkpoint_dir.
+    node_actor:
+      proxy:
+        storage:
+          record_rounds: true
+          turn_block_size: 3
+        monitoring:
+          monitor_hot_limit: 20
+        communication: {}
+
+  reviewer_node:
+    name: "Reviewer"
+    player: "default_player"
     input_ports:
       - id: "inbox"
         required: true
@@ -66,6 +84,13 @@ nodes:
         required: true
         policy_class: null
         policy_config: {}
+
+# Port declarations are the topology's static contract. The compiler uses them
+# to build/validate EdgeSpecs. The current Node runtime still uses one
+# node-level mailbox; per-port buffering and port-policy execution are not wired.
+# A port may be a bare string (id only) or a mapping as shown above. If a node
+# has exactly one input or output port, `connections` can omit the port name and
+# use that sole port.
 
 # In-round edge policy. Omit for static all-active behavior.
 controller:
@@ -80,14 +105,14 @@ round:
   num_rounds: 2
   round_envelope_routes:
     - id: "reviewer_to_solver_feedback"
-      from: "reviewer.outbox"
-      to: ["solver.feedback"]
+      from: "reviewer_node.outbox"
+      to: ["solver_node.feedback"]
 
 # Static final-output declaration; each address must be an existing output port.
 # It is compiled and validated, but the current Simulator has no consumer for
 # Topology.output_ports yet.
 output_ports:
-  - "reviewer.outbox"
+  - "reviewer_node.outbox"
 
 # Optional transition-controller example (no built-in implementation ships):
 # round:

@@ -11,14 +11,10 @@
 - `!include`：`IncludeLoader` 继承 `yaml.SafeLoader`；include 路径相对于**当前
   被加载文件**所在目录解析，缺少文件抛 `FileNotFoundError`；
 - 环境变量：`${VAR}` 要求存在；`${VAR:-default}` 提供默认值；递归处理 dict/list/str；
-- `expand_player_instances(config)`：每个 player 必须写 `num_instances`；
-  - `n == 1` 保留原 key；
-  - `n > 1` 生成 `<key>_1..<key>_n`，`name` 变成 `<name> 1..n`；
-  - 同时改写 `topology.sources` 与 `topology.connections` 两组 key；
-  - `topology.nodes`、`topology.output_ports`、`topology.round.round_envelope_routes`
-    不会自动展开：涉及多实例时需使用展开后的 `<key>_N`；
-  - 在 `load_config()` 末尾自动调用；`validate_config()` 是 legacy pre-check
-    （不被 GeneralSimulator 调用，当前入口用 `validate_simulation_config()`）；
+- `players` 是可复用 Player 模板；节点在 `topology.nodes` 中通过 `player` 引用，
+  同一模板可被多个节点使用；`load_config()` 不再展开 `num_instances`；
+- `validate_config()` 是 legacy pre-check（不被 GeneralSimulator 调用，当前入口用
+  `validate_simulation_config()`）；
 - `load_class(path)`：支持 `module:Class` 和 `module.Class`，直接
   `importlib.import_module` 后取属性；模块不存在时让 `ImportError` 冒泡；
 - `build_connection_matrix(config)`：根据 topology 返回邻接集合，供工具/展示使用；
@@ -55,7 +51,7 @@
 
 - `ensure_ray(config)`：未初始化时 `ray.init(...)`；已初始化但 namespace 不同的
   情况会按配置处理；
-- `get_actor_name(simulation_name, player_id)`：生成确定的 actor 名；
+- `get_actor_name(prefix, entity_id)`：生成确定的 actor 名（NodeActor 用 node id）；
 - `_resolve_num_cpus` / `_resolve_object_store_memory`：按配置/null 自动推导，
   支持 `MASIM_RAY_NUM_CPUS` 等环境变量。
 

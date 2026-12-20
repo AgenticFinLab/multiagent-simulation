@@ -6,7 +6,6 @@ TopologyGraph visualization helper lives in topology_graph.py.
 
 from masim.utils.config import (
     load_config,
-    expand_player_instances,
     validate_config,
     build_connection_matrix,
     IncludeLoader,
@@ -24,7 +23,6 @@ from masim.utils.history import (
 __all__ = [
     # Config utilities
     "load_config",
-    "expand_player_instances",
     "validate_config",
     "build_connection_matrix",
     "IncludeLoader",

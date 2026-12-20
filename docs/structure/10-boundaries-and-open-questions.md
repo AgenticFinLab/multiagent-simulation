@@ -37,7 +37,6 @@
 | `TopologyController` 决策是 level 粒度 | 每层 `phase_collect()` 后调用 `decide()`，不是每个 Node 完成即决策 | 与 MASBS 的逐节点动态语义有粒度差异 |
 | Topology 不是深不可变 | `Topology`/`NodeSpec` 是 frozen dataclass，但嵌套的 `nodes`、player / node_actor 配置等仍是可变 dict | 按只读约定使用；不要把这些 dict 当作隔离边界 |
 | `round_envelope_routes` 只有静态声明 | `RoundSpec.round_envelope_routes` 被编译并校验，但 Simulator 不使用它自动生成 envelope；只有 controller 返回的 `RoundEnvelope` 会被注入 | 不能把它当作已接通的路由配置 |
-| `num_instances` 展开范围有限 | `expand_player_instances()` 只改写 `topology.sources` / `connections`；`nodes` / `output_ports` / `round_envelope_routes` 中的 node id 不展开 | 多实例时为这些可选字段手写展开后的 key |
 | `output_ports` / `EdgeSpec.transform` 未消费 | `output_ports` 只做编译期端口校验；`transform` 有字段但 connections 编译器不填写 | 需要后续端口生命周期实现 |
 | `environment` 字段未被内核读取 | schema 声明 `dotenv_path` / `workspace`，当前 GeneralSimulator 不读取 | 应用层自行读取或后续接线 |
 | `Payload/DataRef/DataStore` 未实现 | 仍用 `Info.payload` 直接传值 | 大数据、多模态、按需加载尚未支持 |

@@ -93,15 +93,15 @@ logger = logging.getLogger("masim.simulator")
 
 def derive_node_output_paths(
     record_root: str,
-    player_id: Optional[str] = None,
+    node_id: Optional[str] = None,
 ) -> Dict[str, Dict[str, str]]:
     """Derive NodeActor storage / checkpoint / monitoring paths from the run root.
 
     ``setting.record_path`` is the single source of truth; sibling directories
-    (``checkpoints``, ``monitoring``) are computed here so player blocks no
+    (``checkpoints``, ``monitoring``) are computed here so node definitions no
     longer repeat paths that inevitably drift apart.
 
-    ``player_id`` namespaces the *per-actor* stores. This is not cosmetic:
+    ``node_id`` namespaces the *per-actor* stores. This is not cosmetic:
     ``BlockBasedStoreManager`` keys each block by a savename that is derived
     from the record index, so N actors writing into one shared directory
     produce N identical keys and all but the last writer are silently dropped
@@ -112,9 +112,9 @@ def derive_node_output_paths(
     parent = os.path.dirname(record_root.rstrip("/")) or "."
     monitoring_root = os.path.join(parent, "monitoring")
     checkpoint_root = os.path.join(parent, "checkpoints")
-    if player_id:
-        monitoring_root = os.path.join(monitoring_root, player_id)
-        checkpoint_root = os.path.join(checkpoint_root, player_id)
+    if node_id:
+        monitoring_root = os.path.join(monitoring_root, node_id)
+        checkpoint_root = os.path.join(checkpoint_root, node_id)
     return {
         "storage": {
             "record_path": record_root,
@@ -168,14 +168,17 @@ def _clear_run_outputs(record_path: str) -> List[str]:
 
 
 def _write_run_manifest(
-    config: "SimulationConfig", simulation_id: str, record_path: str
+    config: "SimulationConfig",
+    simulation_id: str,
+    record_path: str,
+    topology: "Topology",
 ) -> None:
     """Persist a per-run provenance manifest next to the recorded data.
 
     Captures the seed, config fingerprint inputs, git revision and start
     time so that any ``EXPERIMENT/.../records`` directory is self-describing
-    and reproducible.  Never records secrets (only class paths, roles and
-    instance counts are serialised from ``players``).
+    and reproducible. Never records secrets: only template/node ids, class
+    paths, roles and names are serialised.
     """
     commit = None
     try:
@@ -188,21 +191,30 @@ def _write_run_manifest(
         commit = None
 
     manifest = {
-        "schema_version": 1,
+        "schema_version": 2,
         "simulation_id": simulation_id,
         "name": config.setting.get("name"),
         "seed": config.setting.get("seed"),
         "total_rounds": config.setting.get("total_rounds"),
         "started_at": datetime.now().isoformat(),
         "git_commit": commit,
-        "players": [
+        "player_templates": [
             {
-                "player_id": pid,
+                "player_id": template_id,
                 "class": cfg.get("class"),
-                "num_instances": cfg.get("num_instances"),
                 "role": (cfg.get("config") or {}).get("role"),
             }
-            for pid, cfg in config.players.items()
+            for template_id, cfg in config.players.items()
+        ],
+        "nodes": [
+            {
+                "node_id": node_id,
+                "name": spec.name,
+                "player": spec.player_ref,
+                "class": spec.player_class,
+                "role": spec.player_config.get("role"),
+            }
+            for node_id, spec in topology.nodes.items()
         ],
     }
     os.makedirs(record_path, exist_ok=True)
@@ -274,13 +286,13 @@ class GeneralSimulator(BaseSimulator):
 
     def _launch_node_actors(self) -> Dict[str, ray.actor.ActorHandle]:
         """
-        Create and launch NodeActors as Ray actors directly from config.
+        Create and launch one NodeActor per compiled topology node.
 
-        All players are equal - topology defines their communication targets.
-        No role-based separation; each player sends to their topology targets.
+        Each node resolves its player template through ``NodeSpec.player_ref``;
+        the node id supplies the actor identity and its name feeds PlayerConfig.
 
         Returns:
-            Dict mapping player_id -> Ray actor handle
+            Dict mapping node id -> Ray actor handle
         """
         ensure_ray(self.config.ray)
         handles = {}
@@ -303,9 +315,9 @@ class GeneralSimulator(BaseSimulator):
                 % ", ".join(sorted(unknown_options))
             )
 
-        for player_id, player_cfg in self.config.players.items():
-            player_class = load_class(player_cfg["class"])
-            config_data = copy.deepcopy(player_cfg.get("config", {}))
+        for node_id, node_spec in self.topology.nodes.items():
+            player_class = load_class(node_spec.player_class)
+            config_data = copy.deepcopy(dict(node_spec.player_config))
             seed = self.config.setting.get("seed")
             if seed is not None:
                 # setting.seed is the single source of truth for reproducibility;
@@ -313,23 +325,21 @@ class GeneralSimulator(BaseSimulator):
                 # players derive a deterministic per-agent RNG from it.
                 config_data.setdefault("extras", {})["seed"] = seed
 
-            player_config = PlayerConfig(
-                name=player_cfg["name"], **config_data
-            )
+            player_config = PlayerConfig(name=node_spec.name, **config_data)
 
             # Single source of truth for output paths: setting.record_path.
             # NodeActor storage / checkpoint / monitoring paths are derived from
-            # it here so player blocks need not repeat paths.
-            node_actor_config = copy.deepcopy(player_cfg.get("node_actor", {}))
+            # it here so node blocks need not repeat paths.
+            node_actor_config = copy.deepcopy(dict(node_spec.node_actor_config))
             record_root = self.config.setting["record_path"]
             proxy = node_actor_config.setdefault("proxy", {})
             for section, overrides in derive_node_output_paths(
-                record_root, player_id
+                record_root, node_id
             ).items():
                 proxy.setdefault(section, {}).update(overrides)
             proxy.setdefault("communication", {})
 
-            actor_name = get_actor_name(self.config.setting["name"], player_id)
+            actor_name = get_actor_name(self.config.setting["name"], node_id)
             # I/O-bound actors: do not reserve CPU scheduling slots.
             handle = RemoteNodeActor.options(
                 **actor_options,
@@ -341,10 +351,10 @@ class GeneralSimulator(BaseSimulator):
                 player_class=player_class,
                 player_config=player_config,
                 node_actor_config=node_actor_config,
-                node_spec=self.topology.nodes[player_id],
+                node_spec=node_spec,
             )
 
-            handles[player_id] = handle
+            handles[node_id] = handle
             logger.debug("    Launched: %s", actor_name)
 
         logger.info("    Launched %d actor(s)", len(handles))
@@ -356,9 +366,10 @@ class GeneralSimulator(BaseSimulator):
 
     async def setup(self) -> None:
         """
-        Set up the simulation: create and launch NodeActor Ray actors.
+        Set up the simulation: compile Topology and launch one NodeActor per node.
 
-        All players are equal - topology defines their communication.
+        Topology nodes reference reusable Player templates; the node id is the
+        runtime identity.
         """
         logger.info("Setting up simulation: %s", self.simulation_id)
 
@@ -388,7 +399,7 @@ class GeneralSimulator(BaseSimulator):
         # Setup topology connections for message passing
         self._setup_topology()
 
-        logger.info("    Total players: %d", len(self.node_actor_handles))
+        logger.info("    Total nodes: %d", len(self.node_actor_handles))
         self.status = SimulatorStatus.READY
 
         # Scaling observation: the run's shape is known here, so start the
@@ -1056,7 +1067,7 @@ class GeneralSimulator(BaseSimulator):
             self.status = SimulatorStatus.TERMINATED
             return self.history.recent
 
-        _write_run_manifest(self.config, self.simulation_id, record_path)
+        _write_run_manifest(self.config, self.simulation_id, record_path, self.topology)
 
         # NOTE: Don't accumulate all_results in memory - use self.history (HistoryBuffer)
         # Full history is already persisted via HistoryBuffer cold storage

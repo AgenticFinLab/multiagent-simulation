@@ -82,7 +82,7 @@ NodeContext 是 Node 访问 Proxy 的窄接口，不是独立模块。
 
 ## P7 · 配置边界显式校验
 
-`load_config()` 负责 `!include`、环境变量插值和 `num_instances` 展开；
+`load_config()` 负责 `!include`、环境变量插值；nodes 显式定义，不再做实例展开；
 `validate_simulation_config()` 用 pydantic 校验形状；`compile_topology()` 再对
 拓扑结构做领域校验。`run()` 与 `BaseSimulationRunner.from_config()` 都会调用
 schema 校验。
