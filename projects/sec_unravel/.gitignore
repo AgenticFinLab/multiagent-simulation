@@ -1,0 +1,3 @@
+# Ignore downloaded EDGAR filings and generated pipeline outputs.
+data/
+*.jsonl

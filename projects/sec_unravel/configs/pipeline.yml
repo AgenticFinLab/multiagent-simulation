@@ -1,0 +1,70 @@
+# SEC-Unravel Data Cleaning & Anti-Lookahead Masking Pipeline Configuration
+# Zero hardcoded paths, queries, or thresholds in Python source files.
+
+edgar:
+  user_agent: "AgenticFinLab Research contact@agenticfinlab.edu"
+  efts_url: "https://efts.sec.gov/LATEST/search-index"
+  submissions_url: "https://data.sec.gov/submissions/CIK{cik}.json"
+  archive_base: "https://www.sec.gov/Archives/edgar/data"
+  request_delay_sec: 0.16
+  timeout_sec: 30
+  max_retries: 3
+  efts_page_size: 40
+
+splits:
+  post_cutoff:
+    start_date: "2025-01-01"
+    end_date: "2026-12-31"
+  full_horizon:
+    start_date: "2024-01-01"
+    end_date: "2024-12-31"
+
+themes:
+  - name: "item303_trends"
+    query: '"Item 303" "known trends" "Form 10-K"'
+  - name: "nongaap_q100"
+    query: '"normal, recurring" "Form 10-K"'
+  - name: "goodwill_headroom"
+    query: '"goodwill" "impairment" "Form 10-K"'
+  - name: "amend_restatement"
+    query: '"amend" "Form 10-K"'
+  - name: "contingency_liquidity"
+    query: '"liquidity" "expand your disclosure" "Form 10-K"'
+  - name: "segment_agg"
+    query: '"ASC 280" "operating segments" "Form 10-K"'
+
+filter:
+  allowed_forms:
+    - "10-K"
+    - "10-Q"
+    - "20-F"
+    - "10-K/A"
+    - "10-Q/A"
+  excluded_re_forms:
+    - "Form S-1"
+    - "Form S-3"
+    - "Form S-4"
+    - "Form F-1"
+    - "Form F-3"
+    - "Registration Statement"
+  window_days: 180
+  min_substantive_chars: 600
+  max_closure_chars: 1800
+  max_extension_chars: 2000
+  max_d0_excerpt_chars: 12000
+  max_per_theme: 10
+  fetch_d0_excerpts: true
+
+masking:
+  company_token: "[COMPANY_A]"
+  ticker_token: "[TICKER_A]"
+  cik_token: "[CIK_MASKED]"
+  mask_dates: true
+  mask_entity: true
+
+output:
+  root_dir: "projects/sec_unravel/data"
+  raw_subdir: "raw_threads"
+  cleaned_subdir: "cleaned_cases"
+  masked_subdir: "masked_cases"
+  write_markdown: true
