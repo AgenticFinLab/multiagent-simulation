@@ -39,6 +39,7 @@ utils/          配置加载、HistoryBuffer、Ray 工具、旧版拓扑图/可�
 15. [14-configuration.md](14-configuration.md) — 配置文件字段、默认值与校验约定
 16. [15-masbs-template-migration.md](15-masbs-template-migration.md) — MASBS 模板到 MASim 的字段迁移对照
 17. [16-config-field-map.md](16-config-field-map.md) — 配置字段的消费模块与生效状态
+18. [17-core-audit.md](17-core-audit.md) — 核心源码审计清单、修复路线图与回归验证集
 
 ## 一句话结构
 
