@@ -335,6 +335,7 @@ def stream_sse(
     tok_in = 0
     tok_out = 0
     since_scan = 0
+    saw_done = False
 
     with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
         for raw_line in resp:
@@ -343,6 +344,7 @@ def stream_sse(
                 continue
             data_str = line[5:].strip()
             if data_str == "[DONE]":
+                saw_done = True
                 break
             try:
                 chunk = json.loads(data_str)
@@ -358,6 +360,8 @@ def stream_sse(
             if not isinstance(choices, list) or not choices:
                 continue
             choice0 = choices[0] if isinstance(choices[0], dict) else {}
+            if choice0.get("finish_reason"):
+                saw_done = True
             lp = choice0.get("logprobs")
             if isinstance(lp, dict) and isinstance(lp.get("content"), list):
                 lp_items.extend(lp["content"])
@@ -385,6 +389,8 @@ def stream_sse(
 
     full_r = "".join(r_parts)
     full_c = "".join(c_parts)
+    if not full_c.strip() or (not saw_done and not full_c.rstrip().endswith("}")):
+        raise ValueError("Incomplete SSE stream dropped before JSON completion")
     if not tok_out:
         tok_out = max(1, (len(full_r) + len(full_c)) // 4) if (full_r or full_c) else 0
     if guard is not None and allow_abort:

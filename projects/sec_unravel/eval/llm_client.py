@@ -245,7 +245,7 @@ class ChatClient:
                     try:
                         self.wait_pace()
                         if self.profile.provider == "openai":
-                            rep = self.call_openai(
+                            cand = self.call_openai(
                                 system_msg,
                                 cur_usr,
                                 want_logprobs,
@@ -253,16 +253,18 @@ class ChatClient:
                                 eval_id=eval_id,
                                 allow_abort=allow_abort,
                             )
-                            break
-                        if self.profile.provider == "anthropic":
-                            rep = self.call_anthropic(system_msg, cur_usr, cur_temp)
-                            break
-                        if self.profile.provider == "gemini":
-                            rep = self.call_gemini(system_msg, cur_usr, cur_temp)
-                            break
-                        raise ValueError(
-                            f"Unsupported provider: {self.profile.provider}"
-                        )
+                        elif self.profile.provider == "anthropic":
+                            cand = self.call_anthropic(system_msg, cur_usr, cur_temp)
+                        elif self.profile.provider == "gemini":
+                            cand = self.call_gemini(system_msg, cur_usr, cur_temp)
+                        else:
+                            raise ValueError(
+                                f"Unsupported provider: {self.profile.provider}"
+                            )
+                        if not cand.parsed:
+                            raise ValueError("Empty or unparseable JSON completion")
+                        rep = cand
+                        break
                     except err_types as exc:
                         last_err = exc
                         is_429 = (

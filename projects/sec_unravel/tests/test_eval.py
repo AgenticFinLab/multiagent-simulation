@@ -389,6 +389,7 @@ class TestEvalSuite(unittest.TestCase):
 
         streams = [
             FakeStream([b"data: " + bad_chunk + b"\n", b"data: " + tail_never + b"\n"]),
+            FakeStream([b""]),
             FakeStream([b"data: " + good_chunk + b"\n", b"data: [DONE]\n"]),
         ]
 
@@ -408,7 +409,7 @@ class TestEvalSuite(unittest.TestCase):
             self.assertEqual(rep.parsed.get("ok"), True)
             self.assertEqual(ep.cot_retries, 1)
             self.assertFalse(ep.cot_tainted)
-            self.assertEqual(len(calls), 2)
+            self.assertEqual(len(calls), 3)
             self.assertTrue(streams[0].closed)
             # Ensure stream 0 was killed mid-flight before reading tail_never!
             self.assertEqual(streams[0].idx, 1)

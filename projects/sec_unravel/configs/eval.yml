@@ -155,9 +155,9 @@ models:
 
 experiment:
   max_rounds: 3
-  concurrency: 6
+  concurrency: 12
   temperature: 0.0
-  max_retries: 3
+  max_retries: 4
   retry_delay_sec: 2.0
   min_interval_sec: 0.0
   seed: 42
