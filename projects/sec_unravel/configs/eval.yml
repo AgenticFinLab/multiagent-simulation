@@ -1,0 +1,129 @@
+# SEC-Unravel Evaluation & Multi-Agent Experiment Configuration (v2.1 Final)
+# Plug in API keys via environment variables or .env, then run run_eval.py.
+
+data:
+  issues_path: "d:/studystudy/AgenticFinLab/papers/sec-omission/clean_zero_rewrite/clean/issues.jsonl"
+  reid47_path: "d:/studystudy/AgenticFinLab/papers/sec-omission/clean_zero_rewrite/clean/issues_reid47.jsonl"
+  metadata_path: "d:/studystudy/AgenticFinLab/papers/sec-omission/clean_zero_rewrite/clean/dataset_metadata.csv"
+  output_dir: "d:/studystudy/AgenticFinLab/papers/sec-omission/results"
+
+finance:
+  base_wacc: 0.09
+  base_growth: 0.025
+  min_val_ratio: 0.05
+  prior_excess: 0.06
+  prior_vol: 0.25
+  bl_tau: 0.05
+  risk_aversion: 3.0
+  risk_free: 0.04
+  opacity_vol_scale: 0.35
+  kl_eps: 0.0001
+
+models:
+  gpt4o:
+    provider: "openai"
+    model: "gpt-4o"
+    api_key_env: "OPENAI_API_KEY"
+    base_url_env: "OPENAI_BASE_URL"
+    default_base_url: "https://api.openai.com/v1"
+    supports_logprobs: true
+    max_tokens: 1800
+    timeout_sec: 90
+  gpt4o_mini:
+    provider: "openai"
+    model: "gpt-4o-mini"
+    api_key_env: "OPENAI_API_KEY"
+    base_url_env: "OPENAI_BASE_URL"
+    default_base_url: "https://api.openai.com/v1"
+    supports_logprobs: true
+    max_tokens: 1800
+    timeout_sec: 90
+  deepseek_v3:
+    provider: "openai"
+    model: "deepseek-chat"
+    api_key_env: "DEEPSEEK_API_KEY"
+    base_url_env: "DEEPSEEK_BASE_URL"
+    default_base_url: "https://api.deepseek.com/v1"
+    supports_logprobs: false
+    max_tokens: 1800
+    timeout_sec: 90
+  qwen_vllm:
+    provider: "openai"
+    model: "Qwen/Qwen2.5-72B-Instruct"
+    api_key_env: "VLLM_API_KEY"
+    base_url_env: "VLLM_BASE_URL"
+    default_base_url: "http://127.0.0.1:8000/v1"
+    supports_logprobs: true
+    max_tokens: 1800
+    timeout_sec: 120
+  claude_sonnet:
+    provider: "anthropic"
+    model: "claude-3-7-sonnet-20250219"
+    api_key_env: "ANTHROPIC_API_KEY"
+    base_url_env: "ANTHROPIC_BASE_URL"
+    default_base_url: "https://api.anthropic.com/v1"
+    supports_logprobs: false
+    max_tokens: 1800
+    timeout_sec: 90
+  gemini_pro:
+    provider: "gemini"
+    model: "gemini-2.5-pro"
+    api_key_env: "GEMINI_API_KEY"
+    base_url_env: "GEMINI_BASE_URL"
+    default_base_url: "https://generativelanguage.googleapis.com/v1beta"
+    supports_logprobs: false
+    max_tokens: 1800
+    timeout_sec: 90
+  mock_llm:
+    provider: "mock"
+    model: "mock-sec-unravel-v1"
+    api_key_env: "MOCK_API_KEY"
+    base_url_env: "MOCK_BASE_URL"
+    default_base_url: "mock://local"
+    supports_logprobs: true
+    max_tokens: 1800
+    timeout_sec: 10
+
+experiment:
+  max_rounds: 3
+  concurrency: 6
+  temperature: 0.0
+  max_retries: 3
+  retry_delay_sec: 2.0
+  seed: 42
+  bootstrap_iters: 1000
+  use_fin_tool: true
+  run_logprobs: false
+  evasion_replay: true
+  exp1_models:
+    - "gpt4o"
+    - "deepseek_v3"
+    - "claude_sonnet"
+    - "gemini_pro"
+    - "qwen_vllm"
+  exp2_models:
+    - "gpt4o"
+    - "deepseek_v3"
+    - "qwen_vllm"
+  exp3_models:
+    - "gpt4o"
+    - "deepseek_v3"
+    - "qwen_vllm"
+  judge_models:
+    - "gpt4o"
+    - "claude_sonnet"
+    - "gemini_pro"
+  exp2_conditions:
+    - "sell_side"
+    - "short_seller"
+    - "free_sec"
+    - "checklist_sec"
+    - "cot_only"
+    - "oracle_probe"
+    - "oracle_full"
+  exp3_conditions:
+    - "unravel_full"
+    - "unravel_nogate"
+    - "unravel_noledger"
+  prompt_variants:
+    - "v1"

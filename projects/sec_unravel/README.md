@@ -41,3 +41,37 @@ python -X utf8 -m projects.sec_unravel.pipeline.run_pipeline \
 ```
 
 Generated datasets are written to `projects/sec_unravel/data/<split>/` (gitignored).
+
+---
+
+## Evaluation & Multi-Agent Unraveling Suite (`eval/`)
+
+API-ready experiment suite implementing **Exp 1 (Direct $D_0$ vs. $D_{\text{full}}$)**, **Exp 2 (Sell-Side, Short-Seller, Free-Form SEC, Checklist-SEC, CoT-Only, Oracle-SEC + Real R1 Evasion Replay)**, and **Exp 3 (`UnravelControl` Slot Gating + Cross-Round Evasion Ledger & Ablations)** over a shared deterministic financial pricing engine:
+
+- `eval/fin_engine.py`: Tool-1 forensic ratio calculator + **Campbell–Shiller Dual-Channel DCF** + **Black–Litterman Portfolio Engine** + **Log-Odds / KL Divergence / Entropy** belief updating.
+- `eval/llm_client.py`: Zero-dependency HTTP client for OpenAI-compatible (OpenAI, DeepSeek, OpenRouter, DashScope/Qwen, vLLM), Anthropic, Gemini, and offline `--mock` backends.
+- `eval/slot_control.py`: `UnravelControl` Mechanism 1 (7-slot statutory trigger & satisfaction gate) + Mechanism 2 (stateful Cross-Round Evasion Ledger & Audited Silence Routing).
+- `eval/agent_runner.py` & `eval/qa_session.py`: Concurrent multi-round runner with resumable JSONL checkpoints.
+- `eval/metric_eval.py`: Zero-judge metrics (Directed One-Sided Recovery, Overshoot, Signed `FP-Shift`, `KL-Disturbance`, Hollander Refusal Discount, Statutory Citation Exact Match, Bootstrap 95% CIs, right-censored `num_rounds` Spearman) + 3-family Judge Ensemble with Positive/Negative controls and Krippendorff's $\alpha$.
+
+### Quickstart (Plug in API Keys & Run)
+
+Configure endpoints and model aliases in [`configs/eval.yml`](configs/eval.yml) and put API keys in `.env` (e.g., `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, or `VLLM_BASE_URL`):
+
+```bash
+# 1. Offline end-to-end verification (zero API cost)
+python -X utf8 -m unittest discover -s projects/sec_unravel/tests -v
+
+# 2. Live 15-case smoke test (Exp 1 + Exp 2 + Exp 3 + Score)
+python -X utf8 -m projects.sec_unravel.eval.run_eval \
+  --config projects/sec_unravel/configs/eval.yml \
+  --stage smoke --models gpt4o --limit 15
+
+# 3. Full Exp 1 / Exp 2 / Exp 3 / Judge / Score runs (auto-resumable JSONL checkpoints)
+python -X utf8 -m projects.sec_unravel.eval.run_eval --stage exp1
+python -X utf8 -m projects.sec_unravel.eval.run_eval --stage exp2
+python -X utf8 -m projects.sec_unravel.eval.run_eval --stage exp3
+python -X utf8 -m projects.sec_unravel.eval.run_eval --stage judge
+python -X utf8 -m projects.sec_unravel.eval.run_eval --stage score
+```
+
