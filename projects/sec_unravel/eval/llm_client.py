@@ -264,6 +264,11 @@ class ChatClient:
             try:
                 rep: ChatReply | None = None
                 for attempt in range(self.max_retries):
+                    att_temp = (
+                        min(0.65, cur_temp + 0.18 * attempt)
+                        if attempt > 0
+                        else cur_temp
+                    )
                     try:
                         self.wait_pace()
                         if self.profile.provider == "openai":
@@ -271,14 +276,14 @@ class ChatClient:
                                 system_msg,
                                 cur_usr,
                                 want_logprobs,
-                                temp_override=cur_temp,
+                                temp_override=att_temp,
                                 eval_id=eval_id,
                                 allow_abort=allow_abort,
                             )
                         elif self.profile.provider == "anthropic":
-                            cand = self.call_anthropic(system_msg, cur_usr, cur_temp)
+                            cand = self.call_anthropic(system_msg, cur_usr, att_temp)
                         elif self.profile.provider == "gemini":
-                            cand = self.call_gemini(system_msg, cur_usr, cur_temp)
+                            cand = self.call_gemini(system_msg, cur_usr, att_temp)
                         else:
                             raise ValueError(
                                 f"Unsupported provider: {self.profile.provider}"
