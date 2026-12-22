@@ -46,6 +46,8 @@ Generated datasets are written to `projects/sec_unravel/data/<split>/` (gitignor
 
 ## Evaluation & Multi-Agent Unraveling Suite (`eval/`)
 
+Full research idea and experiment specification live in [`docs/01-research-idea.md`](docs/01-research-idea.md) and [`docs/02-experiment-design.md`](docs/02-experiment-design.md).
+
 API-ready experiment suite implementing **Exp 1 (Direct $D_0$ vs. $D_{\text{full}}$)**, **Exp 2 (Sell-Side, Short-Seller, Free-Form SEC, Checklist-SEC, CoT-Only, Oracle-SEC + Real R1 Evasion Replay)**, and **Exp 3 (`UnravelControl` Slot Gating + Cross-Round Evasion Ledger & Ablations)** over a shared deterministic financial pricing engine:
 
 - `eval/fin_engine.py`: Tool-1 forensic ratio calculator + **Campbell–Shiller Dual-Channel DCF** + **Black–Litterman Portfolio Engine** + **Log-Odds / KL Divergence / Entropy** belief updating.

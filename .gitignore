@@ -243,6 +243,10 @@ examples/uTests/**/*.pyc
 !tests/**
 tests/**/__pycache__/
 tests/**/*.pyc
+!projects/sec_unravel/tests/
+!projects/sec_unravel/tests/**
+projects/sec_unravel/tests/**/__pycache__/
+projects/sec_unravel/tests/**/*.pyc
 
 slides*
 !docs/slides/
