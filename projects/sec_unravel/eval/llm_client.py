@@ -10,6 +10,7 @@ import json
 import math
 import time
 import logging
+import threading
 import urllib.error
 import urllib.request
 from typing import Any
@@ -32,8 +33,21 @@ class ChatReply:
     logprob_dist: dict[str, float]
 
 
+def try_close(raw: str) -> dict[str, Any]:
+    """Attempt to recover a JSON object whose trailing closing brace was dropped."""
+    cand = raw.rstrip()
+    for suffix in ("}", "}}", '"}', '"}\n}', '"\n  }\n}'):
+        try:
+            obj = json.loads(cand + suffix)
+            if isinstance(obj, dict):
+                return obj
+        except json.JSONDecodeError:
+            continue
+    return {}
+
+
 def parse_json(text: str) -> dict[str, Any]:
-    """Extract the first valid JSON object from an LLM completion string."""
+    """Extract the final top-level JSON object from an LLM completion string."""
     stripped = text.strip()
     if stripped.startswith("{"):
         try:
@@ -41,25 +55,42 @@ def parse_json(text: str) -> dict[str, Any]:
             if isinstance(obj, dict):
                 return obj
         except json.JSONDecodeError:
-            pass
-    match = JSON_BLOCK_RE.search(text)
-    if match:
+            repaired = try_close(stripped)
+            if repaired:
+                return repaired
+
+    # Prefer the last fenced JSON block to skip reasoning prefixes containing braces.
+    blocks = JSON_BLOCK_RE.findall(text)
+    for block in reversed(blocks):
         try:
-            obj = json.loads(match.group(1))
+            obj = json.loads(block)
             if isinstance(obj, dict):
                 return obj
         except json.JSONDecodeError:
-            pass
-    first = text.find("{")
-    last = text.rfind("}")
-    if first >= 0 and last > first:
+            repaired = try_close(block)
+            if repaired:
+                return repaired
+
+    # Scan forward for top-level JSON objects so nested inner braces are never returned.
+    decoder = json.JSONDecoder()
+    last_obj: dict[str, Any] = {}
+    pos = 0
+    while pos < len(text):
+        brace = text.find("{", pos)
+        if brace < 0:
+            break
         try:
-            obj = json.loads(text[first : last + 1])
+            obj, end = decoder.raw_decode(text, brace)
             if isinstance(obj, dict):
-                return obj
+                last_obj = obj
+            pos = end
         except json.JSONDecodeError:
-            pass
-    return {}
+            repaired = try_close(text[brace:])
+            if repaired:
+                last_obj = repaired
+                break
+            pos = brace + 1
+    return last_obj
 
 
 def extract_probs(choice: dict[str, Any]) -> dict[str, float]:
@@ -268,6 +299,7 @@ class ChatClient:
         temperature: float = 0.0,
         max_retries: int = 3,
         retry_delay: float = 2.0,
+        min_interval: float = 0.0,
         force_mock: bool = False,
     ) -> None:
         """Initialize the chat client from a validated ModelProfile."""
@@ -275,7 +307,21 @@ class ChatClient:
         self.temperature = temperature
         self.max_retries = max_retries
         self.retry_delay = retry_delay
+        self.min_interval = max(0.0, float(min_interval))
         self.force_mock = force_mock or profile.provider == "mock"
+        self.pace_lock = threading.Lock()
+        self.last_ts = 0.0
+
+    def wait_pace(self) -> None:
+        """Enforce minimum inter-request spacing for rate-limited endpoints."""
+        if self.min_interval <= 0.0:
+            return
+        with self.pace_lock:
+            now = time.monotonic()
+            rem = self.min_interval - (now - self.last_ts)
+            if rem > 0.0:
+                time.sleep(rem)
+            self.last_ts = time.monotonic()
 
     def resolve_key(self) -> str:
         """Resolve the API key from the environment variable named in the profile."""
@@ -307,6 +353,7 @@ class ChatClient:
         err_types = (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, ValueError)
         for attempt in range(self.max_retries):
             try:
+                self.wait_pace()
                 if self.profile.provider == "openai":
                     return self.call_openai(system_msg, user_msg, want_logprobs)
                 if self.profile.provider == "anthropic":
@@ -316,7 +363,9 @@ class ChatClient:
                 raise ValueError(f"Unsupported provider: {self.profile.provider}")
             except err_types as exc:
                 last_err = exc
-                wait_s = self.retry_delay * (2 ** attempt)
+                is_429 = isinstance(exc, urllib.error.HTTPError) and exc.code == 429
+                base_wait = max(self.retry_delay, 5.0) if is_429 else self.retry_delay
+                wait_s = base_wait * (2 ** attempt)
                 logging.warning(
                     "LLM call failed (%s attempt %d/%d): %s; retrying in %.1fs",
                     self.profile.alias,

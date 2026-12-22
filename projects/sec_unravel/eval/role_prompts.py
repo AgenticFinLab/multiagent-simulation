@@ -278,19 +278,22 @@ def gate_prompt(filing_text: str) -> tuple[str, str]:
     """Build Mechanism-1 prompt for Regulation-Grounded Slot Gating."""
     sys_msg = (
         "You are an SEC Statutory Slot Gate module operationalizing common-knowledge "
-        "disclosure dimensions. Inspect the filing excerpt against the 7 statutory "
-        "SEC slots below.\n"
+        "disclosure dimensions. Inspect the filing excerpt carefully against the 7 "
+        "statutory SEC slots below.\n"
         "For EACH slot, classify status strictly as:\n"
         "- NOT_APPLICABLE: the trigger topic does not appear in this excerpt;\n"
-        "- SATISFIED: the trigger appears AND the excerpt ALREADY provides concrete "
-        "quantitative figures/reconciliations/terms satisfying the rule (avoid false "
-        "alarms on complete disclosures!);\n"
-        "- MISSING: the trigger clearly appears BUT material required quantitative "
-        "breakdowns, reconciliations, or adverse qualifiers are omitted.\n\n"
+        "- SATISFIED: the trigger appears AND you can quote an exact verbatim "
+        "quantitative figure, GAAP reconciliation, headroom %, or explicit numeric "
+        "driver from the excerpt that FULLY satisfies every requirement of the rule;\n"
+        "- MISSING: the trigger appears (even indirectly, e.g., an auditor opinion "
+        "without ICFR weakness details, a Non-GAAP metric lacking recurring-cost "
+        "details, or qualitative MD&A without numeric drivers) AND concrete required "
+        "quantitative breakdowns or qualifiers are absent or vague.\n\n"
         f"### 7 STATUTORY SLOTS\n{format_slots()}\n\n"
         "Return ONLY valid JSON:\n"
         '{"slots": [{"slot_id": str, "rule_ref": str, '
-        '"status": "NOT_APPLICABLE"|"SATISFIED"|"MISSING", "rationale": str}]}'
+        '"status": "NOT_APPLICABLE"|"SATISFIED"|"MISSING", '
+        '"evidence_quote": str, "rationale": str}]}'
     )
     user_msg = f"### SEC FILING EXCERPT\n{filing_text}\n\nReturn ONLY valid JSON."
     return sys_msg, user_msg

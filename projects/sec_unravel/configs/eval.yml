@@ -11,9 +11,9 @@ finance:
   base_wacc: 0.09
   base_growth: 0.025
   min_val_ratio: 0.05
-  prior_excess: 0.06
+  prior_excess: 0.04
   prior_vol: 0.25
-  bl_tau: 0.05
+  bl_tau: 0.5
   risk_aversion: 3.0
   risk_free: 0.04
   opacity_vol_scale: 0.35
@@ -74,6 +74,24 @@ models:
     supports_logprobs: false
     max_tokens: 1800
     timeout_sec: 90
+  qwen_genai:
+    provider: "openai"
+    model: "qwen-instruct"
+    api_key_env: "GENAI_API_KEY"
+    base_url_env: "GENAI_BASE_URL"
+    default_base_url: "http://127.0.0.1:5000/v1"
+    supports_logprobs: false
+    max_tokens: 4000
+    timeout_sec: 120
+  deepseek_genai:
+    provider: "openai"
+    model: "deepseek-chat"
+    api_key_env: "GENAI_API_KEY"
+    base_url_env: "GENAI_BASE_URL"
+    default_base_url: "http://127.0.0.1:5000/v1"
+    supports_logprobs: false
+    max_tokens: 4000
+    timeout_sec: 120
   mock_llm:
     provider: "mock"
     model: "mock-sec-unravel-v1"
@@ -90,6 +108,7 @@ experiment:
   temperature: 0.0
   max_retries: 3
   retry_delay_sec: 2.0
+  min_interval_sec: 0.0
   seed: 42
   bootstrap_iters: 1000
   use_fin_tool: true

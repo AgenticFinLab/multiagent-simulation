@@ -84,6 +84,7 @@ class EvalRunner:
                 temperature=exp.temperature,
                 max_retries=exp.max_retries,
                 retry_delay=exp.retry_delay_sec,
+                min_interval=exp.min_interval_sec,
                 force_mock=self.force_mock,
             )
         return self.clients[alias]

@@ -182,7 +182,8 @@ def run_bl(
     post_var = (fin_cfg.prior_vol ** 2) + (1.0 / (prior_prec + view_prec)) + opacity_var
     post_vol = math.sqrt(post_var)
 
-    raw_w = (post_excess - fin_cfg.risk_free) / (fin_cfg.risk_aversion * post_var)
+    # Prior and view are already excess returns over risk_free; do not subtract r_f twice.
+    raw_w = post_excess / (fin_cfg.risk_aversion * post_var)
     bl_weight = clamp_val(raw_w, 0.0, 1.0)
 
     if bl_weight >= 0.35 and dr <= 0.01:

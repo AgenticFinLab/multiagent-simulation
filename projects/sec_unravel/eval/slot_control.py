@@ -68,16 +68,18 @@ class EvasionLedger:
             if e.status in ("EVADED", "MISSING", "UNASKED")
         ]
 
+        if not evaded and not resolved:
+            # Gate early-stop on complete filing: return empty ledger to avoid biasing Investor.
+            return ""
         lines = [
-            f"Gate Early-Stop (Complete Filing): {self.gate_skipped_all}",
             f"Satisfied Pre-Q&A Slots: {len(satisfied)}",
             f"Resolved via Verbatim Q&A Slots: {len(resolved)}",
             f"Unresolved / Evaded Slots: {len(evaded)}",
         ]
         if not evaded:
             lines.append(
-                "AUDIT CONCLUSION: Zero unresolved material disclosure omissions "
-                "detected. Do NOT apply an opacity or refusal risk premium."
+                "AUDIT NOTE: All probed disclosure gaps were resolved with verbatim "
+                "figures below. Evaluate fundamental financial risks normally."
             )
         else:
             lines.append(
@@ -166,6 +168,10 @@ class UnravelControl:
                 raw_st = "NOT_APPLICABLE"
             if raw_st == "NOT_APPLICABLE":
                 continue
+            ev_quote = str(item.get("evidence_quote", "")).strip()
+            # Require verbatim quantitative evidence before rubber-stamping SATISFIED.
+            if raw_st == "SATISFIED" and len(ev_quote) < 12 and not self.client.force_mock:
+                raw_st = "MISSING"
             ledger.entries[sid] = SlotEntry(
                 slot_id=sid,
                 rule_ref=meta["rule_ref"],

@@ -61,6 +61,7 @@ class ExpSettings:
     temperature: float
     max_retries: int
     retry_delay_sec: float
+    min_interval_sec: float
     seed: int
     bootstrap_iters: int
     use_fin_tool: bool
@@ -154,6 +155,7 @@ def load_eval(config_path: str | pathlib.Path) -> EvalConfig:
         temperature=float(exp_raw["temperature"]),
         max_retries=int(exp_raw["max_retries"]),
         retry_delay_sec=float(exp_raw["retry_delay_sec"]),
+        min_interval_sec=float(exp_raw.get("min_interval_sec", 0.0)),
         seed=int(exp_raw["seed"]),
         bootstrap_iters=int(exp_raw["bootstrap_iters"]),
         use_fin_tool=bool(exp_raw["use_fin_tool"]),
