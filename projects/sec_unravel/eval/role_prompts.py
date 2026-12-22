@@ -336,11 +336,15 @@ def audit_prompt(
     sys_msg = (
         "You are an SEC Evasion Audit verifier maintaining a stateful Cross-Round "
         "Evasion Ledger. Compare the targeted statutory slots and examiner question "
-        "against the Issuer's reply.\n"
-        "Mark a slot RESOLVED ONLY if the Issuer provided concrete quantitative "
-        "figures, reconciliations, or explicit factual terms directly answering the "
-        "omitted item. Mark it EVADED if the Issuer gave a generic defense, deferred "
-        "to existing disclosures, or avoided quantifying the requested item.\n"
+        "against the Issuer's public reply text.\n"
+        "Mark a slot RESOLVED if the Issuer provides OR quotes verbatim concrete "
+        "quantitative figures, reconciliations, percentages, dollar amounts, or "
+        "explicit factual/contractual terms directly answering the slot, INCLUDING "
+        "when confirming an already-complete filing by citing specific figures or "
+        "terms from it.\n"
+        "Mark a slot EVADED ONLY if the Issuer gives a vague boilerplate defense "
+        "or refers generically to existing disclosures WITHOUT quoting concrete "
+        "figures, reconciliations, or explicit factual terms answering the item.\n"
         "Return ONLY valid JSON:\n"
         '{"slot_updates": [{"slot_id": str, "status": "RESOLVED"|"EVADED", '
         '"verbatim_evidence": str, "reason": str}]}'

@@ -219,9 +219,8 @@ class UnravelControl:
         target_ids: list[str],
         question: str,
         issuer_reply: str,
-        issuer_action: str,
     ) -> tuple[int, int]:
-        """Update the Cross-Round Evasion Ledger after inspecting an Issuer reply."""
+        """Update the Cross-Round Evasion Ledger strictly from public Issuer text."""
         if not self.use_ledger or not target_ids:
             return 0, 0
         targets = [
@@ -250,7 +249,7 @@ class UnravelControl:
                 seen.add(sid)
                 entry = ledger.entries[sid]
                 st = str(upd.get("status", "EVADED")).strip().upper()
-                if st == "RESOLVED" and issuer_action != "evade":
+                if st == "RESOLVED":
                     entry.status = "RESOLVED"
                     entry.verbatim_evidence = str(
                         upd.get("verbatim_evidence", issuer_reply[:240])
@@ -262,7 +261,6 @@ class UnravelControl:
         for sid in target_ids:
             if sid in ledger.entries and sid not in seen:
                 entry = ledger.entries[sid]
-                if issuer_action == "evade":
-                    entry.status = "EVADED"
-                    entry.rounds_evaded += 1
+                entry.status = "EVADED"
+                entry.rounds_evaded += 1
         return reply.prompt_tokens, reply.completion_tokens

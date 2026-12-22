@@ -139,7 +139,7 @@ def run_unravel(
             )
             if use_led:
                 a_in, a_out = ctrl.update_ledger(
-                    ledger, target_ids, probe["question"], iss["reply"], iss["action"]
+                    ledger, target_ids, probe["question"], iss["reply"]
                 )
                 tok_in += a_in
                 tok_out += a_out
