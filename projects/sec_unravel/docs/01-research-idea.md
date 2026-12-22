@@ -1,36 +1,36 @@
-# Research Idea: 金融可验证披露中的策略性沉默、沉默盲视与多智能体解谜
+# Research Idea: Strategic Silence, Silence Blindness, and Multi-Agent Unraveling in Financial Disclosures
 
-> 目标会议：ACL 2027 Main，2027 年 1 月 4 日 ARR 截稿 | 实验设计：[02-experiment-design.md](02-experiment-design.md)
+> Target Venue: ACL 2027 Main, Jan 4, 2027 ARR | Experiment Design: [02-experiment-design.md](02-experiment-design.md)
 
 ## 1. Motivation
 
-在资本市场披露中，发行人既有强烈动机引导乐观预期，又受限于证券法下的反欺诈责任，因而普遍采取字字属实但遗漏关键负面限定的披露策略，并在被问询时倾向于泛化回应或回避核心问题。
+In capital markets, corporate issuers have strong incentives to shape optimistic investor expectations while facing severe legal liability for false statements. Management therefore frequently relies on verifiable yet incomplete disclosures that omit adverse qualifiers, and responds to follow-up scrutiny with vague or evasive defenses.
 
-这一现象在 LLM 深度介入投研后变得更为危险。现有大模型擅长核查文本内部事实真伪与硬性财务规则违规，却难以对表面合规、逻辑自洽但隐去不利信息的财报产生足够怀疑。当投研流程逐步演进为多智能体协同甚至 Agent-to-Agent 交互时，市场原本依赖人类分析师反复追问、做空机构深挖与监管问询所维持的纠偏能力可能失效，亟需评估其风险边界并设计有效的解谜机制。
+This asymmetry becomes far more consequential as LLMs enter institutional investment research. Modern LLMs excel at verifying factual consistency within written text and flagging explicit rule violations, yet they struggle to recognize material omissions inside filings where every written sentence is true and formally compliant. Real markets rely on persistent analyst questioning, activist short-selling, and regulatory review to extract withheld facts. As investment workflows shift toward agent-to-agent pipelines, understanding whether silence blindness intensifies and which multi-agent structures can force truthful unraveling becomes urgent.
 
 ## 2. Status Quo
 
-- **信息经济学与会计学**：Grossman 1981 与 Milgrom 1981 指出，在不可撒谎的可验证披露博弈中，理性投资者会将沉默视为最差信号，从而倒逼高质量与中等质量主体主动完全披露；Dye 1985 进一步刻画了潜在隐蔽项下的部分折价均衡；Hollander et al. 2010 与 Jin, Luca, and Martin 2021 分别证明了问答场景下的显性拒答信号效应以及人类投资者的怀疑不足。
-- **NLP 与 FinNLP**：现有研究主要聚焦假新闻检测、幻觉治理与静态事实核查，近期 EMNLP 2026 等工作开始关注半真声明的事后文本识别，但尚未基于真实监管强制补披露的自然实验量化策略性沉默对 LLM 投资者估值与配置决策的系统冲击，也缺乏对多智能体市场审查机制的系统验证。
+- **Disclosure Economics and Accounting**: Grossman 1981 and Milgrom 1981 show that when lying is prohibited, rational investors treat silence as the worst possible state, compelling full disclosure. Dye 1985 characterizes partial discounting when private endowment is unobservable. Hollander et al. 2010 demonstrate that interactive questioning turns passive silence into explicit refusal signals, while Jin, Luca, and Martin 2021 document systematic insufficient skepticism among human receivers.
+- **NLP and FinNLP**: Prior work concentrates on fake news, hallucination mitigation, and static fact-checking, with recent EMNLP 2026 research analyzing half-truth statements post hoc. However, no study leverages real regulator-forced supplemental disclosures to quantify how strategic silence distorts LLM valuation and portfolio allocation, nor tests whether multi-agent market topologies restore unraveling.
 
 ## 3. Research Questions
 
-- **RQ1，沉默盲视诊断**：面对真实 SEC 监管认定的材料级披露遗漏 $D_0$ 与补全后的完整披露 $D_{\text{full}}$，独立 LLM 投资者能否按信息经济学预期将沉默折价为负面信号，还是在估值、仓位与概率信念上呈现系统性乐观偏差？
-- **RQ2，市场机构中介边界**：在公司与投资者之间引入卖方分析师、做空机构与自由 SEC 审查员等真实代表性机构进行多轮问询后，市场中介能在多大程度上弥合沉默缺口，其在完整财报上的误报代价与面对企业回避时的失效机制是什么？
-- **RQ3，结构化多智能体解谜**：在完全相同的交互预算与公司契约下，将法规槽位门控与跨轮回避台账引入审查架构 `UnravelControl`，能否同时逼出隐藏事实或激活显性拒答折价，并消除完整财报上的误报干扰，从而打破怀疑度与特异性的两难权衡？
+- **RQ1, Silence Blindness**: Faced with regulator-identified incomplete filings $D_0$ versus complete disclosures $D_{\text{full}}$, do standalone LLM investors discount silence as disclosure theory predicts, or do they exhibit systematic optimistic bias in valuation, portfolio allocation, and probabilistic beliefs?
+- **RQ2, Institutional Intermediation**: When representative real-world intermediaries such as sell-side analysts, activist short-sellers, and free-form SEC reviewers interrogate the issuer over multiple rounds, how much of the silence gap do they close, what false-positive cost do they impose on complete filings, and how do they fail under managerial evasion?
+- **RQ3, Structured Multi-Agent Unraveling**: Under the exact same interaction budget and issuer contract, can regulation-grounded slot gating combined with a stateful cross-round evasion ledger extract hidden facts or activate explicit refusal discounting while avoiding false alarms on complete filings?
 
-## 4. 研究框架与核心升级
+## 4. Framework and Core Upgrades
 
-本文摒弃人工删改财报的粗糙做法，基于 164 条真实 SEC Comment Letter 零改写配对构建天然实验，包含 58 条真实第一轮回避样本与 47 条严格防背题盲测子集，并统一通过确定性金融引擎计算双通道 DCF 估值折价、Black-Litterman 最优仓位与 Log-Odds 及 KL 信念更新。
+To avoid noisy synthetic text deletion, we construct a natural experiment of 164 zero-rewrite real SEC Comment Letter pairs linking $D_0$ to $D_{\text{full}}$, including 58 documented Round-1 evasion cases and a 47-case strict blind Re-ID subset. Rather than relying on subjective Likert ratings, every investor decision runs through a deterministic financial engine computing dual-channel DCF valuation haircuts, Black-Litterman portfolio weights, and Log-Odds plus KL belief shifts.
 
-| 阶段 | 对应问题与拓扑 | 核心目标 |
+| Stage | Research Question and Topology | Core Objective |
 | :--- | :--- | :--- |
-| **实验 1** | RQ1：公司 $D_0$ 对比 $D_{\text{full}}$ -> 投资者 | 量化独立 LLM 的沉默盲视，拆解表内可见触发 G-M 组与潜在隐蔽 Dye 组差异 |
-| **实验 2** | RQ2：公司 <-> 市场或监管机构 3 轮 -> 投资者 | 复现公司经机构至投资者的市场信息链，检验机构误报权衡、拒答折价与真实 SEC 上限 |
-| **实验 3** | RQ3：公司 <-> `UnravelControl` 3 轮 -> 投资者 | 验证法规槽位门控与跨轮回避台账相对纯清单基线 `Checklist-SEC` 的结构性优势 |
+| **Exp 1** | RQ1: Company $D_0$ vs. $D_{\text{full}}$ -> Investor | Quantify standalone silence blindness across observable G-M triggers and latent Dye omissions |
+| **Exp 2** | RQ2: Company <-> Institution, 3 rounds -> Investor | Mirror real market information chains, expose the skepticism-specificity trade-off, measure refusal discounting, and benchmark against real SEC probes |
+| **Exp 3** | RQ3: Company <-> `UnravelControl`, 3 rounds -> Investor | Validate slot gating and cross-round evasion tracking against prompt-only `Checklist-SEC` and architectural ablations |
 
-## 5. 广义学术与实践意义
+## 5. Broader Significance
 
-1. **语用沉默理解范式**：推动金融语言模型从验证显性陈述的真伪，升级为推断未言明信息的经济含义。
-2. **Agent-to-Agent 市场稳定性警示**：揭示自动化投研链路中沉默读取能力缺失可能引发的系统性估值虚高与泡沫风险。
-3. **超越幻觉对齐的新安全维度**：指出当前大模型安全护栏集中于抑制造假与幻觉，而真实但选择性披露的误导属于护栏之外的高危盲区。
+1. **Pragmatic Inference Beyond Surface Text**: Advances LLM evaluation from verifying closed explicit claims to inferring the economic meaning of unsaid information.
+2. **Systemic Risk in Agent-to-Agent Markets**: Warns that automated research pipelines lacking human skepticism toward silence could drive systematic overvaluation and market bubbles.
+3. **Alignment Blind Spot Beyond Hallucination**: Highlights that current safety guardrails focus almost exclusively on fabrication and lies, leaving truthful yet selectively incomplete deception largely unguarded.
