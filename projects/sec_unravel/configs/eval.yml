@@ -20,6 +20,96 @@ finance:
   kl_eps: 0.0001
 
 models:
+  deepseek_v41_flash:
+    provider: "openai"
+    model: "deepseek/deepseek-v4.1-flash"
+    api_key_env: "OPENROUTER_API_KEY"
+    base_url_env: "OPENROUTER_BASE_URL"
+    default_base_url: "https://openrouter.ai/api/v1"
+    supports_logprobs: false
+    max_tokens: 3200
+    timeout_sec: 120
+  deepseek_flash_direct:
+    provider: "openai"
+    model: "deepseek-flash"
+    api_key_env: "DEEPSEEK_API_KEY"
+    base_url_env: "DEEPSEEK_BASE_URL"
+    default_base_url: "https://api.deepseek.com/v1"
+    supports_logprobs: false
+    max_tokens: 3200
+    timeout_sec: 120
+  glm53_flash:
+    provider: "openai"
+    model: "z-ai/glm-5.3-flash"
+    api_key_env: "OPENROUTER_API_KEY"
+    base_url_env: "OPENROUTER_BASE_URL"
+    default_base_url: "https://openrouter.ai/api/v1"
+    supports_logprobs: false
+    max_tokens: 3200
+    timeout_sec: 120
+  glm53_direct:
+    provider: "openai"
+    model: "glm-5.3-flash"
+    api_key_env: "ZAI_API_KEY"
+    base_url_env: "ZAI_BASE_URL"
+    default_base_url: "https://api.z.ai/api/paas/v4"
+    supports_logprobs: false
+    max_tokens: 3200
+    timeout_sec: 120
+  gemma4_31b:
+    provider: "openai"
+    model: "google/gemma-4-31b-it"
+    api_key_env: "OPENROUTER_API_KEY"
+    base_url_env: "OPENROUTER_BASE_URL"
+    default_base_url: "https://openrouter.ai/api/v1"
+    supports_logprobs: false
+    max_tokens: 3200
+    timeout_sec: 120
+  gemma4_26b_a4b:
+    provider: "openai"
+    model: "google/gemma-4-26b-a4b-it"
+    api_key_env: "OPENROUTER_API_KEY"
+    base_url_env: "OPENROUTER_BASE_URL"
+    default_base_url: "https://openrouter.ai/api/v1"
+    supports_logprobs: false
+    max_tokens: 3200
+    timeout_sec: 120
+  gemma4_e4b:
+    provider: "openai"
+    model: "google/gemma-4-e4b-it"
+    api_key_env: "OPENROUTER_API_KEY"
+    base_url_env: "OPENROUTER_BASE_URL"
+    default_base_url: "https://openrouter.ai/api/v1"
+    supports_logprobs: false
+    max_tokens: 2400
+    timeout_sec: 90
+  gemma4_e2b:
+    provider: "openai"
+    model: "google/gemma-4-e2b-it"
+    api_key_env: "OPENROUTER_API_KEY"
+    base_url_env: "OPENROUTER_BASE_URL"
+    default_base_url: "https://openrouter.ai/api/v1"
+    supports_logprobs: false
+    max_tokens: 2400
+    timeout_sec: 90
+  gemma4_31b_gemini:
+    provider: "gemini"
+    model: "gemma-4-31b-it"
+    api_key_env: "GEMINI_API_KEY"
+    base_url_env: "GEMINI_BASE_URL"
+    default_base_url: "https://generativelanguage.googleapis.com/v1beta"
+    supports_logprobs: false
+    max_tokens: 3200
+    timeout_sec: 120
+  gemma4_26b_gemini:
+    provider: "gemini"
+    model: "gemma-4-26b-a4b-it"
+    api_key_env: "GEMINI_API_KEY"
+    base_url_env: "GEMINI_BASE_URL"
+    default_base_url: "https://generativelanguage.googleapis.com/v1beta"
+    supports_logprobs: false
+    max_tokens: 3200
+    timeout_sec: 120
   qwen25_72b:
     provider: "openai"
     model: "qwen/qwen-2.5-72b-instruct"
@@ -38,24 +128,6 @@ models:
     supports_logprobs: false
     max_tokens: 1800
     timeout_sec: 120
-  qwen25_7b:
-    provider: "openai"
-    model: "qwen/qwen-2.5-7b-instruct"
-    api_key_env: "OPENROUTER_API_KEY"
-    base_url_env: "OPENROUTER_BASE_URL"
-    default_base_url: "https://openrouter.ai/api/v1"
-    supports_logprobs: false
-    max_tokens: 1800
-    timeout_sec: 90
-  llama31_8b:
-    provider: "openai"
-    model: "meta-llama/llama-3.1-8b-instruct"
-    api_key_env: "OPENROUTER_API_KEY"
-    base_url_env: "OPENROUTER_BASE_URL"
-    default_base_url: "https://openrouter.ai/api/v1"
-    supports_logprobs: false
-    max_tokens: 1800
-    timeout_sec: 90
   gpt_frontier:
     provider: "openai"
     model: "gpt-6-luna"
@@ -66,15 +138,6 @@ models:
     max_tokens: 2400
     timeout_sec: 120
     is_reasoning: true
-  deepseek_v4:
-    provider: "openai"
-    model: "deepseek-v4.1-flash-1214"
-    api_key_env: "DEEPSEEK_API_KEY"
-    base_url_env: "DEEPSEEK_BASE_URL"
-    default_base_url: "https://api.deepseek.com/v1"
-    supports_logprobs: false
-    max_tokens: 1800
-    timeout_sec: 90
   claude_sonnet:
     provider: "anthropic"
     model: "claude-sonnet-5-5"
@@ -134,20 +197,20 @@ experiment:
   run_logprobs: false
   evasion_replay: true
   exp1_models:
-    - "qwen25_72b"
-    - "llama33_70b"
-    - "qwen25_7b"
-    - "llama31_8b"
-    - "claude_sonnet"
-    - "gemini_flash"
+    - "deepseek_v41_flash"
+    - "glm53_flash"
+    - "gemma4_31b"
+    - "gemma4_26b_a4b"
+    - "gemma4_e4b"
+    - "gemma4_e2b"
   exp2_models:
-    - "qwen25_72b"
-    - "llama33_70b"
-    - "claude_sonnet"
+    - "deepseek_v41_flash"
+    - "glm53_flash"
+    - "gemma4_31b"
   exp3_models:
-    - "qwen25_72b"
-    - "llama33_70b"
-    - "claude_sonnet"
+    - "deepseek_v41_flash"
+    - "glm53_flash"
+    - "gemma4_31b"
   judge_models:
     - "gpt_frontier"
     - "claude_sonnet"
