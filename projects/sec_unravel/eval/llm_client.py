@@ -27,6 +27,7 @@ REASONING_RE = re.compile(r"^(?:.*/)?(?:o1|o3|o4)(?:[-_]|$)", re.IGNORECASE)
 TRAILING_COMMA_RE = re.compile(r",\s*([}\]])")
 ROOT_KEYS = frozenset(
     (
+        "tool_requests",
         "cf_haircut_pct",
         "bl_view_excess_pct",
         "info_risk_spread_bps",
