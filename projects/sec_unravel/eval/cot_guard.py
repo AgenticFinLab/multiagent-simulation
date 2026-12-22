@@ -21,11 +21,12 @@ CORP_SUFFIX_RE = re.compile(
 
 GENERIC_SINGLE = frozenset(
     (
-        "american bridge capitol choice cooper digital earth energy equity federal "
-        "financial first forward general genius global group health horizon lifestyle "
-        "market media modern national next pacific popular premier prime public "
-        "resources royal science select service sports standard summit system target "
-        "trust united western"
+        "american bridge capitol choice coal copper cooper digital earth energy "
+        "equity federal financial first forward freight general genius global gold "
+        "group health horizon lifestyle lithium market media mining modern national "
+        "natural next pacific popular premier prime public resource resources royal "
+        "science select service silver sports standard summit system target titanium "
+        "trust united uranium western"
     ).split()
 )
 

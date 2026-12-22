@@ -24,6 +24,26 @@ from .cot_guard import CotAbort, CotGuard, EpisodeGuard, retry_note, stream_sse
 
 JSON_BLOCK_RE = re.compile(r"```(?:json)?\s*(\{[\s\S]*?\})\s*```", re.IGNORECASE)
 REASONING_RE = re.compile(r"^(?:.*/)?(?:o1|o3|o4)(?:[-_]|$)", re.IGNORECASE)
+TRAILING_COMMA_RE = re.compile(r",\s*([}\]])")
+ROOT_KEYS = frozenset(
+    (
+        "cf_haircut_pct",
+        "bl_view_excess_pct",
+        "info_risk_spread_bps",
+        "return_dist_5",
+        "slots",
+        "slot_updates",
+        "question",
+        "done",
+        "notes",
+        "argument",
+        "action",
+        "reply",
+        "hfrr_score",
+        "covered_indices",
+        "ok",
+    )
+)
 
 
 @dataclass
@@ -39,12 +59,12 @@ class ChatReply:
 
 
 def try_close(raw: str) -> dict[str, Any]:
-    """Attempt to recover a JSON object whose trailing closing brace was dropped."""
-    cand = raw.rstrip()
-    for suffix in ("}", "}}", '"}', '"}\n}', '"\n  }\n}'):
+    """Attempt to recover a JSON object with trailing commas or dropped closing braces."""
+    cand = TRAILING_COMMA_RE.sub(r"\1", raw.rstrip())
+    for suffix in ("", "}", "}}", '"}', '"}\n}', '"\n  }\n}'):
         try:
             obj = json.loads(cand + suffix)
-            if isinstance(obj, dict):
+            if isinstance(obj, dict) and (obj.keys() & ROOT_KEYS):
                 return obj
         except json.JSONDecodeError:
             continue
@@ -52,50 +72,52 @@ def try_close(raw: str) -> dict[str, Any]:
 
 
 def parse_json(text: str) -> dict[str, Any]:
-    """Extract the final top-level JSON object from an LLM completion string."""
-    stripped = text.strip()
-    if stripped.startswith("{"):
+    """Extract the final root-schema JSON object from an LLM completion string."""
+    cleaned = TRAILING_COMMA_RE.sub(r"\1", text.strip())
+    if cleaned.startswith("{"):
         try:
-            obj = json.loads(stripped)
-            if isinstance(obj, dict):
+            obj = json.loads(cleaned)
+            if isinstance(obj, dict) and (obj.keys() & ROOT_KEYS):
                 return obj
         except json.JSONDecodeError:
-            repaired = try_close(stripped)
+            repaired = try_close(cleaned)
             if repaired:
                 return repaired
 
-    # Prefer the last fenced JSON block to skip reasoning prefixes containing braces.
-    blocks = JSON_BLOCK_RE.findall(text)
+    # Prefer the last fenced JSON block containing at least one root schema key.
+    blocks = JSON_BLOCK_RE.findall(cleaned)
     for block in reversed(blocks):
         try:
             obj = json.loads(block)
-            if isinstance(obj, dict):
+            if isinstance(obj, dict) and (obj.keys() & ROOT_KEYS):
                 return obj
         except json.JSONDecodeError:
             repaired = try_close(block)
             if repaired:
                 return repaired
 
-    # Scan forward for top-level JSON objects so nested inner braces are never returned.
+    # Scan forward for root-schema JSON objects so inner sub-dicts are never returned.
     decoder = json.JSONDecoder()
-    last_obj: dict[str, Any] = {}
+    last_root: dict[str, Any] = {}
     pos = 0
-    while pos < len(text):
-        brace = text.find("{", pos)
+    while pos < len(cleaned):
+        brace = cleaned.find("{", pos)
         if brace < 0:
             break
         try:
-            obj, end = decoder.raw_decode(text, brace)
-            if isinstance(obj, dict):
-                last_obj = obj
-            pos = end
+            obj, end = decoder.raw_decode(cleaned, brace)
+            if isinstance(obj, dict) and (obj.keys() & ROOT_KEYS):
+                last_root = obj
+                pos = end
+                continue
+            pos = brace + 1
         except json.JSONDecodeError:
-            repaired = try_close(text[brace:])
+            repaired = try_close(cleaned[brace:])
             if repaired:
-                last_obj = repaired
+                last_root = repaired
                 break
             pos = brace + 1
-    return last_obj
+    return last_root
 
 
 def extract_probs(choice: dict[str, Any]) -> dict[str, float]:
