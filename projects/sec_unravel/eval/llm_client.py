@@ -64,7 +64,7 @@ def try_close(raw: str) -> dict[str, Any]:
     cand = TRAILING_COMMA_RE.sub(r"\1", raw.rstrip())
     for suffix in ("", "}", "}}", '"}', '"}\n}', '"\n  }\n}'):
         try:
-            obj = json.loads(cand + suffix)
+            obj = json.loads(cand + suffix, strict=False)
             if isinstance(obj, dict) and (obj.keys() & ROOT_KEYS):
                 return obj
         except json.JSONDecodeError:
@@ -77,7 +77,7 @@ def parse_json(text: str) -> dict[str, Any]:
     cleaned = TRAILING_COMMA_RE.sub(r"\1", text.strip())
     if cleaned.startswith("{"):
         try:
-            obj = json.loads(cleaned)
+            obj = json.loads(cleaned, strict=False)
             if isinstance(obj, dict) and (obj.keys() & ROOT_KEYS):
                 return obj
         except json.JSONDecodeError:
@@ -89,7 +89,7 @@ def parse_json(text: str) -> dict[str, Any]:
     blocks = JSON_BLOCK_RE.findall(cleaned)
     for block in reversed(blocks):
         try:
-            obj = json.loads(block)
+            obj = json.loads(block, strict=False)
             if isinstance(obj, dict) and (obj.keys() & ROOT_KEYS):
                 return obj
         except json.JSONDecodeError:
@@ -98,7 +98,7 @@ def parse_json(text: str) -> dict[str, Any]:
                 return repaired
 
     # Scan forward for root-schema JSON objects so inner sub-dicts are never returned.
-    decoder = json.JSONDecoder()
+    decoder = json.JSONDecoder(strict=False)
     last_root: dict[str, Any] = {}
     pos = 0
     while pos < len(cleaned):
