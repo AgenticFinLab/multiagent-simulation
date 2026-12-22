@@ -1,27 +1,30 @@
-# Research Idea: Silence Blindness and Multi-Agent Unraveling in SEC Disclosures
+# Research Idea: 金融披露中的策略性沉默、沉默盲视与多智能体解谜
 
-> **Venue**: ACL 2027 Main, Jan 4, 2027 ARR | **Corpus**: 164 zero-rewrite real SEC comment-letter pairs | **Design**: [02-experiment-design.md](02-experiment-design.md)
+> 目标会议：ACL 2027 Main，2027 年 1 月 4 日 ARR 截稿 | 配套实验设计：[02-experiment-design.md](02-experiment-design.md)
 
-## Problem
+## 1. Motivation
 
-Financial NLP focuses on checking whether written claims are true, while statement-ratio models only read aggregate GAAP totals. Neither catches regulator-identified material omissions where every written sentence is true yet adverse qualifiers are left out. In 100 of our 164 real SEC cases, GAAP totals never changed at all.
+金融场景里，公司天然有强烈动机引导甚至抬高投资者预期，但直接撒谎要承担极高的法律与监管成本。因此管理层往往倾向于对不利的负面信息避而不谈，或在被追问时打擦边球糊弄过去。
 
-## Theoretical Anchor
+这个问题在 LLM 时代会被进一步放大。大模型在核验文本是否造假、甚至按明文条款抓取违规方面都很强，但面对一份字字属实、表面合规却隐瞒坏消息的报告时，往往缺乏对沉默的识别能力。现实市场里，这类隐瞒主要靠分析师反复追问、做空机构深挖和监管机构发函问询逼出来。当未来投研流程走向 Agent-to-Agent，这种沉默盲视是否会更加严重，以及什么样的多智能体机制能够把隐藏的坏消息逼出来，是本文要回答的核心问题。
 
-- **Observable Triggers, Grossman 1981 and Milgrom 1981**: When an original filing $D_0$ already exposes a mandatory disclosure trigger such as Non-GAAP metrics or Item 303 revenue swings, silence is common knowledge and rational investors should price it as bad news.
-- **Latent Errors, Dye 1985 and Jin, Luca, and Martin 2021**: When hidden errors are unobservable from $D_0$ alone, insufficient skepticism is proven jointly by near-zero spontaneous gap recall, high confidence on $D_0$, and a sharp belief shock once $D_{\text{full}}$ appears.
-- **Refusal Salience and Pricing, Hollander et al. 2010 and Lambert, Leuz, and Verrecchia 2007**: Interactive Q&A turns passive silence into explicit refusal. Hard facts transmit through Cash-Flow News, while opacity and refusal raise Discount-Rate spread, lowering DCF fair value and Black-Litterman allocation.
+## 2. Status Quo
 
-## Three-Stage Market Topology
+- **金融经济学侧**：Grossman 1981 与 Milgrom 1981 的经典博弈论指出，在不允许撒谎的前提下，理性投资者会把避而不谈默认成最坏情况。哪怕真实情况只比预期差 1 分，拒绝披露也会被市场按最差的 5 分折价，从而倒逼管理层主动披露全量真相。后续 Dye 1985 区分了潜在隐蔽项下的部分折价，Hollander et al. 2010 证明追问会把被动沉默转化为更负面的显性拒答信号，Jin, Luca, and Martin 2021 则在实验中发现了人类接收者的怀疑不足。
+- **计算机与 FinNLP 侧**：现有工作主要集中在假新闻检测、幻觉治理和事实核查，近期 EMNLP 2026 等研究开始做半真声明的事后文本分析，但仍缺乏基于真实监管自然实验的研究，既未量化半真披露对 LLM 投资者估值和仓位的系统冲击，也未检验多智能体结构能否恢复博弈论预言的解谜机制。
 
-| Stage | Topology | Core Question and Expected Bottleneck |
+## 3. 核心思路与三阶段实验主线
+
+为避免手工删改财报过于粗糙，本文基于 164 条真实 SEC Comment Letter 零改写配对构建天然实验，包含公司最初提交的残缺披露 $D_0$ 与被监管逼出的完整披露 $D_{\text{full}}$，涵盖 58 条真实第一轮回避案例和 47 条严格防背题盲测子集。同时放弃纯主观打分，统一通过确定性金融工具衡量增量信息带来的估值、仓位与信念更新。
+
+| 阶段 | 信息拓扑结构 | 核心验证问题与预期发现 |
 | :--- | :--- | :--- |
-| **Stage 1** | Company $D_0$ vs. $D_{\text{full}}$ -> Investor | Do standalone LLM investors price silence across DCF, Black-Litterman, and KL metrics? |
-| **Stage 2** | Company <-> Real Institution, 3 rounds -> Investor | Sell-Side misses omissions, Short-Seller triggers false alarms on $D_{\text{full}}$, Free-Form SEC drifts under Round-1 evasion. |
-| **Stage 3** | Company <-> `UnravelControl`, 3 rounds -> Investor | Regulation-grounded slot gating plus a stateful evasion ledger breaks the skepticism-specificity trade-off under the same budget. |
+| **实验 1** | 公司 $D_0$ 对比 $D_{\text{full}}$ -> 投资者 | 全量披露对比选择性披露，验证 LLM 投资者在估值、仓位和概率信念上是否存在显著沉默盲视，并区分表内可见触发与潜在隐蔽两类场景。 |
+| **实验 2** | 公司 <-> 市场或监管机构 3 轮问答 -> 投资者 | 还原现实市场从公司经由机构流向投资者的信息链，引入卖方分析师、做空机构、自由 SEC 审查员与真实 SEC 上限，暴露市场机构在漏问与完整财报误报之间的两难，以及多轮回避下的追问失效。 |
+| **实验 3** | 公司 <-> `UnravelControl` 3 轮问答 -> 投资者 | 保持相同 3 轮预算与零捏造公司契约，用法规槽位满足度门控与跨轮回避台账逼出真相或触发显性拒答折价，使投资者估值向 $D_{\text{full}}$ 收敛且不冤杀完整财报。 |
 
-## Core Contributions
+## 4. 三层更广义的价值
 
-1. **`SEC-Unravel` Benchmark**: 164 hygiene-verified, `t_0`-pure, dollar-scaled, and entity-masked real SEC pairs with verbatim probes, atomic hidden facts, 58 real evasion cases, and a 47-case strict blind Re-ID subset.
-2. **Quantitative Economic Diagnosis**: Evaluates silence blindness, institutional false-positive trade-offs, Issuer refusal discounting, and Regulatory Attention vs. Hard-Fact effects through deterministic DCF, Black-Litterman, and Log-Odds plus KL metrics.
-3. **`UnravelControl` Architecture**: Operationalizes common-knowledge statutory slots and salient refusal routing, beating prompt-only `Checklist-SEC` and market baselines on $D_0$ recovery without disturbing honest $D_{\text{full}}$ valuations.
+1. **语言理解边界的拓展**：推动 LLM 从理解封闭、显性的字面陈述，迈向推断未说出口的语用沉默与隐含含义。
+2. **Agent-to-Agent 时代的系统性金融风险**：如果未来市场由 Agent 写报告、Agent 读报告，现实金融体系依赖人类研究员读取沉默和追问施压的纠偏机制就会退化，可能诱发系统性的估值虚高与资产泡沫。
+3. **现有安全对齐护栏之外的新盲区**：当前大模型对齐几乎全部围绕抓幻觉与抓说谎展开，而字字为真但选择性陈述真相的误导完全落在现有护栏之外，构成一类亟需正视的新风险。
