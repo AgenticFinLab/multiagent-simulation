@@ -50,6 +50,7 @@ class ModelProfile:
     supports_logprobs: bool
     max_tokens: int
     timeout_sec: int
+    is_reasoning: bool = False
 
 
 @dataclass(frozen=True)
@@ -146,6 +147,7 @@ def load_eval(config_path: str | pathlib.Path) -> EvalConfig:
             supports_logprobs=bool(entry["supports_logprobs"]),
             max_tokens=int(entry["max_tokens"]),
             timeout_sec=int(entry["timeout_sec"]),
+            is_reasoning=bool(entry.get("is_reasoning", False)),
         )
 
     exp_raw = raw["experiment"]

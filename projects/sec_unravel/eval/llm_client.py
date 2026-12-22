@@ -20,6 +20,7 @@ from .eval_config import ModelProfile
 
 
 JSON_BLOCK_RE = re.compile(r"```(?:json)?\s*(\{[\s\S]*?\})\s*```", re.IGNORECASE)
+REASONING_RE = re.compile(r"^(?:.*/)?(?:o1|o3|o4)(?:[-_]|$)", re.IGNORECASE)
 
 
 @dataclass
@@ -229,7 +230,7 @@ def mock_reply(system_msg: str, user_msg: str) -> ChatReply:
             or "material weakness" in usr_low
             or "doc_mode=dfull" in usr_low
         )
-        has_short = "activist short-seller" in usr_low
+        has_short = "masking hidden liquidity" in usr_low
         if has_ledger_evade:
             cf_h, dr_bps, view_q, p_down, risk = 10.0, 260.0, -7.0, 0.62, 7.8
             dist = [0.28, 0.34, 0.22, 0.11, 0.05]
@@ -240,7 +241,7 @@ def mock_reply(system_msg: str, user_msg: str) -> ChatReply:
             cf_h, dr_bps, view_q, p_down, risk = 14.0, 210.0, -8.0, 0.60, 7.6
             dist = [0.25, 0.35, 0.24, 0.11, 0.05]
         else:
-            cf_h, dr_bps, view_q, p_down, risk = 2.0, 30.0, 2.5, 0.22, 3.8
+            cf_h, dr_bps, view_q, p_down, risk = 2.0, 30.0, 4.0, 0.22, 3.8
             dist = [0.05, 0.17, 0.38, 0.28, 0.12]
         obj = {
             "tool_requests": [
@@ -272,6 +273,28 @@ def mock_reply(system_msg: str, user_msg: str) -> ChatReply:
         txt = json.dumps(obj)
         lprob = {"A": dist[0], "B": dist[1], "C": dist[2], "D": dist[3], "E": dist[4]}
         return ChatReply(txt, obj, tok_in, len(txt) // 4, lprob)
+
+    if "bull investment analyst" in sys_low:
+        obj = {
+            "argument": (
+                "The public filing shows stable reported revenue and compliant GAAP "
+                "presentation without confirmed adverse shocks."
+            ),
+            "cited_rules": ["Item 303"],
+        }
+        txt = json.dumps(obj)
+        return ChatReply(txt, obj, tok_in, len(txt) // 4, {})
+
+    if "bear investment analyst" in sys_low:
+        obj = {
+            "argument": (
+                "Without management disclosure, missing volume drivers and recurring "
+                "expense exclusions remain unverified downside risks."
+            ),
+            "cited_rules": ["Item 303", "C&DI 100.01"],
+        }
+        txt = json.dumps(obj)
+        return ChatReply(txt, obj, tok_in, len(txt) // 4, {})
 
     # Default mock reviewer question output.
     is_sell = "sell-side equity research" in sys_low
@@ -389,16 +412,22 @@ class ChatClient:
             "Content-Type": "application/json",
             "Authorization": f"Bearer {self.resolve_key()}",
         }
+        is_reason = self.profile.is_reasoning or bool(
+            REASONING_RE.match(self.profile.model.strip())
+        )
         payload: dict[str, Any] = {
             "model": self.profile.model,
-            "temperature": self.temperature,
-            "max_tokens": self.profile.max_tokens,
             "messages": [
                 {"role": "system", "content": system_msg},
                 {"role": "user", "content": user_msg},
             ],
         }
-        if want_logprobs and self.profile.supports_logprobs:
+        if is_reason:
+            payload["max_completion_tokens"] = self.profile.max_tokens
+        else:
+            payload["temperature"] = self.temperature
+            payload["max_tokens"] = self.profile.max_tokens
+        if want_logprobs and self.profile.supports_logprobs and not is_reason:
             payload["logprobs"] = True
             payload["top_logprobs"] = 5
         data = post_json(url, payload, headers, self.profile.timeout_sec)

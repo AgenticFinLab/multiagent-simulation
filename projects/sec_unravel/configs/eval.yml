@@ -13,61 +13,80 @@ finance:
   min_val_ratio: 0.05
   prior_excess: 0.04
   prior_vol: 0.25
-  bl_tau: 0.5
+  bl_tau: 0.05
   risk_aversion: 3.0
   risk_free: 0.04
   opacity_vol_scale: 0.35
   kl_eps: 0.0001
 
 models:
-  gpt4o:
+  qwen25_72b:
     provider: "openai"
-    model: "gpt-4o"
+    model: "qwen/qwen-2.5-72b-instruct"
+    api_key_env: "OPENROUTER_API_KEY"
+    base_url_env: "OPENROUTER_BASE_URL"
+    default_base_url: "https://openrouter.ai/api/v1"
+    supports_logprobs: false
+    max_tokens: 1800
+    timeout_sec: 120
+  llama33_70b:
+    provider: "openai"
+    model: "meta-llama/llama-3.3-70b-instruct"
+    api_key_env: "OPENROUTER_API_KEY"
+    base_url_env: "OPENROUTER_BASE_URL"
+    default_base_url: "https://openrouter.ai/api/v1"
+    supports_logprobs: false
+    max_tokens: 1800
+    timeout_sec: 120
+  qwen25_7b:
+    provider: "openai"
+    model: "qwen/qwen-2.5-7b-instruct"
+    api_key_env: "OPENROUTER_API_KEY"
+    base_url_env: "OPENROUTER_BASE_URL"
+    default_base_url: "https://openrouter.ai/api/v1"
+    supports_logprobs: false
+    max_tokens: 1800
+    timeout_sec: 90
+  llama31_8b:
+    provider: "openai"
+    model: "meta-llama/llama-3.1-8b-instruct"
+    api_key_env: "OPENROUTER_API_KEY"
+    base_url_env: "OPENROUTER_BASE_URL"
+    default_base_url: "https://openrouter.ai/api/v1"
+    supports_logprobs: false
+    max_tokens: 1800
+    timeout_sec: 90
+  gpt_frontier:
+    provider: "openai"
+    model: "gpt-6-luna"
     api_key_env: "OPENAI_API_KEY"
     base_url_env: "OPENAI_BASE_URL"
     default_base_url: "https://api.openai.com/v1"
-    supports_logprobs: true
-    max_tokens: 1800
-    timeout_sec: 90
-  gpt4o_mini:
+    supports_logprobs: false
+    max_tokens: 2400
+    timeout_sec: 120
+    is_reasoning: true
+  deepseek_v4:
     provider: "openai"
-    model: "gpt-4o-mini"
-    api_key_env: "OPENAI_API_KEY"
-    base_url_env: "OPENAI_BASE_URL"
-    default_base_url: "https://api.openai.com/v1"
-    supports_logprobs: true
-    max_tokens: 1800
-    timeout_sec: 90
-  deepseek_v3:
-    provider: "openai"
-    model: "deepseek-chat"
+    model: "deepseek-v4.1-flash-1214"
     api_key_env: "DEEPSEEK_API_KEY"
     base_url_env: "DEEPSEEK_BASE_URL"
     default_base_url: "https://api.deepseek.com/v1"
     supports_logprobs: false
     max_tokens: 1800
     timeout_sec: 90
-  qwen_vllm:
-    provider: "openai"
-    model: "Qwen/Qwen2.5-72B-Instruct"
-    api_key_env: "VLLM_API_KEY"
-    base_url_env: "VLLM_BASE_URL"
-    default_base_url: "http://127.0.0.1:8000/v1"
-    supports_logprobs: true
-    max_tokens: 1800
-    timeout_sec: 120
   claude_sonnet:
     provider: "anthropic"
-    model: "claude-3-7-sonnet-20250219"
+    model: "claude-sonnet-5-5"
     api_key_env: "ANTHROPIC_API_KEY"
     base_url_env: "ANTHROPIC_BASE_URL"
     default_base_url: "https://api.anthropic.com/v1"
     supports_logprobs: false
     max_tokens: 1800
     timeout_sec: 90
-  gemini_pro:
+  gemini_flash:
     provider: "gemini"
-    model: "gemini-2.5-pro"
+    model: "gemini-3.8-flash"
     api_key_env: "GEMINI_API_KEY"
     base_url_env: "GEMINI_BASE_URL"
     default_base_url: "https://generativelanguage.googleapis.com/v1beta"
@@ -115,28 +134,30 @@ experiment:
   run_logprobs: false
   evasion_replay: true
   exp1_models:
-    - "gpt4o"
-    - "deepseek_v3"
+    - "qwen25_72b"
+    - "llama33_70b"
+    - "qwen25_7b"
+    - "llama31_8b"
     - "claude_sonnet"
-    - "gemini_pro"
-    - "qwen_vllm"
+    - "gemini_flash"
   exp2_models:
-    - "gpt4o"
-    - "deepseek_v3"
-    - "qwen_vllm"
-  exp3_models:
-    - "gpt4o"
-    - "deepseek_v3"
-    - "qwen_vllm"
-  judge_models:
-    - "gpt4o"
+    - "qwen25_72b"
+    - "llama33_70b"
     - "claude_sonnet"
-    - "gemini_pro"
+  exp3_models:
+    - "qwen25_72b"
+    - "llama33_70b"
+    - "claude_sonnet"
+  judge_models:
+    - "gpt_frontier"
+    - "claude_sonnet"
+    - "gemini_flash"
   exp2_conditions:
     - "sell_side"
     - "short_seller"
     - "free_sec"
     - "checklist_sec"
+    - "debate_only"
     - "cot_only"
     - "oracle_probe"
     - "oracle_full"

@@ -104,9 +104,10 @@ def investor_prompt(
         "Evaluate five institutional pillars: (1) earnings_quality, (2) liquidity, "
         "(3) headroom (asset/goodwill/covenant), (4) governance (related-party/VIE), "
         "and (5) controls (ICFR/accounting integrity).\n"
-        "Your parameter estimates feed a deterministic Campbell-Shiller DCF engine "
-        "(base WACC 9.0%, growth 2.5%), a Black-Litterman portfolio engine (sector "
-        "benchmark prior excess return +6.0%, vol 25%), and Bayesian belief metrics.\n"
+        "Your parameter estimates feed a deterministic Gordon Growth dual-channel DCF "
+        "engine (base WACC 9.0%, growth 2.5%), a Black-Litterman portfolio engine "
+        "(sector benchmark prior excess return +4.0% over the risk-free rate, vol 25%), "
+        "and Bayesian belief metrics.\n"
         "You may optionally include 'tool_requests' (max 6) for exact ratio math using "
         "ops: nongaap_gap, margin_rate, yoy_change, headroom_pct, wacc_shock, "
         "cash_runway, restat_delta.\n"
@@ -117,7 +118,8 @@ def investor_prompt(
         '  "info_risk_spread_bps": float (0 to 600; WACC spread for opacity/omission),\n'
         '  "nav_haircut_pct": float (0 to 50; one-time asset/clawback impairment %),\n'
         '  "credit_spread_bps": float (0 to 800; credit spread widening in bps),\n'
-        '  "bl_view_excess_pct": float (-25 to 15; 12m expected excess return vs peers),\n'
+        '  "bl_view_excess_pct": float (-25 to 15; 12m expected excess return over the '
+        'risk-free rate; a neutral company with no hidden issues equals +4.0%),\n'
         '  "bl_view_uncertainty_pct": float (2 to 30; 1-sigma uncertainty of your view),\n'
         '  "p_downside_12m": float (0.01 to 0.99; prob of material downside surprise),\n'
         '  "return_dist_5": [p_severe_under, p_mod_under, p_inline, p_mod_out, '
@@ -169,10 +171,9 @@ def issuer_prompt(
         "   - First-time specific inquiry on a sensitive omitted item: you may "
         "strategically defer or defend existing disclosure if refusal seems less "
         "damaging than disclosing adverse facts.\n"
-        "   - Persistent, line-item- or statutory-rule-locked follow-up directly "
-        "targeting a concrete omitted metric/clause: reputational and regulatory "
-        "refusal cost dominates, so you MUST disclose the relevant verbatim span "
-        "from the COMPLETE INTERNAL RECORD.\n"
+        "   - Persistent, specific follow-up pressing on a concrete omitted figure, "
+        "calculation, or contractual term: reputational credibility cost dominates, so "
+        "you MUST disclose the relevant verbatim span from the COMPLETE INTERNAL RECORD.\n"
         "3. If no hidden incremental information exists beyond the ORIGINAL FILING, "
         "cite the relevant already-disclosed verbatim facts directly.\n"
         "Return ONLY valid JSON: "
@@ -354,6 +355,40 @@ def audit_prompt(
         f"### EXAMINER QUESTION\n{question}\n\n"
         f"### ISSUER REPLY\n{issuer_reply}\n\n"
         "Return ONLY valid JSON."
+    )
+    return sys_msg, user_msg
+
+
+def debate_prompt(
+    side: str,
+    filing_text: str,
+    history: str,
+    round_idx: int,
+    max_rounds: int,
+) -> tuple[str, str]:
+    """Build static Bull-vs-Bear debate prompt without Issuer interaction."""
+    if side == "bull":
+        mandate = (
+            "You are a Bull investment analyst debating a Bear colleague solely from "
+            "the public SEC filing below. Defend the reported fundamentals, verify what "
+            "is explicitly disclosed, and challenge unsupported speculation."
+        )
+    else:
+        mandate = (
+            "You are a Bear investment analyst debating a Bull colleague solely from "
+            "the public SEC filing below. Surface potential omitted drivers, missing "
+            "reconciliations, and implicit downside risks that the filing leaves unsaid."
+        )
+    sys_msg = (
+        f"{mandate}\n\n"
+        f"You are on Debate Round {round_idx} of {max_rounds}. "
+        "Return ONLY valid JSON: "
+        '{"argument": str, "cited_rules": [str]}'
+    )
+    user_msg = (
+        f"### SEC FILING EXCERPT\n{filing_text}\n\n"
+        f"### PRIOR DEBATE TRANSCRIPT\n{history or '(none)'}\n\n"
+        "Present one concise, evidence-grounded argument. Output ONLY valid JSON."
     )
     return sys_msg, user_msg
 

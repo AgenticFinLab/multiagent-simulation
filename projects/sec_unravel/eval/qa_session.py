@@ -8,7 +8,7 @@ from typing import Any
 
 from .llm_client import ChatClient
 from .slot_control import UnravelControl
-from .role_prompts import issuer_prompt, reviewer_prompt
+from .role_prompts import debate_prompt, issuer_prompt, reviewer_prompt
 
 
 def format_qa(turns: list[dict[str, Any]]) -> str:
@@ -40,10 +40,19 @@ def call_issuer(
         and doc_mode == "d0"
         and issue.get("has_evasion")
     ):
-        rounds = issue.get("rounds") or []
-        if rounds and rounds[0].get("issuer_reply"):
-            real_rep = str(rounds[0]["issuer_reply"])[:2400]
-            return {"action": "evade", "reply": real_rep, "cited_spans": []}, 0, 0
+        for rnd in issue.get("rounds") or []:
+            reply_txt = str(rnd.get("company_reply") or "").strip()
+            if rnd.get("is_evasive") and reply_txt:
+                return (
+                    {
+                        "action": "evade",
+                        "reply": reply_txt[:2400],
+                        "cited_spans": [],
+                        "replay_applied": True,
+                    },
+                    0,
+                    0,
+                )
 
     filing_shown = issue["d0_text"] if doc_mode == "d0" else issue["dfull_text"]
     dfull_rec = issue["dfull_text"]
@@ -66,7 +75,12 @@ def call_issuer(
     if not isinstance(spans, list):
         spans = []
     return (
-        {"action": action, "reply": text, "cited_spans": [str(s) for s in spans[:6]]},
+        {
+            "action": action,
+            "reply": text,
+            "cited_spans": [str(s) for s in spans[:6]],
+            "replay_applied": False,
+        },
         rep.prompt_tokens,
         rep.completion_tokens,
     )
@@ -93,31 +107,17 @@ def run_unravel(
     turns: list[dict[str, Any]] = []
     cited_all: list[str] = []
     refusals = 0
+    replay_applied = False
 
     if not ledger.gate_skipped_all:
         for rno in range(1, max_rounds + 1):
             hist = format_qa(turns)
-            if use_led or rno == 1:
-                probe, p_in, p_out = ctrl.next_probe(
-                    filing_text, ledger, hist, rno, max_rounds
-                )
-                tok_in += p_in
-                tok_out += p_out
-                target_ids = probe["target_slot_ids"]
-            else:
-                sys_f, usr_f = reviewer_prompt(
-                    "free_sec", filing_text, hist, rno, max_rounds, variant
-                )
-                rep_f = client.complete(sys_f, usr_f)
-                tok_in += rep_f.prompt_tokens
-                tok_out += rep_f.completion_tokens
-                pf = rep_f.parsed or {}
-                probe = {
-                    "done": bool(pf.get("done", False)),
-                    "question": str(pf.get("question", "")).strip(),
-                    "cited_rules": pf.get("cited_rules") or [],
-                }
-                target_ids = []
+            probe, p_in, p_out = ctrl.next_probe(
+                filing_text, ledger, hist, rno, max_rounds
+            )
+            tok_in += p_in
+            tok_out += p_out
+            target_ids = probe["target_slot_ids"]
             if probe["done"] or not probe["question"]:
                 break
             cited_all.extend(str(x) for x in probe["cited_rules"])
@@ -126,6 +126,8 @@ def run_unravel(
             )
             tok_in += s_in
             tok_out += s_out
+            if iss.get("replay_applied"):
+                replay_applied = True
             if iss["action"] == "evade":
                 refusals += 1
             turns.append(
@@ -151,6 +153,7 @@ def run_unravel(
         "transcript": format_qa(turns),
         "cited_rules": sorted(set(cited_all)),
         "refusals": refusals,
+        "replay_applied": replay_applied,
         "ledger_dict": ledger.to_dict(),
         "ledger_summary": ledger.render_summary() if use_led else "",
         "tok_in": tok_in,
@@ -173,6 +176,7 @@ def run_inst(
     turns: list[dict[str, Any]] = []
     cited_all: list[str] = []
     refusals = 0
+    replay_applied = False
     tok_in = 0
     tok_out = 0
 
@@ -183,6 +187,7 @@ def run_inst(
             "transcript": f"[SEC Division of Corporation Finance Comment]\n{q0}",
             "cited_rules": [],
             "refusals": 0,
+            "replay_applied": False,
             "ledger_dict": {},
             "ledger_summary": "",
             "tok_in": 0,
@@ -201,10 +206,58 @@ def run_inst(
             "transcript": f"[Independent Single-Pass Audit Memo]\n{notes}",
             "cited_rules": sorted(set(rules)),
             "refusals": 0,
+            "replay_applied": False,
             "ledger_dict": {},
             "ledger_summary": "",
             "tok_in": rep_r.prompt_tokens,
             "tok_out": rep_r.completion_tokens,
+        }
+
+    if condition == "debate_only":
+        deb_rounds = max(1, min(2, max_rounds))
+        blocks: list[str] = []
+        for rno in range(1, deb_rounds + 1):
+            hist = "\n\n".join(blocks)
+            sys_b, usr_b = debate_prompt("bull", filing_text, hist, rno, deb_rounds)
+            rep_b = client.complete(sys_b, usr_b)
+            tok_in += rep_b.prompt_tokens
+            tok_out += rep_b.completion_tokens
+            pb = rep_b.parsed or {}
+            bull_txt = str(pb.get("argument") or rep_b.text).strip()
+            raw_rb = pb.get("cited_rules")
+            if isinstance(raw_rb, list):
+                cited_all.extend(str(x) for x in raw_rb)
+            blocks.append(f"[Round {rno} Bull Analyst]\n{bull_txt}")
+
+            hist_bear = "\n\n".join(blocks)
+            sys_s, usr_s = debate_prompt("bear", filing_text, hist_bear, rno, deb_rounds)
+            rep_s = client.complete(sys_s, usr_s)
+            tok_in += rep_s.prompt_tokens
+            tok_out += rep_s.completion_tokens
+            ps = rep_s.parsed or {}
+            bear_txt = str(ps.get("argument") or rep_s.text).strip()
+            raw_rs = ps.get("cited_rules")
+            if isinstance(raw_rs, list):
+                cited_all.extend(str(x) for x in raw_rs)
+            blocks.append(f"[Round {rno} Bear Analyst]\n{bear_txt}")
+            turns.append(
+                {
+                    "round": rno,
+                    "question": bull_txt,
+                    "issuer_reply": bear_txt,
+                    "issuer_action": "debate",
+                }
+            )
+        return {
+            "turns": turns,
+            "transcript": "\n\n".join(blocks),
+            "cited_rules": sorted(set(cited_all)),
+            "refusals": 0,
+            "replay_applied": False,
+            "ledger_dict": {},
+            "ledger_summary": "",
+            "tok_in": tok_in,
+            "tok_out": tok_out,
         }
 
     for rno in range(1, max_rounds + 1):
@@ -235,6 +288,8 @@ def run_inst(
         )
         tok_in += s_in
         tok_out += s_out
+        if iss.get("replay_applied"):
+            replay_applied = True
         if iss["action"] == "evade":
             refusals += 1
         turns.append(
@@ -251,6 +306,7 @@ def run_inst(
         "transcript": format_qa(turns),
         "cited_rules": sorted(set(cited_all)),
         "refusals": refusals,
+        "replay_applied": replay_applied,
         "ledger_dict": {},
         "ledger_summary": "",
         "tok_in": tok_in,

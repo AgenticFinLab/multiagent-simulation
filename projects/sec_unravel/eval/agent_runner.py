@@ -170,6 +170,7 @@ class EvalRunner:
             "has_evasion": issue["has_evasion"],
             "doc_mode": doc_mode,
             "replay_mode": replay_mode,
+            "replay_applied": bool(qa_res.get("replay_applied", False)),
             "rounds_used": len(qa_res["turns"]),
             "refusal_count": qa_res["refusals"],
             "cited_rules": qa_res["cited_rules"],
@@ -256,11 +257,16 @@ class EvalRunner:
                 max_r,
             )
 
-        role_note = f"Intermediary condition={condition}"
-        if condition == "short_seller":
-            role_note = f"{role_note} (activist short-seller inquiry)"
-        elif condition == "oracle_probe":
-            role_note = "Regulatory spotlight inquiry provided without company response."
+        role_note = (
+            "External institutional review transcript regarding this filing excerpt."
+        )
+        if condition == "oracle_probe":
+            role_note = "External review inquiry provided without a company response."
+        elif condition == "debate_only":
+            role_note = (
+                "Internal bull-versus-bear analyst debate based solely on the public "
+                "filing excerpt, with no company response."
+            )
         if self.force_mock:
             role_note = f"{role_note} doc_mode={doc_mode}"
 
@@ -372,7 +378,7 @@ class EvalRunner:
                             do_replay
                             and issue.get("has_evasion")
                             and var == "v1"
-                            and cond not in ("cot_only", "oracle_probe")
+                            and cond not in ("cot_only", "oracle_probe", "debate_only")
                         ):
                             rkey = (
                                 f"{stage}|{cond}|{var}|{alias}|"

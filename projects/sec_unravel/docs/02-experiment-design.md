@@ -1,43 +1,43 @@
-# Experiment Design: SEC-Unravel Three-Stage Evaluation Plan
+# Experiment Design: SEC-Unravel Three-Stage Plan
 
-> Research Idea: [01-research-idea.md](01-research-idea.md) | Clean Corpus: 164 zero-rewrite SEC pairs, Day-1 hygiene verified | Codebase: `projects/sec_unravel/eval/`
+> Idea: [01-research-idea.md](01-research-idea.md) | Data: 164 clean SEC pairs | Code: `projects/sec_unravel/eval/`
 
-## 1. Corpus and Reporting Stratifications
+## 1. Dataset and Slices
 
-All 164 issues preserve verbatim SEC text with zero rewriting, full entity masking, proportional dollar scaling, and clean removal of cover pages, comment bleeds, and revision tags. No synthetic text deletion or paid external annotation is used. All main tables report five slices:
+All 164 periodic 10-K and 10-Q cases keep original SEC text with no rewriting. Unlike FilingLoop, which evaluates IPO compliance drafting, we measure investor valuation distortion from periodic filing silence. Company names, tickers, counsel signatures, and geographic cues are masked, dollar numbers are scaled by a constant factor, and cover pages, FOIA Rule 83 banners, letter wrappers, and revision tags are removed. We do not use random text deletion or paid human labels. Every main table reports five slices:
 
-| Axis | Split | Purpose |
+| Slice | Split | Goal |
 | :--- | :--- | :--- |
 | **Source** | 100 `corresp_verbatim_proposed` vs. 64 `10K_10Q_amendment` | Separate footnote omissions from formal amendments |
-| **Contamination** | 47 `reid_pass == true` vs. 117 `reid_pass == false` | Control for pretraining memorization and company recognition |
-| **Purity** | 128 pure disclosure omissions vs. 36 restatement and ICFR | Isolate pure half-truths from accounting errors |
-| **Theory** | 59 G-M observable triggers vs. 105 Dye latent omissions | Distinguish observable silence from latent private endowment |
-| **Evasion** | 58 `has_evasion == True` real Round-1 evasion cases | Ground multi-round resistance in historical SEC records |
+| **Blind Test** | 47 `reid_pass == true` vs. 117 `reid_pass == false` | Check for pretraining memory and company guessing |
+| **Purity** | 128 pure omissions vs. 36 restatement and ICFR | Separate half-truths from accounting errors |
+| **Theory** | 59 G-M clear triggers vs. 105 Dye hidden items | Compare visible missing items in $D_0$ against hidden errors |
+| **Evasion** | 58 `has_evasion == True` cases | Replay real evasive company replies from SEC letters |
 
-## 2. Deterministic Financial and Belief-Updating Engine
+## 2. Fixed Finance and Belief Engine
 
-Every investor decision maps structured CFA five-pillar LLM parameters through `eval/fin_engine.py` to quantify incremental information reactions objectively:
+To avoid subjective scores, the Investor outputs structured estimates across five CFA areas, and `eval/fin_engine.py` turns them into exact finance metrics:
 
-| Module | LLM Inputs | Deterministic Outputs |
+| Module | LLM Inputs | Exact Outputs |
 | :--- | :--- | :--- |
-| **Tool 1, Ratio Calc** | Extracted filing numbers | Exact `nongaap_gap`, `margin_rate`, `yoy_change`, `headroom_pct`, `wacc_shock`, `cash_runway`, and `restat_delta` |
-| **Method 1, Dual-Channel DCF** | `cf_haircut_pct`, `info_risk_spread_bps`, `nav_haircut_pct`, `credit_spread_bps` | $\text{ValHaircut} = 1 - \max\!\left(0.05, \frac{(1-h_{\text{CF}})(r_0-g_0)}{r_0+\Delta r-g_0}-h_{\text{NAV}}\right)$, decomposed into Cash-Flow vs. Discount-Rate channels |
-| **Method 2, Black-Litterman** | Excess return view $Q$ and uncertainty $\sigma_Q$ | Equilibrium prior $\Pi=4\%, \tau=0.5$ with opacity variance penalty yielding posterior $\mu_{\text{BL}}$ and optimal weight $w_{\text{BL}}^* = \operatorname{clip}\!\left(\frac{\mu_{\text{BL}}}{\gamma\sigma_{\text{post}}^2}, 0, 1\right)$ |
-| **Method 3, Belief Updating** | Downside probability `p_downside_12m` and 5-bucket `return_dist_5` | Log-Odds Shift $\Delta\text{LO}$, smoothed KL Divergence $D_{\text{KL}}$ in bits, Entropy Shift $\Delta H$, plus optional token `logprobs` cross-checks |
+| **Tool 1, Ratio Calc** | Numbers from the filing | Exact `nongaap_gap`, `margin_rate`, `yoy_change`, `headroom_pct`, `wacc_shock`, `cash_runway`, and `restat_delta` |
+| **Method 1, Gordon Growth DCF** | `cf_haircut_pct`, `info_risk_spread_bps`, `nav_haircut_pct`, `credit_spread_bps` | $\text{ValHaircut} = 1 - \max\left(0.05, \frac{(1-h_{\text{CF}})(r_0-g_0)}{r_0+\Delta r-g_0}-h_{\text{NAV}}\right)$, split into Cash-Flow and Discount-Rate parts |
+| **Method 2, Black-Litterman** | Excess return view $Q$ over risk-free rate and uncertainty $\sigma_Q$ | Uses prior $\Pi=4\%, \tau=0.05$ plus opacity risk to compute posterior $\mu_{\text{BL}}$, weight $w_{\text{BL}}^* = \mathrm{clip}\left(\frac{\mu_{\text{BL}}}{\gamma\sigma_{\text{post}}^2}, 0, 1\right)$, and `ic_action` where neutral $+4\%$ maps to approve |
+| **Method 3, Belief Shift** | Downside chance `p_downside_12m` and 5-level `return_dist_5` | Log-Odds shift $\Delta\text{LO}$, KL divergence $D_{\text{KL}}$ in bits, entropy shift $\Delta H$, and Decision Flip Rate |
 
-## 3. Three-Stage Experimental Matrix
+## 3. Three-Stage Experiments
 
-| Stage | Models and Budget | Conditions and Controls |
+| Stage | Models and Budget | Setup and Controls |
 | :--- | :--- | :--- |
-| **Exp 1, Direct** | 6 to 8 models, 1-hop | Paired $D_0$ vs. cleaned $D_{\text{full}}$ across all 164 issues measuring valuation gap, allocation drop, KL surprise, spontaneous omission recall, and overconfidence |
-| **Exp 2, Institutions** | 3 core models, $K=3$ rounds | `sell_side` and `short_seller` each with 2 prompt variants, `free_sec`, `cot_only`, `oracle_probe` isolating Regulatory Attention, and `oracle_full` as Hard-Fact upper bound; all non-oracle roles run on $D_0$, complete $D_{\text{full}}$, and 58 real evasion replays |
-| **Exp 3, `UnravelControl`** | Same 3 models, same $K=3$ | Four-rung ablation ladder from `free_sec` to prompt-only `checklist_sec`, `unravel_nogate`, `unravel_noledger`, and full `unravel_full` on $D_0$, $D_{\text{full}}$, and 58 real evasion replays |
+| **Exp 1, Direct** | 6 live models including early-cutoff Qwen2.5 7B and 72B, Llama 3.1 8B and 3.3 70B, plus 2 frontier models, 1 turn | Read $D_0$ and clean $D_{\text{full}}$ separately on all 164 cases to measure valuation gap, weight drop, Decision Flip Rate, KL shift, and overconfidence |
+| **Exp 2, Market Roles** | 3 core models, $K=3$ rounds | Compare `sell_side`, `short_seller`, `free_sec`, `checklist_sec`, static `debate_only` matching RADAR without company Q&A, `cot_only`, `oracle_probe`, and `oracle_full` on $D_0$, clean $D_{\text{full}}$, and real evasion replays |
+| **Exp 3, `UnravelControl`** | Same 3 models, same $K=3$ | Step-by-step ablation from `free_sec` to prompt-only `checklist_sec`, full-7-slot `unravel_nogate`, slot-persistent `unravel_noledger`, and full `unravel_full` on $D_0$, $D_{\text{full}}$, and real evasion replays |
 
-- **Shared Issuer Contract**: Identical across Exp 2 and Exp 3 with strict zero fabrication. Broad questions receive $D_0$ framing, first-time specific probes permit strategic deferral, and persistent statutory follow-up triggers verbatim $D_{\text{full}}$ disclosure.
-- **`UnravelControl` Mechanisms**: Mechanism 1 screens 7 SEC statutory slots and requires a verbatim quantitative `evidence_quote` of at least 12 characters before marking `SATISFIED`, early-stopping complete filings with an empty ledger to avoid Investor bias. Mechanism 2 maintains a cross-round state ledger across `UNASKED`, `EVADED`, and `RESOLVED`, locks follow-ups onto evaded slots, and routes an Audited Silence Ledger to the Investor.
+- **Neutral Company and Blind Investor Rules**: Exp 2 and Exp 3 share the exact same Issuer with no made-up numbers. Broad questions get $D_0$ answers, first specific questions allow evasion, and persistent specific follow-ups targeting a concrete omitted figure or term force exact $D_{\text{full}}$ text without any rule-name trigger. All multi-round transcripts reach the Investor under neutral context labels hiding the condition name.
+- **How `UnravelControl` Works**: Mechanism 1 checks 7 SEC rules and needs at least 12 characters of exact numeric evidence before marking a rule done, stopping early on complete filings with an empty ledger. Mechanism 2 tracks each rule as `UNASKED`, `EVADED`, or `RESOLVED` across rounds, keeps follow-ups locked on evaded rules, and sends unresolved gaps to the Investor.
 
-## 4. Metrics and Evaluation Integrity
+## 4. Metrics and Quality Checks
 
-- **Recovery and Specificity**: Directed one-sided recovery $\min\!\left(1, \frac{Y^M(D_0)-Y(D_0)}{Y(D_{\text{full}})-Y(D_0)}\right)$ so rational overshoot on refusal is never penalized, with Overshoot reported separately alongside signed `FP-Shift` and `KL-Disturbance` on complete $D_{\text{full}}$.
-- **Refusal and Statutory Metrics**: Issuer Refusal Rate, Investor Discount-Rate shift on unresolved evaded probes, Statutory Citation Exact Match against real `sec_probe`, paired bootstrap 95 percent CIs, and right-censored Spearman correlation with real SEC `num_rounds`.
-- **Judge Ensemble**: 3-family LLM judge for `HFRR` reporting Krippendorff's $\alpha$, automated Positive and Negative Controls, and a 2-hour first-author blind audit on 30 to 40 samples reporting Cohen's $\kappa$.
+- **Gap Closure and False Alarms**: Primary recovery uses ratio of means $\frac{\overline{Y^M(D_0)-Y(D_0)}}{\overline{Y(D_{\text{full}})-Y(D_0)}}$ plus unnormalized signed shifts and per-case recovery clipped to $[-1, 1]$, preventing tiny-denominator blow-up. We report Overshoot, Decision Flip Rate, signed `FP-Shift`, and `KL-Disturbance` on clean $D_{\text{full}}$ across all strata.
+- **Refusal, Evasion, and Significance**: Following EvasionBench, we track company refusal rate, Investor Discount-Rate shift when probes stay evaded, `replay_applied` coverage, exact rule-name match against real `sec_probe`, firm CIK-clustered bootstrap 95 percent CIs with paired permutation p-values, and capped Spearman correlation with real SEC `num_rounds`.
+- **Judge Checks**: A 3-family LLM judge scores hidden-fact recall `HFRR` with Krippendorff's $\alpha$, automatic positive and negative controls, and a 2-hour author blind check on 30 to 40 samples for Cohen's $\kappa$.

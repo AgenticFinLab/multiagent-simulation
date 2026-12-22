@@ -140,8 +140,8 @@ class UnravelControl:
         """Run Mechanism 1 trigger & satisfaction gate over the 7 SEC slots."""
         ledger = EvasionLedger()
         if not self.use_gating:
-            # Ablation A (w/o Slot Gating): activate core slots without satisfaction check.
-            for slot in STATUTORY_SLOTS[:4]:
+            # Ablation A (w/o Slot Gating): activate all 7 slots without satisfaction check.
+            for slot in STATUTORY_SLOTS:
                 ledger.entries[slot["slot_id"]] = SlotEntry(
                     slot_id=slot["slot_id"],
                     rule_ref=slot["rule_ref"],

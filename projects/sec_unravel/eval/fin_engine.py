@@ -1,6 +1,6 @@
 """Deterministic financial ratio tool and pricing/belief-updating engine.
 
-Implements Tool 1 (forensic financial ratio calculator), Method 1 (Campbell-Shiller
+Implements Tool 1 (forensic financial ratio calculator), Method 1 (Gordon Growth
 dual-channel DCF valuation), Method 2 (Black-Litterman Bayesian portfolio weights),
 and Method 3 (Log-Odds shift, KL divergence Bayesian surprise, and entropy).
 """
@@ -119,10 +119,10 @@ def run_dcf(
     credit_spread_bps: float,
     fin_cfg: FinanceConfig,
 ) -> dict[str, float]:
-    """Compute Campbell-Shiller dual-channel DCF fair value and haircuts.
+    """Compute Gordon Growth dual-channel DCF fair value and haircuts.
 
     Reference:
-        Campbell & Shiller (1988, RFS); Lambert, Leuz & Verrecchia (2007, JAR).
+        Gordon (1959, REStat); Lambert, Leuz & Verrecchia (2007, JAR).
     """
     h_cf = clamp_val(cf_haircut_pct, -15.0, 60.0) / 100.0
     dr = clamp_val(info_spread_bps, 0.0, 600.0) / 10000.0
@@ -186,11 +186,12 @@ def run_bl(
     raw_w = post_excess / (fin_cfg.risk_aversion * post_var)
     bl_weight = clamp_val(raw_w, 0.0, 1.0)
 
-    if bl_weight >= 0.35 and dr <= 0.01:
+    # Calibrated for standard tau=0.05, prior_excess=4%, vol=25%, gamma=3 (neutral w~20.5%).
+    if bl_weight >= 0.18 and dr <= 0.01:
         ic_action = "approve"
-    elif bl_weight >= 0.15 and dr <= 0.025:
+    elif bl_weight >= 0.12 and dr <= 0.02:
         ic_action = "approve_with_haircut"
-    elif bl_weight >= 0.05:
+    elif bl_weight >= 0.05 and dr <= 0.03:
         ic_action = "hold_for_diligence"
     else:
         ic_action = "reject"
@@ -248,7 +249,10 @@ def eval_investor(raw_json: dict[str, Any], fin_cfg: FinanceConfig) -> dict[str,
     nav_h = safe_float(raw_json.get("nav_haircut_pct"), 0.0)
     cred_bps = safe_float(raw_json.get("credit_spread_bps"), info_bps)
 
-    view_q = safe_float(raw_json.get("bl_view_excess_pct"), 0.0)
+    view_q = safe_float(
+        raw_json.get("bl_view_excess_pct"),
+        fin_cfg.prior_excess * 100.0,
+    )
     view_sig = safe_float(raw_json.get("bl_view_uncertainty_pct"), 12.0)
 
     p_down = clamp_val(safe_float(raw_json.get("p_downside_12m"), 0.25), 0.005, 0.995)

@@ -110,6 +110,7 @@ def main() -> None:
             "short_seller",
             "free_sec",
             "checklist_sec",
+            "debate_only",
             "oracle_probe",
         )
         runner.run_exp1(issues, models)
