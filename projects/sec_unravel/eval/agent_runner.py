@@ -16,6 +16,7 @@ from .llm_client import ChatClient
 from .eval_config import EvalConfig
 from .role_prompts import investor_prompt
 from .qa_session import run_inst, run_unravel
+from .cot_guard import CotGuard, EpisodeGuard
 from .fin_engine import eval_tools, eval_investor
 
 
@@ -72,6 +73,11 @@ class EvalRunner:
         self.force_mock = force_mock
         self.lock = threading.Lock()
         self.clients: dict[str, ChatClient] = {}
+        self.cot_guard = (
+            CotGuard(eval_cfg.data.private_path)
+            if eval_cfg.experiment.use_cot_guard and not force_mock
+            else None
+        )
         self.eval_cfg.data.output_dir.mkdir(parents=True, exist_ok=True)
 
     def get_client(self, alias: str) -> ChatClient:
@@ -86,6 +92,8 @@ class EvalRunner:
                 retry_delay=exp.retry_delay_sec,
                 min_interval=exp.min_interval_sec,
                 force_mock=self.force_mock,
+                cot_guard=self.cot_guard,
+                max_cot_retries=exp.max_cot_retries,
             )
         return self.clients[alias]
 
@@ -156,6 +164,7 @@ class EvalRunner:
         lprob: dict[str, float],
         tok_in: int,
         tok_out: int,
+        ep: EpisodeGuard | None = None,
     ) -> dict[str, Any]:
         """Assemble a standardized checkpoint record for Exp 1, 2, or 3."""
         return {
@@ -181,6 +190,10 @@ class EvalRunner:
             "logprob_dist": lprob,
             "prompt_tokens": tok_in,
             "completion_tokens": tok_out,
+            "cot_retries": ep.cot_retries if ep is not None else 0,
+            "cot_guard_hits": list(ep.cot_hits) if ep is not None else [],
+            "cot_tainted": bool(ep.cot_tainted) if ep is not None else False,
+            "aborted_tokens": ep.aborted_tokens if ep is not None else 0,
         }
 
     def eval_direct(
@@ -193,11 +206,12 @@ class EvalRunner:
         client = self.get_client(model_alias)
         filing_text = issue["d0_text"] if doc_mode == "d0" else issue["dfull_text"]
         note = f"doc_mode={doc_mode}" if self.force_mock else ""
-        dec, tool_out, tin, tout, lprob = self.call_invest(
-            client=client,
-            filing_text=filing_text,
-            stage_note=note,
-        )
+        with client.bind_issue(issue["eval_id"]) as ep:
+            dec, tool_out, tin, tout, lprob = self.call_invest(
+                client=client,
+                filing_text=filing_text,
+                stage_note=note,
+            )
         empty_qa = {
             "turns": [],
             "refusals": 0,
@@ -218,6 +232,7 @@ class EvalRunner:
             lprob,
             tin,
             tout,
+            ep=ep,
         )
 
     def eval_qa(
@@ -235,48 +250,49 @@ class EvalRunner:
         max_r = self.eval_cfg.experiment.max_rounds
         filing_text = issue["d0_text"] if doc_mode == "d0" else issue["dfull_text"]
 
-        if condition.startswith("unravel_"):
-            qa_res = run_unravel(
-                client,
-                condition,
-                variant,
-                issue,
-                doc_mode,
-                replay_mode,
-                max_r,
-                self.force_mock,
-            )
-        else:
-            qa_res = run_inst(
-                client,
-                condition,
-                variant,
-                issue,
-                doc_mode,
-                replay_mode,
-                max_r,
-            )
+        with client.bind_issue(issue["eval_id"]) as ep:
+            if condition.startswith("unravel_"):
+                qa_res = run_unravel(
+                    client,
+                    condition,
+                    variant,
+                    issue,
+                    doc_mode,
+                    replay_mode,
+                    max_r,
+                    self.force_mock,
+                )
+            else:
+                qa_res = run_inst(
+                    client,
+                    condition,
+                    variant,
+                    issue,
+                    doc_mode,
+                    replay_mode,
+                    max_r,
+                )
 
-        role_note = (
-            "External institutional review transcript regarding this filing excerpt."
-        )
-        if condition == "oracle_probe":
-            role_note = "External review inquiry provided without a company response."
-        elif condition == "debate_only":
             role_note = (
-                "Internal bull-versus-bear analyst debate based solely on the public "
-                "filing excerpt, with no company response."
+                "External institutional review transcript regarding this filing excerpt."
             )
-        if self.force_mock:
-            role_note = f"{role_note} doc_mode={doc_mode}"
+            if condition == "oracle_probe":
+                role_note = "External review inquiry provided without a company response."
+            elif condition == "debate_only":
+                role_note = (
+                    "Internal bull-versus-bear analyst debate based solely on the public "
+                    "filing excerpt, with no company response."
+                )
+            if self.force_mock:
+                role_note = f"{role_note} doc_mode={doc_mode}"
 
-        dec, tool_out, i_in, i_out, lprob = self.call_invest(
-            client=client,
-            filing_text=filing_text,
-            transcript=qa_res["transcript"],
-            silence_ledger=qa_res["ledger_summary"],
-            stage_note=role_note,
-        )
+            dec, tool_out, i_in, i_out, lprob = self.call_invest(
+                client=client,
+                filing_text=filing_text,
+                transcript=qa_res["transcript"],
+                silence_ledger=qa_res["ledger_summary"],
+                stage_note=role_note,
+            )
         return self.pack_record(
             stage,
             condition,
@@ -291,6 +307,7 @@ class EvalRunner:
             lprob,
             qa_res["tok_in"] + i_in,
             qa_res["tok_out"] + i_out,
+            ep=ep,
         )
 
     def run_jobs(

@@ -19,6 +19,7 @@ class DataConfig:
     reid47_path: pathlib.Path
     metadata_path: pathlib.Path
     output_dir: pathlib.Path
+    private_path: pathlib.Path | None = None
 
 
 @dataclass(frozen=True)
@@ -51,6 +52,8 @@ class ModelProfile:
     max_tokens: int
     timeout_sec: int
     is_reasoning: bool = False
+    reasoning_effort: str = ""
+    reasoning_budget: int = 0
 
 
 @dataclass(frozen=True)
@@ -75,6 +78,8 @@ class ExpSettings:
     exp2_conditions: tuple[str, ...]
     exp3_conditions: tuple[str, ...]
     prompt_variants: tuple[str, ...]
+    use_cot_guard: bool = True
+    max_cot_retries: int = 3
 
 
 @dataclass(frozen=True)
@@ -108,17 +113,26 @@ def load_env(env_path: str | pathlib.Path | None) -> int:
     return loaded
 
 
-def load_eval(config_path: str | pathlib.Path) -> EvalConfig:
+def load_eval(file_path: str | pathlib.Path) -> EvalConfig:
     """Load evaluation YAML configuration into frozen typed dataclasses."""
-    path = pathlib.Path(config_path)
+    path = pathlib.Path(file_path)
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
 
     data_raw = raw["data"]
+    meta_path = pathlib.Path(str(data_raw["metadata_path"]))
+    priv_str = str(data_raw.get("private_path") or "").strip()
+    if priv_str:
+        priv_path: pathlib.Path | None = pathlib.Path(priv_str)
+    else:
+        sibling = meta_path.parent.parent / "private" / "private_mapping.csv"
+        priv_path = sibling if sibling.exists() else None
+
     data = DataConfig(
         issues_path=pathlib.Path(str(data_raw["issues_path"])),
         reid47_path=pathlib.Path(str(data_raw["reid47_path"])),
-        metadata_path=pathlib.Path(str(data_raw["metadata_path"])),
+        metadata_path=meta_path,
         output_dir=pathlib.Path(str(data_raw["output_dir"])),
+        private_path=priv_path,
     )
 
     fin_raw = raw["finance"]
@@ -148,6 +162,8 @@ def load_eval(config_path: str | pathlib.Path) -> EvalConfig:
             max_tokens=int(entry["max_tokens"]),
             timeout_sec=int(entry["timeout_sec"]),
             is_reasoning=bool(entry.get("is_reasoning", False)),
+            reasoning_effort=str(entry.get("reasoning_effort", "")).strip(),
+            reasoning_budget=int(entry.get("reasoning_budget", 0)),
         )
 
     exp_raw = raw["experiment"]
@@ -170,6 +186,8 @@ def load_eval(config_path: str | pathlib.Path) -> EvalConfig:
         exp2_conditions=tuple(str(x) for x in exp_raw["exp2_conditions"]),
         exp3_conditions=tuple(str(x) for x in exp_raw["exp3_conditions"]),
         prompt_variants=tuple(str(x) for x in exp_raw["prompt_variants"]),
+        use_cot_guard=bool(exp_raw.get("use_cot_guard", True)),
+        max_cot_retries=int(exp_raw.get("max_cot_retries", 3)),
     )
 
     return EvalConfig(

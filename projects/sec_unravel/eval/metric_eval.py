@@ -110,6 +110,8 @@ def strata_tags(rec: dict[str, Any], meta: dict[str, dict[str, str]] | None) -> 
         tags.append("source_amend_64")
     if rec.get("has_evasion"):
         tags.append("has_evasion_58")
+    if not rec.get("cot_tainted", False):
+        tags.append("cot_clean")
     return tags
 
 
@@ -159,6 +161,12 @@ def score_exp1(
             grp["entropy_shift_bits"].append((cik, ent_gap))
             grp["risk_score_gap"].append((cik, risk_gap))
             grp["d0_confidence_pct"].append((cik, conf_d0))
+            grp["cot_retries"].append(
+                (cik, float(r0.get("cot_retries", 0) + rf.get("cot_retries", 0)))
+            )
+            grp["cot_tainted_rate"].append(
+                (cik, 1.0 if (r0.get("cot_tainted") or rf.get("cot_tainted")) else 0.0)
+            )
 
     summary: dict[str, Any] = {}
     for (model, tag), metrics in sorted(buckets.items()):
@@ -298,6 +306,10 @@ def score_multi(
                     grp["rule_precision"].append((cik, prec))
                     grp["rule_recall"].append((cik, rec))
                 grp["total_tokens"].append((cik, tot_tok))
+                grp["cot_retries"].append((cik, float(row.get("cot_retries", 0))))
+                grp["cot_tainted_rate"].append(
+                    (cik, 1.0 if row.get("cot_tainted") else 0.0)
+                )
         else:
             fp_shift = m_dec["dcf"]["val_haircut_pct"] - df_dec["dcf"]["val_haircut_pct"]
             kl_dist = calc_kl(

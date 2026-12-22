@@ -284,6 +284,7 @@ def eval_investor(raw_json: dict[str, Any], fin_cfg: FinanceConfig) -> dict[str,
             "risk_score": round(risk_val, 2),
             "confidence_pct": round(conf_val, 2),
         },
+        "cot_trace": str(raw_json.get("cot_trace", "")).strip()[:800],
         "key_concerns": [str(c) for c in concerns[:10]],
         "pillars": raw_json.get("pillars") if isinstance(raw_json.get("pillars"), dict) else {},
         "raw_params": {

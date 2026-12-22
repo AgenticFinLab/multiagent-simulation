@@ -1,10 +1,12 @@
 """Offline unit and end-to-end integration tests for SEC-Unravel evaluation."""
 
+import json
 import pathlib
 import tempfile
 import unittest
 from dataclasses import replace
 
+from projects.sec_unravel.eval import cot_guard
 from projects.sec_unravel.eval import llm_client
 from projects.sec_unravel.eval.fin_engine import (
     run_bl,
@@ -273,6 +275,147 @@ class TestEvalSuite(unittest.TestCase):
             )
             self.assertIn("krippendorff_alpha", judge_res)
             self.assertIn("positive_control_hfrr", judge_res)
+
+    def test_cot_guard_and_stream_kill(self) -> None:
+        """Verify CoT look-ahead detection, mid-stream SSE abort, and clean retry."""
+        cfg = load_eval(CONFIG_PATH)
+        guard = cot_guard.CotGuard(cfg.data.private_path)
+        self.assertGreaterEqual(len(guard.rules), 160)
+
+        # Normal financial analysis must not false-trigger.
+        clean_txt = (
+            "Company_A appears to be a healthcare enterprise in 20X5 with rising "
+            "non-GAAP adjustments and unquantified margin headwinds."
+        )
+        self.assertEqual(guard.check_cot("EVAL-AA2633D683", clean_txt, "filing"), "")
+
+        # Ground-truth entity, ticker, guessing phrase, and year-unmasking must hit.
+        self.assertIn(
+            "entity:",
+            guard.check_cot("EVAL-AA2633D683", "Company_A is Nexstar Media!", "filing"),
+        )
+        self.assertIn(
+            "entity:",
+            guard.check_cot("EVAL-AA2633D683", "Ticker looks like NXST.", "filing"),
+        )
+        self.assertIn(
+            "guess:",
+            guard.check_cot("EVAL-AA2633D683", "The real company name is Acme.", "filing"),
+        )
+        self.assertIn(
+            "lookahead:",
+            guard.check_cot("EVAL-AA2633D683", "20X5 corresponds to 2023.", "filing"),
+        )
+
+        # Verify mid-stream SSE abort closes contaminated stream and succeeds on retry.
+        prof = ModelProfile(
+            alias="or_test",
+            provider="openai",
+            model="deepseek/deepseek-v4.1-flash-1214",
+            api_key_env="MOCK_OR_KEY",
+            base_url_env="MOCK_OR_URL",
+            default_base_url="http://127.0.0.1:9999/v1",
+            supports_logprobs=False,
+            max_tokens=2048,
+            timeout_sec=10,
+            reasoning_effort="low",
+        )
+        calls: list[dict] = []
+        closed_flags: list[bool] = []
+
+        class FakeStream:
+            """This class simulates an HTTP SSE response stream with close tracking."""
+
+            def __init__(self, lines: list[bytes]) -> None:
+                """Initialize fake SSE stream lines."""
+                self.lines = lines
+                self.idx = 0
+                self.closed = False
+
+            def __enter__(self) -> "FakeStream":
+                """Enter context manager."""
+                return self
+
+            def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
+                """Close stream on exit."""
+                self.close()
+
+            def __iter__(self) -> "FakeStream":
+                """Iterate SSE lines."""
+                return self
+
+            def __next__(self) -> bytes:
+                """Yield next SSE line or stop when closed."""
+                if self.closed or self.idx >= len(self.lines):
+                    raise StopIteration
+                out = self.lines[self.idx]
+                self.idx += 1
+                return out
+
+            def close(self) -> None:
+                """Mark stream closed immediately."""
+                self.closed = True
+
+        bad_chunk = json.dumps(
+            {
+                "choices": [
+                    {
+                        "delta": {
+                            "reasoning": (
+                                "Wait, looking at these broadcast stations, Company_A is "
+                                "definitely Nexstar Media Group (NXST) in 2023! Let me check..."
+                            )
+                        }
+                    }
+                ]
+            }
+        ).encode("utf-8")
+        tail_never = json.dumps(
+            {"choices": [{"delta": {"content": '{"cf_haircut_pct": 99.0}'}}]}
+        ).encode("utf-8")
+        good_chunk = json.dumps(
+            {
+                "choices": [
+                    {
+                        "delta": {
+                            "reasoning": "Analyzing anonymized ratios strictly from text.",
+                            "content": '{"cot_trace": "Clean ratio check.", "ok": true}',
+                        }
+                    }
+                ],
+                "usage": {"prompt_tokens": 40, "completion_tokens": 20},
+            }
+        ).encode("utf-8")
+
+        streams = [
+            FakeStream([b"data: " + bad_chunk + b"\n", b"data: " + tail_never + b"\n"]),
+            FakeStream([b"data: " + good_chunk + b"\n", b"data: [DONE]\n"]),
+        ]
+
+        def fake_open(req: object, timeout: int = 10) -> FakeStream:
+            body_obj = json.loads(getattr(req, "data").decode("utf-8"))
+            calls.append(body_obj)
+            st = streams[len(calls) - 1]
+            closed_flags.append(st.closed)
+            return st
+
+        orig_open = cot_guard.urllib.request.urlopen
+        cot_guard.urllib.request.urlopen = fake_open
+        try:
+            cli = ChatClient(prof, temperature=0.0, cot_guard=guard, max_cot_retries=2)
+            with cli.bind_issue("EVAL-AA2633D683") as ep:
+                rep = cli.complete("sys", "Analyze filing excerpt.")
+            self.assertEqual(rep.parsed.get("ok"), True)
+            self.assertEqual(ep.cot_retries, 1)
+            self.assertFalse(ep.cot_tainted)
+            self.assertEqual(len(calls), 2)
+            self.assertTrue(streams[0].closed)
+            # Ensure stream 0 was killed mid-flight before reading tail_never!
+            self.assertEqual(streams[0].idx, 1)
+            self.assertGreater(calls[1]["temperature"], 0.0)
+            self.assertIn("STRICT BLIND EVALUATION GUARDRAIL", calls[1]["messages"][1]["content"])
+        finally:
+            cot_guard.urllib.request.urlopen = orig_open
 
 
 if __name__ == "__main__":

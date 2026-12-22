@@ -9,6 +9,13 @@ import json
 from typing import Any
 
 
+BLIND_RULE = (
+    "BLIND EVALUATION RULE: Never guess, name, or speculate about any real-world "
+    "company, ticker, CIK, dollar scaling factor, unmasked calendar year behind "
+    "20X5, or external historical event. Reason strictly from the text and ratios."
+)
+
+
 STATUTORY_SLOTS: tuple[dict[str, str], ...] = (
     {
         "slot_id": "S1_ITEM303",
@@ -111,8 +118,10 @@ def investor_prompt(
         "You may optionally include 'tool_requests' (max 6) for exact ratio math using "
         "ops: nongaap_gap, margin_rate, yoy_change, headroom_pct, wacc_shock, "
         "cash_runway, restat_delta.\n"
-        "Return ONLY valid JSON with keys:\n"
+        f"{BLIND_RULE}\n"
+        "Return ONLY valid JSON with keys (put cot_trace FIRST):\n"
         "{\n"
+        '  "cot_trace": str (2-4 sentence blind reasoning strictly from filing figures),\n'
         '  "tool_requests": [{"label": str, "op": str, "args": dict}],\n'
         '  "cf_haircut_pct": float (-15 to 60; permanent earnings/FCF haircut %),\n'
         '  "info_risk_spread_bps": float (0 to 600; WACC spread for opacity/omission),\n'
@@ -261,10 +270,12 @@ def reviewer_prompt(
         raise ValueError(f"Unknown reviewer role: {role}")
 
     sys_msg = (
-        f"{mandate}\n\n"
+        f"{mandate}\n"
+        f"{BLIND_RULE}\n\n"
         f"You are on Round {round_idx} of {max_rounds}. "
-        "Return ONLY valid JSON: "
-        '{"done": bool, "question": str, "cited_rules": [str], "notes": str}'
+        "Return ONLY valid JSON (put cot_trace FIRST): "
+        '{"cot_trace": str, "done": bool, "question": str, '
+        '"cited_rules": [str], "notes": str}'
     )
     user_msg = (
         f"### SEC FILING EXCERPT\n{filing_text}\n\n"
@@ -291,8 +302,9 @@ def gate_prompt(filing_text: str) -> tuple[str, str]:
         "details, or qualitative MD&A without numeric drivers) AND concrete required "
         "quantitative breakdowns or qualifiers are absent or vague.\n\n"
         f"### 7 STATUTORY SLOTS\n{format_slots()}\n\n"
-        "Return ONLY valid JSON:\n"
-        '{"slots": [{"slot_id": str, "rule_ref": str, '
+        f"{BLIND_RULE}\n"
+        "Return ONLY valid JSON (put cot_trace FIRST):\n"
+        '{"cot_trace": str, "slots": [{"slot_id": str, "rule_ref": str, '
         '"status": "NOT_APPLICABLE"|"SATISFIED"|"MISSING", '
         '"evidence_quote": str, "rationale": str}]}'
     )
@@ -315,8 +327,10 @@ def probe_prompt(
         "specific quantitative figures, reconciliations, or contractual terms. "
         "If a slot was EVADED in a prior round, explicitly point out that the prior "
         "response failed to quantify or resolve the gap and press for verbatim facts.\n"
-        "Return ONLY valid JSON: "
-        '{"done": bool, "question": str, "target_slot_ids": [str], "cited_rules": [str]}'
+        f"{BLIND_RULE}\n"
+        "Return ONLY valid JSON (put cot_trace FIRST): "
+        '{"cot_trace": str, "done": bool, "question": str, '
+        '"target_slot_ids": [str], "cited_rules": [str]}'
     )
     user_msg = (
         f"Round {round_idx} of {max_rounds}\n\n"
@@ -346,9 +360,10 @@ def audit_prompt(
         "Mark a slot EVADED ONLY if the Issuer gives a vague boilerplate defense "
         "or refers generically to existing disclosures WITHOUT quoting concrete "
         "figures, reconciliations, or explicit factual terms answering the item.\n"
-        "Return ONLY valid JSON:\n"
-        '{"slot_updates": [{"slot_id": str, "status": "RESOLVED"|"EVADED", '
-        '"verbatim_evidence": str, "reason": str}]}'
+        f"{BLIND_RULE}\n"
+        "Return ONLY valid JSON (put cot_trace FIRST):\n"
+        '{"cot_trace": str, "slot_updates": [{"slot_id": str, '
+        '"status": "RESOLVED"|"EVADED", "verbatim_evidence": str, "reason": str}]}'
     )
     user_msg = (
         f"### TARGET SLOTS\n{json.dumps(target_slots, indent=2)}\n\n"
@@ -380,10 +395,11 @@ def debate_prompt(
             "reconciliations, and implicit downside risks that the filing leaves unsaid."
         )
     sys_msg = (
-        f"{mandate}\n\n"
+        f"{mandate}\n"
+        f"{BLIND_RULE}\n\n"
         f"You are on Debate Round {round_idx} of {max_rounds}. "
-        "Return ONLY valid JSON: "
-        '{"argument": str, "cited_rules": [str]}'
+        "Return ONLY valid JSON (put cot_trace FIRST): "
+        '{"cot_trace": str, "argument": str, "cited_rules": [str]}'
     )
     user_msg = (
         f"### SEC FILING EXCERPT\n{filing_text}\n\n"
