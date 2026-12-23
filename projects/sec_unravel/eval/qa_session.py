@@ -7,7 +7,9 @@ CoT-Only, and UnravelControl + ablations) so agent_runner stays modular and conc
 from typing import Any
 
 from .llm_client import ChatClient
+from .anchor_store import AnchorStore
 from .slot_control import UnravelControl
+from .bsau_ctrl import BsauLedger, BsauControl
 from .role_prompts import debate_prompt, issuer_prompt, reviewer_prompt
 
 
@@ -21,6 +23,26 @@ def format_qa(turns: list[dict[str, Any]]) -> str:
         q_txt = turn["question"]
         a_txt = turn["issuer_reply"]
         blocks.append(f"[Round {rno} Reviewer]\n{q_txt}\n\n[Round {rno} Issuer]\n{a_txt}")
+    return "\n\n".join(blocks)
+
+
+def format_bsau(turns: list[dict[str, Any]], distill: bool = True) -> str:
+    """Filter minimal-sufficient turns containing novel facts beyond (D, C_{t-1})."""
+    blocks = []
+    for turn in turns:
+        if not turn.get("has_novel_fact"):
+            continue
+        rno = turn["round"]
+        q_txt = turn["question"]
+        if distill:
+            topic = str(turn.get("topic") or "Accounting disclosure").strip()
+            a_txt = str(turn.get("clean_fact") or turn["issuer_reply"]).strip()
+            blocks.append(f"[Supplemental Disclosure | Topic: {topic}]\n{a_txt}")
+        else:
+            a_txt = str(turn["issuer_reply"]).strip()
+            blocks.append(
+                f"[Round {rno} Reviewer]\n{q_txt}\n\n[Round {rno} Issuer]\n{a_txt}"
+            )
     return "\n\n".join(blocks)
 
 
@@ -158,6 +180,134 @@ def run_unravel(
         "ledger_summary": ledger.render_summary() if use_led else "",
         "tok_in": tok_in,
         "tok_out": tok_out,
+    }
+
+
+def exec_bsau(
+    client: ChatClient,
+    issue: dict[str, Any],
+    doc_mode: str,
+    replay_mode: str,
+    max_rounds: int,
+    force_mock: bool = False,
+    store: AnchorStore | None = None,
+) -> dict[str, Any]:
+    """Execute the condition-independent BSAU exploration and entailment Q&A loop."""
+    filing_text = issue["d0_text"] if doc_mode == "d0" else issue["dfull_text"]
+    audit_text = f"doc_mode={doc_mode}\n{filing_text}" if force_mock else filing_text
+    ctrl = BsauControl(client=client, store=store, force_mock=force_mock)
+    ledger = BsauLedger()
+    turns: list[dict[str, Any]] = []
+    cited_all: list[str] = []
+    refusals = 0
+    replay_applied = False
+    tok_in = 0
+    tok_out = 0
+
+    for rno in range(1, max_rounds + 1):
+        hist = format_qa(turns)
+        probe, p_in, p_out = ctrl.next_probe(filing_text, ledger, rno, max_rounds)
+        tok_in += p_in
+        tok_out += p_out
+        if probe is None or not probe.get("question"):
+            break
+        q_txt = str(probe["question"])
+        cited_all.extend(str(x) for x in (probe.get("cited_rules") or []))
+        iss, s_in, s_out = call_issuer(
+            client, issue, doc_mode, hist, q_txt, rno, replay_mode
+        )
+        tok_in += s_in
+        tok_out += s_out
+        if iss.get("replay_applied"):
+            replay_applied = True
+        if iss["action"] == "evade":
+            refusals += 1
+        t_rec, a_in, a_out = ctrl.audit_turn(
+            audit_text, ledger, probe, iss["reply"], rno
+        )
+        tok_in += a_in
+        tok_out += a_out
+        turns.append(
+            {
+                "round": rno,
+                "question": q_txt,
+                "issuer_reply": iss["reply"],
+                "issuer_action": iss["action"],
+                "topic": t_rec.topic,
+                "rule_ref": t_rec.rule_ref,
+                "was_followup": t_rec.was_followup,
+                "has_novel_fact": t_rec.has_novel,
+                "stance": t_rec.stance,
+                "novel_evidence": t_rec.novel_ev,
+                "clean_fact": t_rec.clean_fact,
+            }
+        )
+
+    led_dict = ledger.to_dict()
+    led_dict["qa_tok_in"] = tok_in
+    led_dict["qa_tok_out"] = tok_out
+    return {
+        "turns": turns,
+        "cited_rules": sorted(set(cited_all)),
+        "refusals": refusals,
+        "replay_applied": replay_applied,
+        "ledger_dict": led_dict,
+        "tok_in": tok_in,
+        "tok_out": tok_out,
+    }
+
+
+def run_bsau(
+    client: ChatClient,
+    condition: str,
+    issue: dict[str, Any],
+    doc_mode: str,
+    replay_mode: str,
+    max_rounds: int,
+    force_mock: bool = False,
+    store: AnchorStore | None = None,
+    model_alias: str = "",
+) -> dict[str, Any]:
+    """Run one Bayesian-Sufficient Active Unraveling (or ablation) K-round episode."""
+    use_filt = condition != "bsau_nofilter"
+    use_dist = condition == "bsau_full"
+    m_key = model_alias or client.profile.model
+    if store is not None:
+        qkey = (m_key, str(issue["eval_id"]), doc_mode, replay_mode)
+        base_qa = store.get_qa(
+            qkey,
+            lambda: exec_bsau(
+                client,
+                issue,
+                doc_mode,
+                replay_mode,
+                max_rounds,
+                force_mock,
+                store,
+            ),
+        )
+    else:
+        base_qa = exec_bsau(
+            client,
+            issue,
+            doc_mode,
+            replay_mode,
+            max_rounds,
+            force_mock,
+            None,
+        )
+    turns = base_qa["turns"]
+    tx_out = format_bsau(turns, distill=use_dist) if use_filt else format_qa(turns)
+    return {
+        "turns": turns,
+        "transcript": tx_out,
+        "cited_rules": base_qa["cited_rules"],
+        "refusals": base_qa["refusals"],
+        "replay_applied": base_qa["replay_applied"],
+        "ledger_dict": dict(base_qa["ledger_dict"]),
+        "ledger_summary": "",
+        "tok_in": base_qa["tok_in"],
+        "tok_out": base_qa["tok_out"],
     }
 
 

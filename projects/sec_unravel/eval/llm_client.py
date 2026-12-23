@@ -44,7 +44,7 @@ ROOT_KEYS = frozenset(
         "reply",
         "hfrr_score",
         "covered_indices",
-        "ok",
+        "atomic_question", "has_independent_gap", "has_novel_fact", "stance", "ok",
     )
 )
 

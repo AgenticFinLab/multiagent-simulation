@@ -8,9 +8,10 @@ import json
 import logging
 import argparse
 
+from .bilateral_eval import select_pilot
 from .eval_config import load_env, load_eval
 from .agent_runner import EvalRunner, load_issues
-from .metric_eval import load_jsonl, run_judges, score_all
+from .metric_eval import load_meta, load_jsonl, run_judges, score_all, score_multi
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -26,7 +27,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--stage",
         type=str,
         required=True,
-        choices=("smoke", "exp1", "exp2", "exp3", "judge", "score"),
+        choices=(
+            "smoke",
+            "pilot20",
+            "bsau",
+            "exp1",
+            "exp2",
+            "exp3",
+            "judge",
+            "score",
+        ),
         help="Execution stage to run.",
     )
     parser.add_argument(
@@ -123,6 +133,66 @@ def main() -> None:
             ("v1",),
         )
         score_all(eval_cfg, eval_cfg.data.output_dir / "metrics_summary.json")
+        return
+
+    if args.stage == "pilot20":
+        out_dir = eval_cfg.data.output_dir
+        models = pick_models(ov_models, ("deepseek_v41_flash",), args.mock)
+        conds = ov_conds or ("bsau_full",)
+        exp1_rows = load_jsonl(out_dir / "exp1_results.jsonl")
+        exp3_rows = load_jsonl(out_dir / "exp3_results.jsonl")
+        ref_model = "deepseek_v41_flash" if not args.mock else models[0]
+        strata = select_pilot(issues, exp1_rows, exp3_rows, model_alias=ref_model)
+        chosen = set(strata["all_20"])
+        pilot_issues = [r for r in issues if r["eval_id"] in chosen]
+        logging.info(
+            "Selected %d stratified pilot issues across 4 categories for %s",
+            len(pilot_issues),
+            ",".join(models),
+        )
+        p_out = runner.run_multi(
+            "exp3",
+            pilot_issues,
+            models,
+            conds,
+            ("v1",),
+            out_name="exp3_bsau_pilot.jsonl",
+        )
+        pilot_rows = load_jsonl(p_out)
+        sub_e1 = [r for r in exp1_rows if r["eval_id"] in chosen]
+        by_id = {r["eval_id"]: r for r in pilot_issues}
+        meta = load_meta(eval_cfg.data.metadata_path)
+        summary = {
+            "pilot_strata": strata,
+            "pilot_rows": len(pilot_rows),
+            "scores": score_multi(
+                sub_e1,
+                pilot_rows,
+                by_id,
+                meta=meta,
+                iters=exp.bootstrap_iters,
+                seed=exp.seed,
+            ),
+        }
+        spath = out_dir / "exp3_bsau_pilot_summary.json"
+        spath.write_text(
+            json.dumps(summary, indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        logging.info("Wrote BSAU pilot20 summary to %s", str(spath))
+        return
+
+    if args.stage == "bsau":
+        models = pick_models(ov_models, exp.exp3_models, args.mock)
+        conds = ov_conds or ("bsau_full", "bsau_nodistill", "bsau_nofilter")
+        runner.run_multi(
+            "exp3",
+            issues,
+            models,
+            conds,
+            ("v1",),
+            out_name="exp3_bsau_results.jsonl",
+        )
         return
 
     if args.stage == "exp1":

@@ -17,6 +17,98 @@ def build_mock(
     usr_low = user_msg.lower()
     tok_in = max(50, len(system_msg + user_msg) // 4)
 
+    if "distilling a frozen regulatory" in sys_low:
+        is_r1 = "### current round\nround 1" in usr_low
+        closed_sec = usr_low.split("### already closed topics (do not revisit)")[-1].split(
+            "### prior exploration summary"
+        )[0]
+        if is_r1:
+            obj_a: dict[str, Any] = {
+                "cot_trace": "Unconditional Round-1 single-focus atomic distillation.",
+                "has_independent_gap": True,
+                "topic": "Segment margin drivers",
+                "rule_ref": "Reg S-K Item 303",
+                "atomic_question": (
+                    "Please quantify the volume versus price/mix components of the "
+                    "20X5 revenue change under Item 303."
+                ),
+            }
+        elif (
+            "segment margin drivers" in closed_sec
+            and "non-gaap ebitda reconciliation" not in closed_sec
+            and "second_gap" in usr_low
+        ):
+            obj_a = {
+                "cot_trace": "Pivoting to second independent Non-GAAP gap in excerpt.",
+                "has_independent_gap": True,
+                "topic": "Non-GAAP EBITDA reconciliation",
+                "rule_ref": "Item 10(e)",
+                "atomic_question": (
+                    "Please provide the quantitative reconciliation of Adjusted EBITDA "
+                    "to GAAP net income for 20X5 under Item 10(e)."
+                ),
+            }
+        else:
+            obj_a = {
+                "cot_trace": "No further independent material gap beyond closed topics.",
+                "has_independent_gap": False,
+                "topic": "",
+                "rule_ref": "",
+                "atomic_question": "",
+            }
+        txt = json.dumps(obj_a)
+        return txt, obj_a, tok_in, len(txt) // 4, {}
+
+    if "semantic entailment auditor" in sys_low:
+        d_sec = usr_low.split("### sec filing excerpt (d)")[-1].split(
+            "### prior disclosed facts"
+        )[0]
+        reply_sec = usr_low.split("### issuer reply (a_t)")[-1]
+        is_full = "doc_mode=dfull" in d_sec
+        is_bnd = (
+            is_full
+            or "matches the original filing" in reply_sec
+            or "no additional" in reply_sec
+            or "does not contain" in reply_sec
+        )
+        is_evade = (
+            "sufficient" in reply_sec or "defer" in reply_sec
+        ) and not is_bnd
+        if is_bnd:
+            has_nov = False
+            stance = "direct_boundary"
+            cfact = ""
+            nev = ""
+            fup = ""
+        elif is_evade:
+            has_nov = False
+            stance = "evasive_deflection"
+            cfact = ""
+            nev = ""
+            fup = (
+                "Please quantify the exact volume and price/mix components of the "
+                "20X5 change under Item 303."
+            )
+        else:
+            has_nov = True
+            stance = "substantive_answer"
+            cfact = (
+                "Verbatim supplemental figures from complete record show material "
+                "recurring cost adjustments and adverse trend headwinds."
+            )
+            nev = "Recurring cost adjustments and adverse trend headwinds."
+            fup = ""
+        obj_e = {
+            "cot_trace": "Audited relative-to-(D, C_{t-1}) entailment and stance.",
+            "has_novel_fact": has_nov,
+            "novel_evidence": nev,
+            "stance": stance,
+            "clean_fact": cfact,
+            "followup_question": fup,
+        }
+        txt = json.dumps(obj_e)
+        return txt, obj_e, tok_in, len(txt) // 4, {}
+
     if "statutory slot gate" in sys_low:
         is_full = "doc_mode=dfull" in usr_low or (
             "reconciliation" in usr_low and "gaap" in usr_low
@@ -118,7 +210,7 @@ def build_mock(
     if "institutional financial investor" in sys_low:
         has_ledger_evade = (
             "unresolved / evaded slots" in usr_low and "evaded" in usr_low
-        )
+        ) or ("verified unresolved disclosure gaps" in usr_low)
         has_full_cue = (
             "verbatim supplemental" in usr_low
             or "restatement" in usr_low
