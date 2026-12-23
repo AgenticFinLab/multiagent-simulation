@@ -48,9 +48,8 @@ models:
     base_url_env: "OPENROUTER_BASE_URL"
     default_base_url: "https://openrouter.ai/api/v1"
     supports_logprobs: false
-    max_tokens: 6400
+    max_tokens: 4800
     timeout_sec: 120
-    reasoning_budget: 1024
   gemma3_12b:
     provider: "openai"
     model: "google/gemma-3-12b-it"
@@ -78,7 +77,6 @@ models:
     supports_logprobs: false
     max_tokens: 4800
     timeout_sec: 120
-    reasoning_budget: 1024
   qwen25_72b:
     provider: "openai"
     model: "qwen/qwen-2.5-72b-instruct"
@@ -155,7 +153,7 @@ models:
 
 experiment:
   max_rounds: 3
-  concurrency: 18
+  concurrency: 16
   temperature: 0.0
   max_retries: 4
   retry_delay_sec: 2.0
