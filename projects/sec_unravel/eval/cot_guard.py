@@ -8,9 +8,12 @@ import re
 import csv
 import json
 import pathlib
-import urllib.request
+import threading
 from typing import Any
 from dataclasses import field, dataclass
+
+import requests
+from requests.adapters import HTTPAdapter
 
 
 CORP_SUFFIX_RE = re.compile(
@@ -314,6 +317,24 @@ class CotGuard:
         return ""
 
 
+SESSION_LOCK = threading.Lock()
+HTTP_SESSION: requests.Session | None = None
+
+
+def get_session() -> requests.Session:
+    """Return a process-wide persistent Keep-Alive HTTP session with connection pooling."""
+    global HTTP_SESSION
+    if HTTP_SESSION is None:
+        with SESSION_LOCK:
+            if HTTP_SESSION is None:
+                sess = requests.Session()
+                adapter = HTTPAdapter(pool_connections=32, pool_maxsize=32)
+                sess.mount("https://", adapter)
+                sess.mount("http://", adapter)
+                HTTP_SESSION = sess
+    return HTTP_SESSION
+
+
 def stream_sse(
     url: str,
     payload: dict[str, Any],
@@ -324,11 +345,10 @@ def stream_sse(
     prompt_text: str,
     allow_abort: bool = True,
 ) -> tuple[str, str, int, int, dict[str, Any]]:
-    """Stream an OpenAI-compatible SSE completion and abort immediately on CoT leak."""
+    """Stream an OpenAI-compatible SSE completion via Keep-Alive pool and abort on CoT leak."""
     stream_body = dict(payload)
     stream_body["stream"] = True
-    raw_bytes = json.dumps(stream_body).encode("utf-8")
-    req = urllib.request.Request(url, data=raw_bytes, headers=headers, method="POST")
+    sess = get_session()
 
     r_parts: list[str] = []
     c_parts: list[str] = []
@@ -338,9 +358,22 @@ def stream_sse(
     since_scan = 0
     saw_done = False
 
-    with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
-        for raw_line in resp:
-            line = raw_line.decode("utf-8", "replace").strip()
+    with sess.post(
+        url,
+        json=stream_body,
+        headers=headers,
+        stream=True,
+        timeout=(15, timeout_sec),
+    ) as resp:
+        resp.raise_for_status()
+        for raw_line in resp.iter_lines(chunk_size=256):
+            if not raw_line:
+                continue
+            line = (
+                raw_line.decode("utf-8", "replace").strip()
+                if isinstance(raw_line, bytes)
+                else str(raw_line).strip()
+            )
             if not line or not line.startswith("data:"):
                 continue
             data_str = line[5:].strip()

@@ -331,6 +331,7 @@ class TestEvalSuite(unittest.TestCase):
                 self.lines = lines
                 self.idx = 0
                 self.closed = False
+                self.status_code = 200
 
             def __enter__(self) -> "FakeStream":
                 """Enter context manager."""
@@ -339,6 +340,14 @@ class TestEvalSuite(unittest.TestCase):
             def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
                 """Close stream on exit."""
                 self.close()
+
+            def raise_for_status(self) -> None:
+                """Simulate HTTP 200 OK status verification."""
+                return None
+
+            def iter_lines(self, chunk_size: int = 256) -> "FakeStream":
+                """Return line iterator over simulated SSE bytes."""
+                return self
 
             def __iter__(self) -> "FakeStream":
                 """Iterate SSE lines."""
@@ -393,15 +402,26 @@ class TestEvalSuite(unittest.TestCase):
             FakeStream([b"data: " + good_chunk + b"\n", b"data: [DONE]\n"]),
         ]
 
-        def fake_open(req: object, timeout: int = 10) -> FakeStream:
-            body_obj = json.loads(getattr(req, "data").decode("utf-8"))
-            calls.append(body_obj)
-            st = streams[len(calls) - 1]
-            closed_flags.append(st.closed)
-            return st
+        class FakeSession:
+            """This class simulates a persistent requests.Session pool for testing."""
 
-        orig_open = cot_guard.urllib.request.urlopen
-        cot_guard.urllib.request.urlopen = fake_open
+            def post(
+                self,
+                url: str,
+                json: dict | None = None,
+                headers: dict | None = None,
+                stream: bool = True,
+                timeout: object = None,
+            ) -> FakeStream:
+                """Record outgoing JSON body and return next fake SSE stream."""
+                calls.append(dict(json or {}))
+                st = streams[len(calls) - 1]
+                closed_flags.append(st.closed)
+                return st
+
+        fake_sess = FakeSession()
+        orig_get = cot_guard.get_session
+        cot_guard.get_session = lambda: fake_sess
         try:
             cli = ChatClient(prof, temperature=0.0, cot_guard=guard, max_cot_retries=2)
             with cli.bind_issue("EVAL-AA2633D683") as ep:
@@ -416,7 +436,7 @@ class TestEvalSuite(unittest.TestCase):
             self.assertGreater(calls[1]["temperature"], 0.0)
             self.assertIn("STRICT BLIND EVALUATION GUARDRAIL", calls[1]["messages"][1]["content"])
         finally:
-            cot_guard.urllib.request.urlopen = orig_open
+            cot_guard.get_session = orig_get
 
 
 if __name__ == "__main__":

@@ -17,6 +17,8 @@ import urllib.request
 from typing import Any, Iterator
 from dataclasses import dataclass
 
+import requests
+
 from .mock_llm import build_mock
 from .eval_config import ModelProfile
 from .cot_guard import CotAbort, CotGuard, EpisodeGuard, retry_note, stream_sse
@@ -244,6 +246,7 @@ class ChatClient:
         cot_limit = self.max_cot_retries if self.cot_guard is not None else 0
         last_hit = ""
         err_types = (
+            requests.RequestException,
             urllib.error.URLError,
             urllib.error.HTTPError,
             TimeoutError,
@@ -295,9 +298,15 @@ class ChatClient:
                         break
                     except err_types as exc:
                         last_err = exc
-                        is_429 = (
+                        req_429 = (
+                            isinstance(exc, requests.HTTPError)
+                            and exc.response is not None
+                            and exc.response.status_code == 429
+                        )
+                        url_429 = (
                             isinstance(exc, urllib.error.HTTPError) and exc.code == 429
                         )
+                        is_429 = req_429 or url_429
                         base_wait = (
                             max(self.retry_delay, 5.0) if is_429 else self.retry_delay
                         )
