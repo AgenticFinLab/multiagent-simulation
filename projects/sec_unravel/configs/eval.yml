@@ -95,6 +95,26 @@ models:
     supports_logprobs: false
     max_tokens: 2400
     timeout_sec: 120
+  claude-haiku-5.5:
+    provider: "openai"
+    model: "anthropic/claude-haiku-5.5"
+    api_key_env: "OPENROUTER_API_KEY"
+    base_url_env: "OPENROUTER_BASE_URL"
+    default_base_url: "https://openrouter.ai/api/v1"
+    supports_logprobs: false
+    max_tokens: 2400
+    timeout_sec: 90
+    reasoning_effort: "low"
+  gpt-6-luna:
+    provider: "openai"
+    model: "openai/gpt-6-luna"
+    api_key_env: "OPENROUTER_API_KEY"
+    base_url_env: "OPENROUTER_BASE_URL"
+    default_base_url: "https://openrouter.ai/api/v1"
+    supports_logprobs: false
+    max_tokens: 900
+    timeout_sec: 90
+    reasoning_effort: "low"
   gpt_frontier:
     provider: "openai"
     model: "gpt-6-luna"
@@ -180,9 +200,8 @@ experiment:
     - "glm53_flash"
     - "gemma4_26b_a4b"
   judge_models:
-    - "gpt_frontier"
-    - "claude_sonnet"
-    - "gemini_flash"
+    - "claude-haiku-5.5"
+    - "gpt-6-luna"
   exp2_conditions:
     - "sell_side"
     - "short_seller"

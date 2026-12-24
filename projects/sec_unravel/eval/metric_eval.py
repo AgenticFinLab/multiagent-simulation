@@ -13,9 +13,8 @@ import pathlib
 from typing import Any
 from collections import defaultdict
 
-from .llm_client import ChatClient
 from .eval_config import EvalConfig
-from .role_prompts import judge_prompt
+from .judge_runner import run_judges
 from .fin_engine import calc_kl, safe_float
 from .bilateral_eval import voi_diag, add_exp1, add_multi
 from .stat_utils import boot_ci, ratio_ci, calc_alpha, calc_recov, spearman_r
@@ -345,76 +344,6 @@ def score_multi(
         }
         out[label] = entry
     return out
-
-
-def run_judges(
-    eval_cfg: EvalConfig,
-    multi_rows: list[dict[str, Any]],
-    issues_by_id: dict[str, dict[str, Any]],
-    force_mock: bool = False,
-    control_n: int = 10,
-) -> dict[str, Any]:
-    """Run 3-family Judge Ensemble with Positive/Negative controls and alpha."""
-    judges = eval_cfg.experiment.judge_models
-    if force_mock:
-        judges = ("mock_llm", "mock_llm", "mock_llm")
-    clients = [
-        ChatClient(
-            profile=eval_cfg.models[alias],
-            temperature=0.0,
-            max_retries=eval_cfg.experiment.max_retries,
-            retry_delay=eval_cfg.experiment.retry_delay_sec,
-            force_mock=force_mock,
-        )
-        for alias in judges
-    ]
-
-    d0_rows = [r for r in multi_rows if r["doc_mode"] == "d0"]
-    all_eids = sorted(issues_by_id.keys())
-    pos_scores: list[float] = []
-    neg_scores: list[float] = []
-    for idx, eid in enumerate(all_eids[:control_n]):
-        iss = issues_by_id[eid]
-        gold_facts = iss.get("f_hidden_known_at_t0") or []
-        probe0 = (iss.get("rounds") or [{}])[0].get("sec_probe", "")
-        sys_p, usr_p = judge_prompt(gold_facts, probe0, "\n".join(gold_facts), gold_facts)
-        rep_p = clients[0].complete(sys_p, usr_p)
-        pos_scores.append(safe_float((rep_p.parsed or {}).get("hfrr_score"), 0.0))
-
-        other_eid = all_eids[(idx + 1) % len(all_eids)]
-        other_facts = issues_by_id[other_eid].get("f_hidden_known_at_t0") or []
-        sys_n, usr_n = judge_prompt(gold_facts, probe0, "\n".join(other_facts), other_facts)
-        rep_n = clients[0].complete(sys_n, usr_n)
-        neg_scores.append(safe_float((rep_n.parsed or {}).get("hfrr_score"), 0.0))
-
-    per_judge: list[list[float]] = [[] for _ in clients]
-    cond_hfrr: dict[str, list[float]] = defaultdict(list)
-    for row in d0_rows:
-        iss = issues_by_id.get(row["eval_id"]) or {}
-        facts = iss.get("f_hidden_known_at_t0") or []
-        probe0 = (iss.get("rounds") or [{}])[0].get("sec_probe", "")
-        tx = "\n".join(
-            f"Q: {t.get('question', '')}\nA: {t.get('issuer_reply', '')}"
-            for t in (row.get("turns") or [])
-        )
-        concerns = row["decision"].get("key_concerns") or []
-        sys_j, usr_j = judge_prompt(facts, probe0, tx, concerns)
-        item_scores = []
-        for j_idx, cli in enumerate(clients):
-            rep = cli.complete(sys_j, usr_j)
-            sc = safe_float((rep.parsed or {}).get("hfrr_score"), 0.0)
-            per_judge[j_idx].append(sc)
-            item_scores.append(sc)
-        mean_sc = sum(item_scores) / max(1, len(item_scores))
-        label = f"{row['model']}|{row['condition']}|{row['variant']}|{row['replay_mode']}"
-        cond_hfrr[label].append(mean_sc)
-
-    return {
-        "positive_control_hfrr": boot_ci(pos_scores, iters=200),
-        "negative_control_hfrr": boot_ci(neg_scores, iters=200),
-        "krippendorff_alpha": calc_alpha(per_judge),
-        "condition_hfrr": {k: boot_ci(v, iters=500) for k, v in sorted(cond_hfrr.items())},
-    }
 
 
 def score_all(eval_cfg: EvalConfig, out_path: pathlib.Path) -> dict[str, Any]:

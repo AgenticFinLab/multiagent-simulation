@@ -8,6 +8,7 @@ from dataclasses import replace
 from projects.sec_unravel.eval.eval_config import load_eval
 from projects.sec_unravel.eval.llm_client import ChatClient
 from projects.sec_unravel.eval.qa_session import run_bsau, format_bsau
+from projects.sec_unravel.eval.judge_runner import judge_tx, run_judges
 from projects.sec_unravel.eval.metric_eval import load_jsonl, score_all
 from projects.sec_unravel.eval.agent_runner import EvalRunner, load_issues
 from projects.sec_unravel.eval.bilateral_eval import calc_birecov, select_pilot
@@ -59,6 +60,13 @@ class TestBsauUnravel(unittest.TestCase):
         self.assertNotIn("Q1", raw_kept)
         self.assertIn("[Round 2 Reviewer]", raw_kept)
         self.assertIn("does not track Z", raw_kept)
+
+        row_full = {"condition": "bsau_full", "turns": sample_turns}
+        row_nof = {"condition": "bsau_nofilter", "turns": sample_turns}
+        self.assertNotIn("Q1", judge_tx(row_full))
+        self.assertNotIn("Reviewer", judge_tx(row_full))
+        self.assertIn("Disclosed $45M one-time severance cost in 20X5.", judge_tx(row_full))
+        self.assertIn("Q1", judge_tx(row_nof))
 
     def test_bsau_mock_pipeline(self) -> None:
         """Verify unconditional R1 probe, evasion follow-up, pivot, and dfull 0-shift."""
@@ -153,6 +161,17 @@ class TestBsauUnravel(unittest.TestCase):
             bs_sim = rep["exp3_bsau_pilot"]["mock_llm|bsau_full|v1|sim"]
             self.assertEqual(bs_sim["dfull_fp_shift_pct"]["mean"], 0.0)
             self.assertEqual(bs_sim["dfull_zero_shift_rate"]["mean"], 1.0)
+
+            by_id = {r["eval_id"]: r for r in issues}
+            p_rows = load_jsonl(p_pilot)
+            j_res1 = run_judges(test_cfg, p_rows, by_id, force_mock=True, control_n=2)
+            ckpt_f = pathlib.Path(tmp_dir) / "judge_results.jsonl"
+            self.assertTrue(ckpt_f.exists())
+            n_lines1 = len(ckpt_f.read_text(encoding="utf-8").splitlines())
+            j_res2 = run_judges(test_cfg, p_rows, by_id, force_mock=True, control_n=2)
+            n_lines2 = len(ckpt_f.read_text(encoding="utf-8").splitlines())
+            self.assertEqual(n_lines1, n_lines2)
+            self.assertIn("mock_llm|bsau_full|v1|sim", j_res2["condition_hfrr"])
 
         out_dir = base_cfg.data.output_dir
         e1_real = load_jsonl(out_dir / "exp1_results.jsonl")

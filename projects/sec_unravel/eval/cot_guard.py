@@ -328,7 +328,7 @@ def get_session() -> requests.Session:
         with SESSION_LOCK:
             if HTTP_SESSION is None:
                 sess = requests.Session()
-                adapter = HTTPAdapter(pool_connections=32, pool_maxsize=32)
+                adapter = HTTPAdapter(pool_connections=300, pool_maxsize=300)
                 sess.mount("https://", adapter)
                 sess.mount("http://", adapter)
                 HTTP_SESSION = sess

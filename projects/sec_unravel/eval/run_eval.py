@@ -215,10 +215,28 @@ def main() -> None:
     if args.stage == "judge":
         out_dir = eval_cfg.data.output_dir
         issues_by_id = {r["eval_id"]: r for r in issues}
-        multi = load_jsonl(out_dir / "exp2_results.jsonl") + load_jsonl(
-            out_dir / "exp3_results.jsonl"
+        meta = load_meta(eval_cfg.data.metadata_path)
+        multi = (
+            load_jsonl(out_dir / "exp2_results.jsonl")
+            + load_jsonl(out_dir / "exp3_results.jsonl")
+            + load_jsonl(out_dir / "exp3_bsau_results.jsonl")
         )
-        res = run_judges(eval_cfg, multi, issues_by_id, force_mock=args.mock)
+        if ov_models:
+            keep_m = set(ov_models)
+            multi = [r for r in multi if r.get("model") in keep_m]
+        if ov_conds:
+            keep_c = set(ov_conds)
+            multi = [r for r in multi if r.get("condition") in keep_c]
+        if args.limit > 0:
+            keep_ids = set(issues_by_id.keys())
+            multi = [r for r in multi if r.get("eval_id") in keep_ids]
+        res = run_judges(
+            eval_cfg,
+            multi,
+            issues_by_id,
+            force_mock=args.mock,
+            meta=meta,
+        )
         jpath = out_dir / "judge_summary.json"
         jpath.write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
         logging.info("Wrote Judge Ensemble summary to %s", str(jpath))

@@ -9,11 +9,11 @@ import os
 import json
 import math
 import time
+import random
 import logging
 import threading
 import contextlib
 import urllib.error
-import urllib.request
 from typing import Any, Iterator
 from dataclasses import dataclass
 
@@ -21,30 +21,21 @@ import requests
 
 from .mock_llm import build_mock
 from .eval_config import ModelProfile
-from .cot_guard import CotAbort, CotGuard, EpisodeGuard, retry_note, stream_sse
+from .cot_guard import CotAbort, CotGuard, EpisodeGuard, retry_note, stream_sse, get_session
 
 
 JSON_BLOCK_RE = re.compile(r"```(?:json)?\s*(\{[\s\S]*?\})\s*```", re.IGNORECASE)
 REASONING_RE = re.compile(r"^(?:.*/)?(?:o1|o3|o4)(?:[-_]|$)", re.IGNORECASE)
 TRAILING_COMMA_RE = re.compile(r",\s*([}\]])")
+BARE_TOKEN_RE = re.compile(r"(:\s*)(20[XY]\d|[A-Za-z]+_\d+)(?=\s*[,}\]])")
+PLUS_NUM_RE = re.compile(r"(:\s*)\+(\d)")
 ROOT_KEYS = frozenset(
     (
-        "tool_requests",
-        "cf_haircut_pct",
-        "bl_view_excess_pct",
-        "info_risk_spread_bps",
-        "return_dist_5",
-        "slots",
-        "slot_updates",
-        "question",
-        "done",
-        "notes",
-        "argument",
-        "action",
-        "reply",
-        "hfrr_score",
-        "covered_indices",
-        "atomic_question", "has_independent_gap", "has_novel_fact", "stance", "ok",
+        "tool_requests", "cf_haircut_pct", "bl_view_excess_pct",
+        "info_risk_spread_bps", "return_dist_5", "slots", "slot_updates",
+        "question", "done", "notes", "argument", "action", "reply",
+        "hfrr_score", "covered_indices", "atomic_question",
+        "has_independent_gap", "has_novel_fact", "stance", "ok",
     )
 )
 
@@ -62,8 +53,9 @@ class ChatReply:
 
 
 def try_close(raw: str) -> dict[str, Any]:
-    """Attempt to recover a JSON object with trailing commas or dropped closing braces."""
+    """Attempt to recover a JSON object with trailing commas, bare tokens, or dropped braces."""
     cand = TRAILING_COMMA_RE.sub(r"\1", raw.rstrip())
+    cand = BARE_TOKEN_RE.sub(r'\1"\2"', PLUS_NUM_RE.sub(r"\1\2", cand))
     for suffix in ("", "}", "}}", '"}', '"}\n}', '"\n  }\n}'):
         try:
             obj = json.loads(cand + suffix, strict=False)
@@ -153,12 +145,12 @@ def post_json(
     headers: dict[str, str],
     timeout_sec: int,
 ) -> dict[str, Any]:
-    """Send an HTTP POST JSON request and return the decoded JSON dictionary."""
-    body = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(url, data=body, headers=headers, method="POST")
-    with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
-        raw = resp.read().decode("utf-8")
-    return json.loads(raw)
+    """Send an HTTP POST JSON request via persistent Keep-Alive connection pool."""
+    resp = get_session().post(
+        url, json=payload, headers=headers, timeout=(15, timeout_sec)
+    )
+    resp.raise_for_status()
+    return resp.json()
 
 
 def mock_reply(system_msg: str, user_msg: str) -> ChatReply:
@@ -307,10 +299,9 @@ class ChatClient:
                             isinstance(exc, urllib.error.HTTPError) and exc.code == 429
                         )
                         is_429 = req_429 or url_429
-                        base_wait = (
-                            max(self.retry_delay, 5.0) if is_429 else self.retry_delay
-                        )
-                        wait_s = base_wait * (2 ** attempt)
+                        base_wait = max(self.retry_delay, 4.0) if is_429 else self.retry_delay
+                        jitter = random.uniform(0.5, 4.0) if is_429 else 0.0
+                        wait_s = min(25.0, base_wait * (2 ** attempt)) + jitter
                         logging.warning(
                             "LLM call failed (%s attempt %d/%d): %s; retrying in %.1fs",
                             self.profile.alias,
