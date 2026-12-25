@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Figure 1 — SEC-Unravel &amp; BSAU Visual Abstract (Nature/Distill Editorial)</title>
+<style>
+  @page {
+    size: 1280px 496px;
+    margin: 0;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  html, body {
+    width: 1280px;
+    height: 496px;
+    background: #FFFFFF;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    color: #0F172A;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    overflow: hidden;
+  }
+  svg {
+    display: block;
+    width: 1280px;
+    height: 496px;
+  }
+  .serif-doc {
+    font-family: Georgia, "Times New Roman", serif;
+  }
+  .mono {
+    font-family: Consolas, "Courier New", monospace;
+  }
+  .math-i {
+    font-family: "Cambria Math", Georgia, serif;
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 1280 496" width="1280" height="496" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Crisp engineering arrowheads -->
+    <marker id="arrSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#64748B" />
+    </marker>
+    <marker id="arrBrick" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#B83227" />
+    </marker>
+    <marker id="arrOchre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#C97A16" />
+    </marker>
+    <marker id="arrCobalt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1D4E89" />
+    </marker>
+    <marker id="arrEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#0F766E" />
+    </marker>
+    <!-- Subtle paper drop shadow -->
+    <filter id="paperShadow" x="-8%" y="-8%" width="118%" height="122%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06" />
+    </filter>
+    <!-- Monochrome minimalist lock icon (11x12) -->
+    <g id="miniLock">
+      <rect x="0" y="5" width="9" height="6.5" rx="1.5" fill="none" stroke="#475569" stroke-width="1.35" />
+      <path d="M 2 5 V 3.2 A 2.5 2.5 0 0 1 7 3.2 V 5" fill="none" stroke="#475569" stroke-width="1.35" />
+      <circle cx="4.5" cy="8.2" r="0.9" fill="#475569" />
+    </g>
+    <!-- Prism subtle gradient -->
+    <linearGradient id="prismGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EFF6FF" />
+      <stop offset="100%" stop-color="#DBEAFE" />
+    </linearGradient>
+    <!-- Left spine subtle document top accent -->
+    <linearGradient id="benignGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0F766E" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#0F766E" stop-opacity="0.04" />
+    </linearGradient>
+    <linearGradient id="badGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#B83227" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#B83227" stop-opacity="0.04" />
+    </linearGradient>
+  </defs>
+
+  <!-- Clean white background -->
+  <rect x="0" y="0" width="1280" height="496" fill="#FFFFFF" />
+
+  <!-- ====================================================================== -->
+  <!-- REGION (a): LEFT INPUT SPINE (x: 18..286, ~22% width)                  -->
+  <!-- ====================================================================== -->
+  <text x="20" y="29" font-size="13.2" font-weight="800" fill="#0F172A">(a) SEC-Unravel Filing <tspan class="math-i">D</tspan> &isin; {<tspan class="math-i">D</tspan><tspan font-size="9.2" dy="3">0</tspan><tspan dy="-3">, </tspan><tspan class="math-i">D</tspan>*}</text>
+  <text x="20" y="46" font-size="10.0" font-weight="500" fill="#64748B">Entity/date-masked 10-K/Q (<tspan class="math-i">D</tspan>* &equiv; <tspan class="math-i">D</tspan><tspan font-size="7.6" dy="2">full</tspan><tspan dy="-2">)</tspan></text>
+
+  <!-- Stylized Editorial SEC Filing Sheet with folded top-right dog-ear -->
+  <g filter="url(#paperShadow)">
+    <path d="M 22 62 H 248 L 274 88 V 274 H 22 Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" />
+    <!-- Folded corner triangle -->
+    <path d="M 248 62 V 88 H 274 Z" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.1" stroke-linejoin="round" />
+    <!-- Thin editorial left spine rule -->
+    <rect x="22" y="62" width="4" height="212" fill="#334155" />
+  </g>
+
+  <!-- Document Masthead -->
+  <text x="38" y="83" font-size="9.2" font-weight="800" letter-spacing="0.9" fill="#475569">FORM 10-K · MASKED EXCERPT</text>
+  <line x1="38" y1="91" x2="244" y2="91" stroke="#E2E8F0" stroke-width="1" />
+
+  <!-- Schematic muted filing text lines (distinct real case EVAL-E8F1C087E0) -->
+  <text x="38" y="110" class="serif-doc" font-size="11.2" fill="#1E293B">&ldquo;Interest expense, net rose <tspan font-weight="700">$38M</tspan> to</text>
+  <text x="38" y="128" class="serif-doc" font-size="11.2" fill="#1E293B"><tspan font-weight="700">$464M</tspan> in FY <tspan class="mono" font-size="10.0" font-weight="700" fill="#334155">[20X5]</tspan> after <tspan font-weight="700">$581M</tspan></text>
+  <text x="38" y="146" class="serif-doc" font-size="11.2" fill="#1E293B">senior note issuance by <tspan class="mono" font-size="9.8" font-weight="700" fill="#334155">[ID_MASK]</tspan>&hellip;&rdquo;</text>
+
+  <!-- Subtle grey schematic body filler lines -->
+  <rect x="38" y="159" width="212" height="4" rx="2" fill="#E2E8F0" />
+  <rect x="38" y="169" width="176" height="4" rx="2" fill="#F1F5F9" />
+
+  <!-- Physical Crimson Redaction Bar (Core Visual Metaphor) -->
+  <rect x="36" y="184" width="224" height="48" rx="4" fill="#B83227" />
+  <text x="46" y="201" font-size="8.6" font-weight="800" letter-spacing="0.8" fill="#FECACA">REDACTED · OMITTED SEC FOLLOW-UP</text>
+  <text x="46" y="217" font-size="10.2" font-weight="700" fill="#FFFFFF">$294M YoY tax swing omitted in <tspan class="math-i">D</tspan><tspan font-size="7.5" dy="2">0</tspan></text>
+  <text x="46" y="228" font-size="8.6" fill="#FEE2E2" opacity="0.9"></text>
+
+  <!-- Inline Lookahead Guard micro-strip at bottom of filing sheet -->
+  <line x1="38" y1="246" x2="258" y2="246" stroke="#E2E8F0" stroke-width="1" />
+  <circle cx="44" cy="259" r="3.5" fill="#1D4E89" />
+  <text x="53" y="262.5" font-size="9.5" font-weight="700" fill="#334155">2-Layer Lookahead Guard</text>
+  <text x="193" y="262.5" font-size="8.8" font-weight="600" fill="#64748B">(Mask + CoT)</text>
+
+  <!-- Tufte Frameless Diverging Bilateral Density Silhouette (y: 300..478) -->
+  <text x="20" y="301" font-size="11.2" font-weight="800" fill="#0F172A">Bilateral Valuation Gap</text>
+  <text x="158" y="301" font-size="10.0" font-weight="600" fill="#64748B"><tspan class="math-i">Y</tspan>(<tspan class="math-i">D</tspan>*) &minus; <tspan class="math-i">Y</tspan>(<tspan class="math-i">D</tspan><tspan font-size="7.5" dy="2">0</tspan><tspan dy="-2">)</tspan></text>
+
+  <!-- Smooth bilateral density curve centered at x=148, baseline y=412 -->
+  <!-- Left (Benign Clarification, Botanical Emerald) -->
+  <path d="M 24 412 C 48 411, 74 405, 96 389 C 114 375, 130 342, 148 336 L 148 412 Z" fill="url(#benignGrad)" />
+  <path d="M 24 412 C 48 411, 74 405, 96 389 C 114 375, 130 342, 148 336" fill="none" stroke="#0F766E" stroke-width="2.1" />
+  <!-- Right (Hidden Bad News, Editorial Brick) -->
+  <path d="M 148 336 C 166 342, 182 374, 200 388 C 222 404, 248 411, 272 412 L 148 412 Z" fill="url(#badGrad)" />
+  <path d="M 148 336 C 166 342, 182 374, 200 388 C 222 404, 248 411, 272 412" fill="none" stroke="#B83227" stroke-width="2.1" />
+
+  <!-- Zero axis hairline & baseline -->
+  <line x1="22" y1="412" x2="274" y2="412" stroke="#CBD5E1" stroke-width="1.1" />
+  <line x1="148" y1="330" x2="148" y2="417" stroke="#334155" stroke-width="1.2" stroke-dasharray="3 2.5" />
+  <text x="148" y="321" text-anchor="middle" font-size="9.0" font-weight="700" fill="#475569">Mean &minus;0.09 pp</text>
+
+  <!-- Clean tail callouts -->
+  <text x="24" y="431" font-size="10.8" font-weight="800" fill="#0F766E">35.4% Benign</text>
+  <text x="24" y="445" font-size="9.2" font-weight="600" fill="#64748B">Over-penalized</text>
+  <text x="272" y="431" text-anchor="end" font-size="10.8" font-weight="800" fill="#B83227">36.6% Bad News</text>
+  <text x="272" y="445" text-anchor="end" font-size="9.2" font-weight="600" fill="#64748B">Under-penalized</text>
+
+  <!-- Subtle summary footer rule -->
+  <line x1="22" y1="458" x2="274" y2="458" stroke="#E2E8F0" stroke-width="1" />
+  <text x="148" y="474" text-anchor="middle" font-size="9.6" font-weight="700" fill="#475569">Bilateral MAE 13.83 pp &middot; 49.4% decision flip</text>
+
+  <!-- ====================================================================== -->
+  <!-- Y-FORK CONNECTING FILING D_0 TO TRACK (b) AND TRACK (c)                -->
+  <!-- ====================================================================== -->
+  <circle cx="274" cy="172" r="3.8" fill="#334155" />
+  <!-- Upper branch to Track (b) -->
+  <path d="M 274 172 C 300 172, 292 106, 315 106" fill="none" stroke="#B83227" stroke-width="2.0" marker-end="url(#arrBrick)" />
+  <!-- Lower branch cleanly into Gate 1 vertical center (y=282), stopping clear outside dashed border -->
+  <path d="M 274 172 C 300 172, 292 282, 315 282" fill="none" stroke="#1D4E89" stroke-width="2.2" marker-end="url(#arrCobalt)" />
+
+  <!-- ====================================================================== -->
+  <!-- TRACK (b): UNFILTERED INTERROGATION PARADOX (x: 320..1262, y: 16..182) -->
+  <!-- ====================================================================== -->
+  <rect x="320" y="14" width="942" height="168" rx="8" fill="#FDF6F6" />
+  <text x="338" y="37" font-size="13.2" font-weight="800" fill="#991B1B">(b) Unfiltered Interrogation Paradox</text>
+  <text x="615" y="37" font-size="10.2" font-weight="600" fill="#B83227" opacity="0.82">Free-SEC / Short-Seller / Rule-Ledger</text>
+
+  <!-- Questioner Node (minimalist slate) -->
+  <rect x="338" y="84" width="96" height="44" rx="6" fill="#FFFFFF" stroke="#B83227" stroke-width="1.4" />
+  <text x="386" y="103" text-anchor="middle" font-size="11.2" font-weight="800" fill="#991B1B">Questioner</text>
+  <text x="386" y="118" text-anchor="middle" font-size="9.0" font-weight="600" fill="#64748B">Rigid / Hostile</text>
+
+  <!-- Issuer Node (minimalist slate) -->
+  <rect x="498" y="84" width="92" height="44" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.4" />
+  <text x="544" y="103" text-anchor="middle" font-size="11.2" font-weight="800" fill="#1E293B">Issuer</text>
+  <text x="544" y="118" text-anchor="middle" font-size="9.0" font-weight="600" fill="#64748B">Boundary / Evade</text>
+
+  <!-- Tight Crimson Feedback Coil (Repeat x3) -->
+  <path d="M 434 94 Q 466 74 494 94" fill="none" stroke="#B83227" stroke-width="1.8" marker-end="url(#arrBrick)" />
+  <path d="M 498 118 Q 466 138 438 118" fill="none" stroke="#B83227" stroke-width="1.5" stroke-dasharray="3.5 2.5" marker-end="url(#arrBrick)" />
+  <text x="466" y="74" text-anchor="middle" font-size="9.5" font-weight="800" fill="#B83227">Repeat &times;3</text>
+  <text x="466" y="144" text-anchor="middle" font-size="9.0" font-weight="600" fill="#7F1D1D">No topic pivot</text>
+
+  <!-- Jagged Crimson Noise Waveform (Distill-style geometric signal line) -->
+  <path d="M 590 106 L 604 106 L 611 94 L 619 118 L 627 92 L 635 120 L 643 96 L 651 117 L 659 91 L 667 119 L 675 95 L 683 116 L 691 96 L 699 114 L 707 106 L 732 106"
+        fill="none" stroke="#B83227" stroke-width="2.0" stroke-linejoin="round" marker-end="url(#arrBrick)" />
+  <text x="662" y="80" text-anchor="middle" font-size="9.5" font-weight="800" fill="#B83227">Unfiltered Noise Signal</text>
+  <text x="662" y="138" text-anchor="middle" font-size="9.2" font-weight="600" fill="#7F1D1D">Boundary replies &middot; tone &middot; flags</text>
+
+  <!-- Polluted Investor LLM -> CFA Node -->
+  <rect x="740" y="82" width="128" height="48" rx="6" fill="#FFFFFF" stroke="#B83227" stroke-width="1.5" />
+  <rect x="740" y="82" width="128" height="5" rx="2" fill="#B83227" />
+  <text x="804" y="104" text-anchor="middle" font-size="11.0" font-weight="800" fill="#0F172A">Investor LLM</text>
+  <text x="804" y="120" text-anchor="middle" font-size="9.2" font-weight="700" fill="#B83227">&rarr; DCF (Drifted)</text>
+
+  <!-- Connector to Belief-Deflection Sparkline -->
+  <line x1="868" y1="106" x2="896" y2="106" stroke="#B83227" stroke-width="1.7" marker-end="url(#arrBrick)" />
+
+  <!-- Minimalist 1-Line Belief-Deflection Sparkline (AC-approved, zero clipart gauge!) -->
+  <g transform="translate(902, 74)">
+    <text x="48" y="8" text-anchor="middle" font-size="9.0" font-weight="700" fill="#64748B">Valuation Deflection</text>
+    <line x1="4" y1="32" x2="94" y2="32" stroke="#CBD5E1" stroke-width="1.4" />
+    <!-- Ground-truth hollow tick -->
+    <line x1="26" y1="23" x2="26" y2="41" stroke="#0F766E" stroke-width="1.5" stroke-dasharray="2.5 2" />
+    <circle cx="26" cy="32" r="4.5" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8" />
+    <!-- Deflection arrow -->
+    <line x1="33" y1="32" x2="72" y2="32" stroke="#B83227" stroke-width="2.0" marker-end="url(#arrBrick)" />
+    <!-- Shifted red dot -->
+    <circle cx="80" cy="32" r="5" fill="#B83227" />
+    <text x="26" y="54" text-anchor="middle" font-size="8.6" font-weight="700" fill="#0F766E"><tspan class="math-i">Y</tspan>(<tspan class="math-i">D</tspan>*)</text>
+    <text x="79" y="54" text-anchor="middle" font-size="8.6" font-weight="800" fill="#B83227">Shifted</text>
+  </g>
+
+  <!-- Right Exit Terminal: Economist Hairline-Ruled Stats (NO solid red CTA block!) -->
+  <line x1="1016" y1="46" x2="1016" y2="164" stroke="#E5B4B0" stroke-width="1.2" />
+  <text x="1032" y="75" font-size="21" font-weight="900" fill="#B83227">+10&ndash;19 pp</text>
+  <text x="1032" y="92" font-size="9.8" font-weight="600" fill="#7F1D1D">False shift on complete <tspan class="math-i">D</tspan>*</text>
+  <line x1="1032" y1="106" x2="1244" y2="106" stroke="#F1D5D3" stroke-width="1" />
+  <text x="1032" y="135" font-size="18.5" font-weight="900" fill="#991B1B">&minus;15% to &minus;36%</text>
+  <text x="1032" y="152" font-size="9.8" font-weight="600" fill="#7F1D1D">Benign clarifications crushed</text>
+
+  <!-- ====================================================================== -->
+  <!-- TRACK (c): BSAU DECOUPLED SUFFICIENCY CONTROL (HERO: x: 320..1262, y: 200..480) -->
+  <!-- ====================================================================== -->
+  <!-- Crisp Architectural Blueprint-Dashed Plug-in Frame -->
+  <rect x="320" y="206" width="688" height="272" rx="10" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="5 3.5" />
+  <!-- Eyebrow title cut cleanly into the top dashed rule -->
+  <rect x="334" y="194" width="272" height="22" fill="#FFFFFF" />
+  <text x="340" y="210" font-size="13.2" font-weight="800" fill="#1D4E89">(c) BSAU: Decoupled Plug-in Control</text>
+  <!-- Single crisp lock icon + 100% Frozen label -->
+  <rect x="772" y="195" width="144" height="21" fill="#FFFFFF" />
+  <use href="#miniLock" x="780" y="199" />
+  <text x="795" y="209.5" font-size="10.2" font-weight="800" fill="#334155">Frozen Base Roles</text>
+
+  <!-- ===== GATE 1: ATOMIC PIVOT LOOP (Warm Ochre #C97A16) ===== -->
+  <rect x="334" y="228" width="246" height="148" rx="8" fill="#FFFDF7" stroke="#C97A16" stroke-width="1.4" />
+  <text x="346" y="246" font-size="10.0" font-weight="800" letter-spacing="0.4" fill="#B45309">GATE 1 &middot; ATOMIC PIVOT LOOP</text>
+
+  <!-- Frozen Questioner -->
+  <rect x="346" y="260" width="84" height="44" rx="6" fill="#FFFFFF" stroke="#475569" stroke-width="1.35" />
+  <text x="388" y="279" text-anchor="middle" font-size="10.8" font-weight="800" fill="#0F172A">Questioner</text>
+  <text x="388" y="294" text-anchor="middle" font-size="8.6" font-weight="600" fill="#64748B">Frozen</text>
+
+  <!-- Frozen Issuer -->
+  <rect x="488" y="260" width="80" height="44" rx="6" fill="#FFFFFF" stroke="#475569" stroke-width="1.35" />
+  <text x="528" y="279" text-anchor="middle" font-size="10.8" font-weight="800" fill="#0F172A">Issuer</text>
+  <text x="528" y="294" text-anchor="middle" font-size="8.6" font-weight="600" fill="#64748B">Frozen</text>
+
+  <!-- Forward atomic topic arrow -->
+  <line x1="430" y1="274" x2="483" y2="274" stroke="#475569" stroke-width="1.5" marker-end="url(#arrOchre)" />
+  <text x="459" y="268" text-anchor="middle" font-size="8.8" font-weight="700" fill="#92400E">1 topic</text>
+
+  <!-- Geometric Pivot Switch inside Gate 1 -->
+  <path d="M 528 304 V 336 H 388 V 309" fill="none" stroke="#C97A16" stroke-width="1.7" marker-end="url(#arrOchre)" />
+  <circle cx="458" cy="336" r="10" fill="#FEF3C7" stroke="#C97A16" stroke-width="1.4" />
+  <!-- Pivot switch icon (points left along return feedback rail) -->
+  <path d="M 463 336 H 453 M 457 332 L 453 336 L 457 340" fill="none" stroke="#B45309" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="458" y="321" text-anchor="middle" font-size="8.9" font-weight="700" fill="#92400E">Evasion &rarr; follow-up &times;1</text>
+  <text x="458" y="362" text-anchor="middle" font-size="9.1" font-weight="800" fill="#B45309">No novel info &rarr; force pivot</text>
+
+  <!-- Raw Q&A Arrow from Gate 1 to Gate 2 Prism -->
+  <line x1="580" y1="282" x2="612" y2="282" stroke="#1D4E89" stroke-width="2.0" marker-end="url(#arrCobalt)" />
+
+  <!-- ===== GATE 2: RELATIVE-TO-D ENTAILMENT PRISM (Deep Cobalt #1D4E89) ===== -->
+  <!-- Geometric precision filter trapezoid/prism -->
+  <polygon points="618,238 726,256 726,356 618,374" fill="url(#prismGrad)" stroke="#1D4E89" stroke-width="2.0" stroke-linejoin="round" />
+  <text x="670" y="279" text-anchor="middle" font-size="9.4" font-weight="800" letter-spacing="0.3" fill="#1D4E89">GATE 2</text>
+  <text x="670" y="298" text-anchor="middle" font-size="11.2" font-weight="800" fill="#0F172A">Novelty</text>
+  <text x="670" y="314" text-anchor="middle" font-size="11.2" font-weight="800" fill="#0F172A">Gate</text>
+  <text x="670" y="335" text-anchor="middle" font-size="9.0" font-weight="700" fill="#1D4E89">Novel vs. (<tspan class="math-i">D</tspan>, <tspan class="math-i">C</tspan><tspan font-size="6.8" dy="2.5">t&minus;1</tspan><tspan dy="-2.5">)?</tspan></text>
+
+  <!-- ===== RAIL 1: DOWNWARD NOISE DISCARD SINK (Ground Bar) ===== -->
+  <line x1="670" y1="366" x2="670" y2="418" stroke="#94A3B8" stroke-width="1.6" stroke-dasharray="3.5 2.5" />
+  <!-- Engineering ground/stop symbol -->
+  <line x1="654" y1="418" x2="686" y2="418" stroke="#94A3B8" stroke-width="2.0" />
+  <line x1="660" y1="423" x2="680" y2="423" stroke="#94A3B8" stroke-width="1.5" />
+  <line x1="665" y1="428" x2="675" y2="428" stroke="#94A3B8" stroke-width="1.2" />
+  <text x="670" y="445" text-anchor="middle" font-size="9.5" font-weight="800" fill="#64748B">&#10005; Stripped</text>
+  <text x="670" y="459" text-anchor="middle" font-size="8.8" font-weight="600" fill="#94A3B8">Chatter &middot; tone &middot; flags</text>
+
+  <!-- ===== RAIL 2 (UPPER): PURE FACT SIGNAL RAIL -> FROZEN INVESTOR ===== -->
+  <path d="M 726 278 H 842" fill="none" stroke="#0F766E" stroke-width="2.4" marker-end="url(#arrEmerald)" />
+  <text x="784" y="268" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0F766E">Novel fact</text>
+  <text x="784" y="294" text-anchor="middle" font-size="8.7" font-weight="600" fill="#475569">Pure neutral facts</text>
+
+  <!-- Frozen Investor LLM -> DCF Node -->
+  <rect x="849" y="254" width="136" height="48" rx="6" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.7" />
+  <rect x="849" y="254" width="136" height="5" rx="2" fill="#0F766E" />
+  <text x="917" y="276" text-anchor="middle" font-size="11.0" font-weight="800" fill="#0F172A">Investor LLM</text>
+  <text x="917" y="292" text-anchor="middle" font-size="9.2" font-weight="700" fill="#0F766E">&rarr; DCF (Frozen)</text>
+
+  <!-- Exit arrow from Investor cleanly crossing dashed plug-in edge into KPI column -->
+  <line x1="985" y1="278" x2="1020" y2="278" stroke="#0F766E" stroke-width="2.2" marker-end="url(#arrEmerald)" />
+
+  <!-- ===== RAIL 3 (LOWER): DEAD-STRAIGHT COBALT HARD BYPASS UNDER INVESTOR ===== -->
+  <path d="M 726 336 H 746 V 406 H 870" fill="none" stroke="#1D4E89" stroke-width="2.6" marker-end="url(#arrCobalt)" />
+  <text x="808" y="395" text-anchor="middle" font-size="9.6" font-weight="800" fill="#1D4E89">No novel fact</text>
+  <text x="808" y="422" text-anchor="middle" font-size="9.0" font-weight="700" fill="#1D4E89">Bypass Investor LLM</text>
+
+  <!-- Crisp Circular Direct R_0 Node physically UNDER Investor LLM -->
+  <circle cx="917" cy="406" r="34" fill="#EFF6FF" stroke="#1D4E89" stroke-width="2.2" />
+  <text x="917" y="402" text-anchor="middle" font-size="11.8" font-weight="900" fill="#1D4E89">Direct <tspan class="math-i">R</tspan><tspan font-size="8.4" dy="3">0</tspan></text>
+  <text x="917" y="418" text-anchor="middle" font-size="8.6" font-weight="700" fill="#334155">Reuse anchor</text>
+
+  <!-- Exit arrow from R_0 Anchor cleanly crossing dashed plug-in edge into KPI column -->
+  <line x1="951" y1="406" x2="1020" y2="406" stroke="#1D4E89" stroke-width="2.6" marker-end="url(#arrCobalt)" />
+
+  <!-- ====================================================================== -->
+  <!-- RIGHT EXIT TERMINAL FOR BSAU (Economist Clean Stats, No Double Rule)   -->
+  <!-- ====================================================================== -->
+
+  <!-- Upper KPI: Beats Human Oracle -->
+  <text x="1032" y="256" font-size="9.5" font-weight="800" letter-spacing="0.5" fill="#0F766E">BILATERAL RECOVERY</text>
+  <text x="1032" y="284" font-size="24" font-weight="900" fill="#0F766E">13.00 pp</text>
+  <text x="1032" y="303" font-size="10.0" font-weight="600" fill="#334155"><tspan class="math-i">D</tspan><tspan font-size="7.5" dy="2">0</tspan><tspan dy="-2"> MAE (matches Oracle 13.09)</tspan></text>
+  <text x="1032" y="319" font-size="9.4" font-weight="700" fill="#0F766E">Beats Direct <tspan class="math-i">D</tspan><tspan font-size="7.0" dy="2">0</tspan><tspan dy="-2"> on Evasion (3/3)</tspan></text>
+
+  <!-- Hairline divider -->
+  <line x1="1032" y1="340" x2="1256" y2="340" stroke="#DBEAFE" stroke-width="1.2" />
+
+  <!-- Lower KPI: Hero 96.1% Zero Shift -->
+  <text x="1032" y="370" font-size="9.5" font-weight="800" letter-spacing="0.5" fill="#1D4E89">COMPLETE-FILING SAFETY</text>
+  <text x="1032" y="405" font-size="29" font-weight="900" letter-spacing="-0.5" fill="#1D4E89">96.1%</text>
+  <text x="1032" y="425" font-size="10.2" font-weight="700" fill="#1E293B">Exact <tspan font-weight="900" fill="#1D4E89">0.00 pp</tspan> shift on <tspan class="math-i">D</tspan>*</text>
+  <text x="1032" y="442" font-size="9.4" font-weight="600" fill="#475569">473 / 492 filings (0.08 pp DeepSeek)</text>
+</svg>
+</body>
+</html>
