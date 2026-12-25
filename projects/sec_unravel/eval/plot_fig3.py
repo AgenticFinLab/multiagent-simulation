@@ -44,11 +44,11 @@ def bubble_size(hfrr: float) -> float:
 
 
 def draw_zones(ax: Any, oracle_y: float, bsau_pt: dict[str, float]) -> None:
-    """Draw Interrogation Paradox zone, Human Oracle reference, and BSAU halo."""
-    # Tight polygon enclosing interactive agents while excluding static CoT & Debate
+    """Draw Interrogation Paradox zone, Human SEC reference, and BSAU halo."""
+    # Tight polygon enclosing all 5 interactive baselines + NoFilter while excluding CoT & Debate
     hull_pts = [
-        (8.90, 14.62), (8.88, 15.08), (9.44, 15.32), (9.52, 16.58),
-        (13.85, 16.58), (13.85, 14.04), (10.15, 14.04),
+        (8.94, 14.50), (8.94, 15.16), (9.48, 15.22), (9.48, 16.74),
+        (13.92, 16.74), (13.92, 14.00), (9.50, 14.00),
     ]
     p_zone = Polygon(
         hull_pts, closed=True, facecolor=PALETTE["free_sec"], edgecolor="none",
@@ -56,16 +56,16 @@ def draw_zones(ax: Any, oracle_y: float, bsau_pt: dict[str, float]) -> None:
     )
     ax.add_patch(p_zone)
     ax.text(
-        11.75, 16.48, "Interrogation Paradox Zone", ha="center", va="top",
-        fontsize=8.8, fontweight="bold", fontstyle="italic",
+        11.82, 16.66, "Interrogation Paradox Zone", ha="center", va="top",
+        fontsize=9.2, fontweight="bold", fontstyle="italic",
         color=PALETTE["rule_ledger"], zorder=2,
     )
     ax.text(
-        11.75, 16.22,
+        11.82, 16.38,
         r"Interactive HFRR 31–39% · worse $D_0$ MAE"
         + "\n"
         + r"& +2.3 to +7.1 pp signed pessimism on $D^*$",
-        ha="center", va="top", fontsize=7.0, color=PALETTE["free_sec"], zorder=2,
+        ha="center", va="top", fontsize=7.5, color=PALETTE["free_sec"], zorder=2,
     )
     ax.scatter(
         [bsau_pt["dfull"]], [bsau_pt["d0"]], s=1450,
@@ -74,8 +74,8 @@ def draw_zones(ax: Any, oracle_y: float, bsau_pt: dict[str, float]) -> None:
     ax.axvline(0.0, color=PALETTE["bsau"], lw=0.9, alpha=0.22, zorder=1)
     ax.axhline(oracle_y, color=PALETTE["oracle"], ls="--", lw=1.35, alpha=0.85, zorder=2)
     ax.text(
-        13.85, oracle_y + 0.06, f"Human Oracle ({oracle_y:.2f} pp, HFRR 53.0%)",
-        ha="right", va="bottom", fontsize=8.0, fontweight="bold",
+        13.90, oracle_y + 0.06, f"Human SEC ({oracle_y:.2f} pp, HFRR 53.0%)",
+        ha="right", va="bottom", fontsize=8.3, fontweight="bold",
         color=PALETTE["oracle"], zorder=5,
     )
 
@@ -143,38 +143,42 @@ def draw_pareto(ax: Any, pts: dict[str, dict[str, float]]) -> None:
     annots = (
         ("direct_d0", (-0.28, 14.28), "left", "Direct $D_0$\n(13.83, 0% HFRR)",
          PALETTE["slate"], "bold", True),
-        ("cot_only", (7.35, 15.64), "right", "CoT-Only (10.6%, jitter)",
+        ("cot_only", (7.65, 15.66), "right", "CoT-Only (10.6%, jitter)",
          PALETTE["subink"], "normal", True),
-        ("debate_only", (7.25, 14.70), "right", "Debate (16.1%)",
+        ("debate_only", (7.45, 14.56), "right", "Debate (16.1%)",
          PALETTE["subink"], "normal", True),
-        ("sell_side", (9.05, 14.34), "right", "Sell-Side (38.3%)", "#B45309", "normal", True),
-        ("checklist_sec", (7.45, 15.26), "right", "Checklist (36.4%)",
-         PALETTE["checklist"], "normal", True),
-        ("free_sec", (11.35, 14.95), "left", "Free-SEC (35.2%)",
+        ("sell_side", (9.65, 13.72), "center", "Sell-Side (38.3%)",
+         PALETTE["sell_side"], "bold", True),
+        ("checklist_sec", (7.95, 14.18), "right", "Checklist (36.4%)",
+         PALETTE["checklist"], "bold", True),
+        ("free_sec", (11.50, 14.95), "left", "Free-SEC (35.2%)",
          PALETTE["free_sec"], "bold", True),
-        ("unravel_full", (11.20, 14.23), "left", "Rule-Ledger (31.8%)",
+        ("unravel_full", (11.35, 14.23), "left", "Rule-Ledger (31.8%)",
          PALETTE["rule_ledger"], "bold", True),
-        ("short_seller", (11.75, 15.54), "left", "Short-Seller (38.9%)",
+        ("short_seller", (11.90, 15.60), "left", "Short-Seller (38.9%)",
          PALETTE["short_seller"], "normal", True),
-        ("bsau_nofilter", (9.12, 15.72), "center", "BSAU-NoFilter (30.7%)",
+        ("bsau_nofilter", (9.22, 15.86), "center", "BSAU-NoFilter (30.7%)",
          PALETTE["nofilter"], "bold", True),
-        ("bsau_nodistill", (0.62, 13.52), "left", "BSAU-NoDistill (28.6%)",
+        ("bsau_nodistill", (0.64, 13.52), "left", "BSAU-NoDistill (28.6%)",
          PALETTE["nodistill"], "bold", False),
-        ("bsau_full", (0.68, 12.70), "left", r"BSAU (Full): 13.00 pp, $\Delta_{D^*}$=0.08",
-         PALETTE["bsau"], "bold", True),
+        (
+            "bsau_full", (0.66, 12.66), "left",
+            r"BSAU (Full): 13.00 pp, $\Delta_{D^*}$=0.08 (27.4% HFRR)",
+            PALETTE["bsau"], "bold", True,
+        ),
     )
     for cond, xytext, ha, lbl, col, wt, use_arr in annots:
         pt = pts[cond]
-        arr = {"arrowstyle": "-", "color": col, "lw": 0.75, "alpha": 0.55} if use_arr else None
+        arr = {"arrowstyle": "-", "color": col, "lw": 0.85, "alpha": 0.62} if use_arr else None
         ax.annotate(
             lbl, xy=(pt["dfull"], pt["d0"]), xytext=xytext, ha=ha, va="center",
-            fontsize=8.1 if cond == "bsau_full" else 7.5, fontweight=wt,
+            fontsize=8.3 if cond == "bsau_full" else 7.9, fontweight=wt,
             color=col, arrowprops=arr, zorder=10,
         )
 
     ax.text(
-        11.20, 12.78, "Bubble area = 2-Judge HFRR", ha="center", va="bottom",
-        fontsize=7.5, fontweight="bold", color=PALETTE["subink"],
+        11.20, 12.80, "Bubble area = 2-Judge HFRR", ha="center", va="bottom",
+        fontsize=7.9, fontweight="bold", color=PALETTE["subink"],
     )
     for lx, lh in ((9.95, 15.0), (11.20, 30.0), (12.45, 45.0)):
         ax.scatter(
@@ -182,7 +186,7 @@ def draw_pareto(ax: Any, pts: dict[str, dict[str, float]]) -> None:
             edgecolors=PALETTE["slate"], lw=0.95, zorder=5,
         )
         ax.text(
-            lx, 12.34, f"{int(lh)}%", ha="center", va="top", fontsize=7.4, color=PALETTE["subink"]
+            lx, 12.33, f"{int(lh)}%", ha="center", va="top", fontsize=7.8, color=PALETTE["subink"]
         )
 
     ax.set_title("(a) DeepSeek-V4.1: Interrogation Paradox & Gate Shift", loc="left", pad=12)
@@ -190,8 +194,8 @@ def draw_pareto(ax: Any, pts: dict[str, dict[str, float]]) -> None:
         r"Complete-Filing Disturbance, $\Delta_{D^*}$ (pp)  ($\leftarrow$Lower is better)"
     )
     ax.set_ylabel(r"Incomplete-Filing $D_0$ MAE (pp)")
-    ax.set_xlim(-0.85, 14.15)
-    ax.set_ylim(12.22, 16.68)
+    ax.set_xlim(-0.85, 14.20)
+    ax.set_ylim(12.20, 16.86)
     ax.grid(True)
 
 
@@ -205,15 +209,15 @@ def draw_quadrant(ax: Any, metrics: dict[str, Any]) -> None:
 
     ax.axhspan(0.0, 35.0, color=PALETTE["oracle"], alpha=0.055, zorder=0)
     ax.axhspan(-40.0, 0.0, color=PALETTE["free_sec"], alpha=0.055, zorder=0)
-    ax.axhline(0.0, color=PALETTE["ink"], lw=1.15, zorder=2)
+    ax.axhline(0.0, color=PALETTE["slate"], lw=1.05, zorder=2)
 
     ax.text(
         90.0, 32.5, "Q1: Bilateral Positive Recovery", ha="right", va="top",
-        fontsize=8.3, fontweight="bold", fontstyle="italic", color=PALETTE["oracle"],
+        fontsize=8.6, fontweight="bold", fontstyle="italic", color=PALETTE["oracle"],
     )
     ax.text(
         90.0, -37.8, "Q4: Blind Pessimism Trap (Harms Benign Filings)", ha="right", va="bottom",
-        fontsize=8.1, fontweight="bold", fontstyle="italic", color=PALETTE["rule_ledger"],
+        fontsize=8.4, fontweight="bold", fontstyle="italic", color=PALETTE["rule_ledger"],
     )
 
     avg_pts: dict[str, tuple[float, float]] = {}
@@ -230,21 +234,34 @@ def draw_quadrant(ax: Any, metrics: dict[str, Any]) -> None:
         avg_pts[cond] = (float(np.mean(bads)), float(np.mean(bens)))
 
     short_tags = {
-        "deepseek_v41_flash": ("DS", (3.6, 2.2)),
-        "glm53_flash": ("GLM", (-5.2, 4.2)),
-        "gemma4_26b_a4b": ("Gem", (-3.2, 2.8)),
+        "deepseek_v41_flash": ("DS", (4.5, 1.8), False),
+        "glm53_flash": ("GLM", (-7.6, 5.2), True),
+        "gemma4_26b_a4b": ("Gem", (-3.8, 5.4), True),
     }
     for mod in CORE_MODELS:
         sl = get_slice(merged[f"{mod}|bsau_full|v1|sim"])
         bx = 100.0 * float(sl["bad_news_recovery"]["mean"])
         by = 100.0 * float(sl["benign_clarif_recovery"]["mean"])
         ax.scatter(
-            bx, by, s=44, c="#FFFFFF", marker="*", edgecolors=PALETTE["bsau"], lw=1.0, zorder=6
+            bx, by, s=44, c="#FFFFFF", marker="*", edgecolors=PALETTE["bsau"], lw=1.1, zorder=10
         )
-        tag, (dx, dy) = short_tags[mod]
-        ax.text(
-            bx + dx, by + dy, tag, ha="center", va="center",
-            fontsize=6.9, fontweight="bold", color=PALETTE["bsau_mid"], zorder=7,
+        tag, (dx, dy), use_l = short_tags[mod]
+        arr_t = (
+            {"arrowstyle": "-", "color": PALETTE["bsau_mid"], "lw": 0.75, "alpha": 0.7}
+            if use_l
+            else None
+        )
+        ax.annotate(
+            tag,
+            xy=(bx, by),
+            xytext=(bx + dx, by + dy),
+            ha="center",
+            va="center",
+            fontsize=7.5,
+            fontweight="bold",
+            color=PALETTE["bsau_mid"],
+            arrowprops=arr_t,
+            zorder=11,
         )
 
     styles = {
@@ -255,7 +272,7 @@ def draw_quadrant(ax: Any, metrics: dict[str, Any]) -> None:
         "sell_side": (PALETTE["sell_side"], "o", 74, 5),
         "bsau_nofilter": (PALETTE["nofilter"], "D", 80, 6),
         "bsau_nodistill": (PALETTE["nodistill"], "D", 84, 7),
-        "bsau_full": (PALETTE["bsau"], "*", 340, 9),
+        "bsau_full": (PALETTE["bsau"], "*", 225, 9),
         "oracle_full": (PALETTE["oracle"], "D", 110, 8),
     }
     for cond, (col, mk, sz, zord) in styles.items():
@@ -274,6 +291,8 @@ def draw_quadrant(ax: Any, metrics: dict[str, Any]) -> None:
         }
         ax.annotate("", xy=p1, xytext=p0, arrowprops=arr_p, zorder=7)
 
+    nf_ben = avg_pts["bsau_nofilter"][1]
+    bf_ben = avg_pts["bsau_full"][1]
     labels = (
         ("short_seller", (75.5, -33.5), "center", "Short-Seller (\u221229.5%)",
          PALETTE["short_seller"]),
@@ -282,12 +301,17 @@ def draw_quadrant(ax: Any, metrics: dict[str, Any]) -> None:
         ("checklist_sec", (57.0, -26.8), "right", "Checklist (\u221223.2%)",
          PALETTE["checklist"]),
         ("free_sec", (62.5, -12.6), "left", "Free-SEC (\u221216.0%)", PALETTE["free_sec"]),
-        ("sell_side", (57.0, -4.5), "left", "Sell-Side (\u22128.2%)", "#B45309"),
-        ("bsau_nofilter", (47.0, -17.5), "right", "BSAU-NoFilter", PALETTE["nofilter"]),
-        ("bsau_nodistill", (25.5, 4.6), "left", "NoDistill (+1.9%)", "#2E6AB0"),
-        ("bsau_full", (24.0, 23.5), "left", "BSAU (Full) [+6.1%]\n(3/3 backbones in Q1)",
-         PALETTE["bsau"]),
-        ("oracle_full", (49.5, 16.0), "left", "Human Oracle\n(+12.2%)", PALETTE["oracle"]),
+        ("sell_side", (57.8, -4.5), "left", "Sell-Side (\u22128.2%)", PALETTE["sell_side"]),
+        (
+            "bsau_nofilter", (47.2, -17.5), "right",
+            f"BSAU-NoFilter (\u2212{abs(nf_ben):.1f}%)", PALETTE["nofilter"],
+        ),
+        ("bsau_nodistill", (25.0, 4.4), "left", "NoDistill (+1.9%)", "#2E6AB0"),
+        (
+            "bsau_full", (14.8, 22.8), "left",
+            f"BSAU (Full) (+{bf_ben:.1f}%)\n(3/3 backbones in Q1)", PALETTE["bsau"],
+        ),
+        ("oracle_full", (50.0, 16.0), "left", "Human SEC\n(+12.2%)", PALETTE["oracle"]),
     )
     bold_set = {"bsau_full", "oracle_full", "free_sec", "unravel_full"}
     for cond, pos, ha, txt, col in labels:
@@ -296,26 +320,26 @@ def draw_quadrant(ax: Any, metrics: dict[str, Any]) -> None:
         arr = (
             {
                 "arrowstyle": "-",
-                "connectionstyle": "arc3,rad=-0.18" if cond == "bsau_full" else "arc3,rad=0.0",
-                "color": col, "lw": 0.85, "alpha": 0.65,
+                "connectionstyle": "arc3,rad=0.0",
+                "color": col, "lw": 0.9, "alpha": 0.68,
             }
             if use_a
             else None
         )
         ax.annotate(
             txt, xy=(px, py), xytext=pos, ha=ha, va="center",
-            fontsize=8.1 if cond == "bsau_full" else 7.6,
+            fontsize=8.3 if cond == "bsau_full" else 7.9,
             fontweight="bold" if cond in bold_set else "normal",
             color=col, arrowprops=arr, zorder=10,
         )
 
     ax.scatter([5.5], [31.5], s=85, c=PALETTE["bsau"], marker="*", edgecolors="#FFF", lw=0.7)
     ax.text(
-        8.5, 31.5, "3-model mean", ha="left", va="center", fontsize=7.3, color=PALETTE["subink"]
+        8.5, 31.5, "3-model mean", ha="left", va="center", fontsize=7.8, color=PALETTE["subink"]
     )
-    ax.scatter([5.5], [27.0], s=46, c="#FFF", marker="*", edgecolors=PALETTE["bsau"], lw=0.95)
+    ax.scatter([5.5], [27.0], s=48, c="#FFF", marker="*", edgecolors=PALETTE["bsau"], lw=1.0)
     ax.text(
-        8.5, 27.0, "per backbone", ha="left", va="center", fontsize=7.3, color=PALETTE["subink"]
+        8.5, 27.0, "per backbone", ha="left", va="center", fontsize=7.8, color=PALETTE["subink"]
     )
 
     ax.set_title("(b) Bad-News vs. Benign Recovery (3-Model Mean)", loc="left", pad=12)

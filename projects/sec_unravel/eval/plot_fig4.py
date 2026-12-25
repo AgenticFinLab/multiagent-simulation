@@ -105,24 +105,31 @@ def draw_ablation(ax: Any, metrics: dict[str, Any], judge: dict[str, Any]) -> No
         "arrowstyle": "-|>,head_length=0.45,head_width=0.25", "color": PALETTE["bsau"], "lw": 1.25
     }
     ax.annotate(
-        f"$D^*$: \u2212{abs(ddf_gate):.2f} pp\n$D_0$: \u2212{abs(dd0_gate):.2f} pp",
-        xy=(2 + w * 0.52, df_vals[2] + 1.0), xytext=(2.36, 9.2), ha="center", va="center",
-        fontsize=7.3, fontweight="bold", color=PALETTE["bsau"],
-        bbox={"facecolor": "#FFFFFF", "edgecolor": "none", "pad": 1.2, "alpha": 0.90},
+        f"$D^*$: \u2212{abs(ddf_gate):.2f} pp",
+        xy=(2 + w * 0.52, df_vals[2] + 1.05), xytext=(2.39, 7.6), ha="center", va="center",
+        fontsize=7.7, fontweight="bold", color=PALETTE["bsau"],
+        bbox={"facecolor": "#FFFFFF", "edgecolor": "none", "pad": 0.6, "alpha": 0.88},
         arrowprops=arr_gate, zorder=8,
+    )
+    ax.annotate(
+        f"$D_0$: \u2212{abs(dd0_gate):.2f} pp",
+        xy=(2 - w * 0.52, d0_vals[2] + 1.25), xytext=(1.82, 16.55), ha="center", va="center",
+        fontsize=7.6, fontweight="bold", color=PALETTE["nodistill"],
+        arrowprops={"arrowstyle": "->", "color": PALETTE["nodistill"], "lw": 1.05}, zorder=8,
     )
     dd0_dist = d0_vals[3] - d0_vals[2]
     ax.annotate(
-        f"$D_0$ \u2212{abs(dd0_dist):.2f} pp",
-        xy=(3 - w * 0.52, d0_vals[3] + 1.15), xytext=(2.58, 16.2), ha="center", va="center",
-        fontsize=7.4, fontweight="bold", color=PALETTE["bsau"],
+        f"$D_0$: \u2212{abs(dd0_dist):.2f} pp",
+        xy=(3 - w * 0.52, d0_vals[3] + 1.25), xytext=(2.85, 16.55), ha="center", va="center",
+        fontsize=7.6, fontweight="bold", color=PALETTE["bsau"],
         arrowprops={"arrowstyle": "->", "color": PALETTE["bsau"], "lw": 1.05}, zorder=8,
     )
 
+    ax.axhspan(18.0, 21.1, color=PALETTE["slate_light"], zorder=0)
     ax.axhline(18.0, color="#CBD5E1", lw=0.85, zorder=1)
     ax.text(
-        -0.48, 19.90, "2-Judge HFRR (shared-transcript % of Pivot):", ha="left", va="center",
-        fontsize=7.1, fontweight="bold", color=PALETTE["subink"],
+        -0.48, 20.10, "2-Judge HFRR (shared-transcript % of Pivot):", ha="left", va="center",
+        fontsize=7.5, fontweight="bold", color=PALETTE["subink"],
     )
     for idx, hv in enumerate(hf_vals):
         if idx == 0:
@@ -131,38 +138,46 @@ def draw_ablation(ax: Any, metrics: dict[str, Any], judge: dict[str, Any]) -> No
             rel = 100.0 * hv / hf_vals[1]
             txt = f"{hv:.1f}% ({rel:.0f}%)"
         ax.text(
-            x[idx], 18.85, txt, ha="center", va="center",
-            fontsize=7.3, fontweight="bold", color=d0_cols[idx],
+            x[idx], 18.92, txt, ha="center", va="center",
+            fontsize=7.6, fontweight="bold", color=d0_cols[idx],
         )
 
     leg_handles = [
         Patch(facecolor=PALETTE["slate"], edgecolor="#FFFFFF", label=r"Incomplete $D_0$ MAE"),
         Patch(
-            facecolor=PALETTE["bsau_light"], edgecolor=PALETTE["slate"], lw=1.1,
+            facecolor=PALETTE["bsau_light"], edgecolor=PALETTE["slate"], lw=0.95,
             label=r"Complete $D^*$ Shift",
         ),
     ]
     ax.set_xticks(x)
-    ax.set_xticklabels(labels, fontsize=8.2, fontweight="bold", color=PALETTE["ink"])
-    ax.set_title("(a) Shared-Transcript Ablation (DeepSeek)", loc="left", pad=38)
+    ax.set_xticklabels(labels, fontsize=8.5, fontweight="bold", color=PALETTE["ink"])
+    ax.set_yticks([0, 4, 8, 12, 16])
+    ax.set_title("(a) Shared-Transcript Ablation (DeepSeek-V4.1)", loc="left", pad=42)
     ax.set_ylabel("Valuation Error / Shift (pp)")
-    ax.set_ylim(0.0, 20.9)
+    ax.set_ylim(0.0, 21.1)
     ax.grid(True, axis="y")
     ax.legend(
-        handles=leg_handles, loc="lower left", bbox_to_anchor=(-0.02, 1.005),
-        ncol=2, fontsize=7.4, frameon=False, columnspacing=0.9, handletextpad=0.4,
+        handles=leg_handles, loc="lower left", bbox_to_anchor=(-0.02, 1.01),
+        ncol=2, fontsize=7.8, frameon=False, columnspacing=0.9, handletextpad=0.4,
     )
 
 
 def draw_ecdf(ax: Any, shifts: dict[str, np.ndarray]) -> None:
     """Draw Panel (b): 492 complete-filing disturbance ECDF vertical wall."""
     specs = (
-        ("bsau_full", "BSAU (Full)   96.1%", PALETTE["bsau"], "-", 2.7, 9),
-        ("bsau_nodistill", "BSAU-NoDistill   97.0%", PALETTE["nodistill"], "--", 1.75, 7),
-        ("bsau_nofilter", "BSAU-NoFilter   9.8%", PALETTE["nofilter"], "-.", 1.75, 6),
-        ("free_sec", "Free-SEC   7.7%", PALETTE["free_sec"], "-", 1.85, 5),
-        ("unravel_full", "Rule-Ledger   7.5%", PALETTE["rule_ledger"], ":", 1.85, 5),
-        ("short_seller", "Short-Seller   8.1%", PALETTE["short_seller"], "-", 1.35, 4),
+        ("bsau_full", "BSAU (Full)       96.1%", PALETTE["bsau"], "-", 2.7, 9),
+        ("bsau_nodistill", "BSAU-NoDistill  97.0%", PALETTE["nodistill"], "--", 1.8, 7),
+        ("bsau_nofilter", "BSAU-NoFilter    9.8%", PALETTE["nofilter"], "-.", 1.8, 6),
+        ("free_sec", "Free-SEC          7.7%", PALETTE["free_sec"], "-", 1.9, 5),
+        ("unravel_full", "Rule-Ledger       7.5%", PALETTE["rule_ledger"], ":", 2.0, 5),
+        (
+            "short_seller",
+            "Short-Seller      8.1%",
+            PALETTE["checklist"],
+            (0, (4, 2, 1, 2)),
+            1.6,
+            4,
+        ),
     )
 
     ax.axvspan(-0.5, 0.9, color=PALETTE["bsau"], alpha=0.07, zorder=1)
@@ -189,19 +204,20 @@ def draw_ecdf(ax: Any, shifts: dict[str, np.ndarray]) -> None:
         arrowprops=arr_p, zorder=10,
     )
     ax.text(
-        26.8, 52.0, "Baselines drag\n20–40 pp tail", ha="center", va="center",
-        fontsize=7.8, fontweight="bold", fontstyle="italic", color=PALETTE["free_sec"], zorder=8,
+        29.2, 52.0, "Baselines drag\n20–40 pp tail", ha="center", va="center",
+        fontsize=8.1, fontweight="bold", fontstyle="italic", color=PALETTE["free_sec"], zorder=8,
     )
 
-    ax.set_title(r"(b) Complete-Filing Shift ECDF ($n=492$, 3 Models)", loc="left", pad=38)
+    ax.set_title(r"(b) Complete-Filing Shift ECDF ($n=492$, 3 Models)", loc="left", pad=42)
     ax.set_xlabel(r"Complete-Filing Shift, $|Y(D^*, C_T) - Y(D^*)|$ (pp)")
     ax.set_ylabel("Cumulative Share of Complete Filings (%)")
-    ax.set_xlim(-1.0, 38.0)
+    ax.set_xlim(-1.0, 40.8)
+    ax.set_xticks([0, 10, 20, 30, 40])
     ax.set_ylim(0.0, 105.0)
     ax.grid(True)
     ax.legend(
-        loc="lower right", fontsize=7.2, frameon=True, facecolor="#FFFFFF",
-        edgecolor="none", framealpha=0.88, title="Method (exact 0.00 pp)", title_fontsize=7.1,
+        loc="lower right", fontsize=7.5, frameon=True, facecolor="#FFFFFF",
+        edgecolor="none", framealpha=0.90, title="Method (exact 0.00 pp)", title_fontsize=7.5,
     )
 
 
@@ -237,12 +253,12 @@ def draw_row(ax: Any, idx: int, y: float, pts: dict[str, dict[str, float]]) -> N
         )
 
     ax.scatter(
-        d0_v, y - 0.23, s=44, c=PALETTE["slate"], marker="s", edgecolors="#FFFFFF",
+        d0_v, y - 0.24, s=46, c=PALETTE["slate"], marker="s", edgecolors="#FFFFFF",
         lw=0.8, zorder=6, label=r"Direct $D_0$ (0% HFRR)" if idx == 0 else None,
     )
     ax.scatter(
-        oracle_v, y + 0.23, s=54, c=PALETTE["oracle"], marker="D", edgecolors="#FFFFFF",
-        lw=0.85, zorder=7, label=r"Oracle (ideal $\Delta_{D^*}=0$)" if idx == 0 else None,
+        oracle_v, y + 0.24, s=56, c=PALETTE["oracle"], marker="D", edgecolors="#FFFFFF",
+        lw=0.85, zorder=7, label=r"Human SEC (ideal $\Delta_{D^*}=0$)" if idx == 0 else None,
     )
     ax.scatter(
         bsau_v, y, s=265, c=PALETTE["bsau"], marker="*", edgecolors="#FFFFFF",
@@ -250,30 +266,30 @@ def draw_row(ax: Any, idx: int, y: float, pts: dict[str, dict[str, float]]) -> N
     )
     ax.text(
         bsau_v - 0.85, y, f"{bsau_v:.2f}", ha="right", va="center",
-        fontsize=8.5, fontweight="bold", color=PALETTE["bsau"],
+        fontsize=8.6, fontweight="bold", color=PALETTE["bsau"],
     )
     ax.text(
-        d0_v - 0.55, y - 0.23, f"Dir {d0_v:.2f}", ha="right", va="center",
-        fontsize=7.0, fontweight="bold", color=PALETTE["slate"],
+        d0_v - 0.55, y - 0.24, f"Direct {d0_v:.2f}", ha="right", va="center",
+        fontsize=7.4, fontweight="bold", color=PALETTE["slate"],
     )
     ax.text(
-        oracle_v - 0.55, y + 0.23, f"Ora {oracle_v:.2f}", ha="right", va="center",
-        fontsize=7.0, fontweight="bold", color=PALETTE["oracle"],
+        oracle_v - 0.55, y + 0.24, f"H-SEC {oracle_v:.2f}", ha="right", va="center",
+        fontsize=7.4, fontweight="bold", color=PALETTE["oracle"],
     )
     ax.text(
-        b_max + 0.38, y, f"{b_min:.1f}–{b_max:.1f}", ha="left", va="center",
-        fontsize=7.8, fontweight="bold", color=PALETTE["rule_ledger"],
+        b_max + 0.40, y, f"{b_min:.1f}–{b_max:.1f}", ha="left", va="center",
+        fontsize=8.0, fontweight="bold", color=PALETTE["rule_ledger"],
     )
 
-    mid_x = max(0.5 * (bsau_v + free_v) + 0.35, oracle_v + 3.2)
+    mid_x = max(0.5 * (bsau_v + free_v) + 0.35, oracle_v + 3.4)
     delta_str = f"\u2212{abs(bsau_v - free_v):.2f} pp"
     ax.text(
-        mid_x, y + 0.23, delta_str, ha="center", va="bottom",
-        fontsize=8.2, fontweight="bold", color=PALETTE["bsau"], zorder=8,
+        mid_x, y + 0.27, delta_str, ha="center", va="bottom",
+        fontsize=8.4, fontweight="bold", color=PALETTE["bsau"], zorder=8,
     )
     ax.text(
-        mid_x, y + 0.08, r"vs. Free-SEC ($p=0.001$)", ha="center", va="bottom",
-        fontsize=6.9, color=PALETTE["subink"], zorder=8,
+        mid_x, y + 0.13, r"vs. Free-SEC ($p=0.001$)", ha="center", va="bottom",
+        fontsize=7.2, color=PALETTE["subink"], zorder=8,
     )
 
 
@@ -286,20 +302,23 @@ def draw_dumbbell(ax: Any, metrics: dict[str, Any], judge: dict[str, Any]) -> No
     for idx, model in enumerate(CORE_MODELS):
         draw_row(ax, idx, float(y_pos[idx]), collect_points(metrics, judge, model))
 
-    ax.scatter([], [], s=48, c=PALETTE["free_sec"], marker="o", label="Free-SEC / Base")
+    ax.scatter([], [], s=48, c=PALETTE["free_sec"], marker="o", label="Free-SEC")
     ax.scatter([], [], s=48, c=PALETTE["rule_ledger"], marker="^", label="Rule-Ledger")
+    ax.scatter(
+        [], [], s=38, c=PALETTE["checklist"], marker="o", alpha=0.62, label="Other baselines"
+    )
     ax.set_yticks(y_pos)
     ax.set_yticklabels(
         [MODEL_LABELS[m] for m in CORE_MODELS],
-        fontsize=9.0, fontweight="bold", color=PALETTE["ink"],
+        fontsize=9.2, fontweight="bold", color=PALETTE["ink"],
     )
     ax.set_xlabel(r"Prior-Free Mixed MAE, $\frac{1}{2}(\mathrm{MAE}_{D_0} + \Delta_{D^*})$ (pp)")
-    ax.set_title(r"(c) Cross-Model Mixed Error ($D_0 + D^*$)", loc="left", pad=38)
-    ax.set_xlim(1.6, 26.0)
-    ax.set_ylim(-0.56, 2.66)
+    ax.set_title(r"(c) Cross-Model Mixed Error ($D_0 + D^*$)", loc="left", pad=42)
+    ax.set_xlim(0.8, 26.2)
+    ax.set_ylim(-0.56, 2.68)
     ax.grid(True, axis="x")
     ax.legend(
-        loc="lower center", bbox_to_anchor=(0.48, 1.005), ncol=3, fontsize=6.6,
+        loc="lower center", bbox_to_anchor=(0.48, 1.01), ncol=3, fontsize=7.0,
         frameon=False, columnspacing=0.65, handletextpad=0.28,
     )
 

@@ -41,13 +41,13 @@ def build_parser() -> argparse.ArgumentParser:
 def draw_evasion(ax: Any, metrics: dict[str, Any]) -> None:
     """Draw Panel (a): 58-case real historical evasion replay 3-model sweep."""
     merged = merge_exp(metrics)
-    x = np.arange(len(CORE_MODELS)) * 1.12
-    width = 0.21
+    x = np.arange(len(CORE_MODELS)) * 1.16
+    width = 0.22
 
     bar_specs = (
         ("unravel_full", "Rule-Ledger", PALETTE["rule_ledger"], -1.5 * width),
         ("free_sec", "Free-SEC", PALETTE["free_sec"], -0.5 * width),
-        ("oracle_full", "Human Oracle", PALETTE["oracle"], 0.5 * width),
+        ("oracle_full", "Human SEC", PALETTE["oracle"], 0.5 * width),
         ("bsau_full", "BSAU (Full)", PALETTE["bsau"], 1.5 * width),
     )
 
@@ -59,29 +59,21 @@ def draw_evasion(ax: Any, metrics: dict[str, Any]) -> None:
         ]
         vals_by_cond[cond] = vals
         bars = ax.bar(
-            x + offset, vals, width=width * 0.94, color=col,
-            edgecolor="#FFFFFF", linewidth=0.70, label=lbl, zorder=3,
+            x + offset, vals, width=width * 0.85, color=col, alpha=0.90,
+            edgecolor="#FFFFFF", linewidth=1.0, label=lbl, zorder=3,
         )
         for idx_m, (bar, v) in enumerate(zip(bars, vals)):
             cx = bar.get_x() + bar.get_width() * 0.5
-            if cond == "bsau_full":
-                ax.text(
-                    cx, v - 0.65, f"{v:.1f}", ha="center", va="top",
-                    fontsize=6.8, fontweight="bold", color="#FFFFFF", zorder=6,
-                )
-            else:
-                d0_b = float(
-                    get_slice(merged[f"{CORE_MODELS[idx_m]}|bsau_full|v1|real_r1_evasion"])[
-                        "d0_baseline_mae_pct"
-                    ]["mean"]
-                )
-                y_lbl = max(v, d0_b) + 0.48 if cond == "oracle_full" and abs(v - d0_b) < 0.7 else (
-                    v + (0.52 if cond == "oracle_full" else 0.34)
-                )
-                ax.text(
-                    cx, y_lbl, f"{v:.1f}", ha="center", va="bottom",
-                    fontsize=7.3, color=PALETTE["subink"], zorder=6,
-                )
+            d0_b = float(
+                get_slice(merged[f"{CORE_MODELS[idx_m]}|bsau_full|v1|real_r1_evasion"])[
+                    "d0_baseline_mae_pct"
+                ]["mean"]
+            )
+            y_txt = d0_b - 0.55 if 0.0 < (v - d0_b) < 1.45 else v - 0.65
+            ax.text(
+                cx, y_txt, f"{v:.1f}", ha="center", va="top",
+                fontsize=7.3, fontweight="bold", color="#FFFFFF", zorder=9,
+            )
 
     for idx in range(len(CORE_MODELS)):
         rl_v = vals_by_cond["unravel_full"][idx]
@@ -116,27 +108,27 @@ def draw_evasion(ax: Any, metrics: dict[str, Any]) -> None:
             label=r"Direct $D_0$ (no Q&A)" if idx == 0 else None,
         )
         ax.text(
-            x_hi + 0.02, d0_base + 0.16, f"{d0_base:.1f}", ha="left", va="bottom",
-            fontsize=6.4, fontweight="bold", color=PALETTE["slate"], zorder=8,
+            x_hi + 0.03, d0_base + 0.12, f"{d0_base:.1f}", ha="left", va="bottom",
+            fontsize=7.3, fontweight="bold", color=PALETTE["slate"], zorder=8,
         )
 
     ax.text(
-        -0.48, 23.3, "Brackets:\nBSAU vs. Rule-Ledger", ha="left", va="center",
-        fontsize=7.1, fontstyle="italic", color=PALETTE["subink"],
+        -0.52, 23.0, "Brackets:\nBSAU vs. Rule-Ledger", ha="left", va="center",
+        fontsize=7.5, fontstyle="italic", color=PALETTE["subink"],
     )
     ax.set_xticks(x)
     ax.set_xticklabels(
         [MODEL_LABELS[m] for m in CORE_MODELS],
-        fontsize=9.4, fontweight="bold", color=PALETTE["ink"],
+        fontsize=9.5, fontweight="bold", color=PALETTE["ink"],
     )
     ax.set_title(r"(a) Real Historical Evasion Replay ($n=58$): 3-Model Sweep", loc="left", pad=12)
     ax.set_ylabel(r"Incomplete-Filing $D_0$ MAE (pp)")
-    ax.set_xlim(-0.56, 3.05)
+    ax.set_xlim(-0.58, 3.16)
     ax.set_ylim(0.0, 32.0)
     ax.grid(True, axis="y")
     ax.legend(
-        loc="upper left", ncol=2, fontsize=7.5, frameon=False,
-        columnspacing=0.8, handletextpad=0.35,
+        loc="upper left", ncol=2, fontsize=7.8, frameon=False,
+        columnspacing=0.85, handletextpad=0.35,
     )
 
 
@@ -162,9 +154,9 @@ def draw_rails(ax_top: Any) -> None:
     )
     ax_top.plot([xs[0], xs[2]], [y1, y1], color=PALETTE["free_sec"], lw=1.6, alpha=0.55, zorder=2)
     free_steps = (
-        ("R1", "Reconcile 30.0\nboundary reply"),
+        ("R1", "Off-target Q\nboundary reply"),
         ("R2", "Repeats R1 Q\nstuck loop"),
-        ("R3", "Repeats 3rd Q\nfalse opacity"),
+        ("R3", "3rd repeat of R1\nfalse opacity"),
     )
     for x0, (tag, desc) in zip(xs, free_steps):
         ax_top.scatter(
@@ -213,65 +205,70 @@ def draw_numline(ax_bot: Any) -> None:
     ax_bot.axvline(truth, color=PALETTE["oracle"], ls="--", lw=1.35, zorder=2)
     ax_bot.axvline(dir_d0, color=PALETTE["slate"], ls=":", lw=1.1, alpha=0.75, zorder=2)
     ax_bot.text(
-        truth, 1.56, r"Truth $D^*$" + f" {truth:.2f}%", ha="center", va="bottom",
-        fontsize=7.6, fontweight="bold", color=PALETTE["oracle"],
+        truth, 1.56, r"Truth $D^*$" + f" {truth:.1f}%", ha="center", va="bottom",
+        fontsize=8.0, fontweight="bold", color=PALETTE["oracle"],
     )
     ax_bot.text(
-        dir_d0, 1.56, r"Direct $D_0$" + f" {dir_d0:.2f}%", ha="center", va="bottom",
-        fontsize=7.5, fontweight="bold", color=PALETTE["slate"],
+        dir_d0, 1.56, r"Direct $D_0$ 46.3%", ha="center", va="bottom",
+        fontsize=7.9, fontweight="bold", color=PALETTE["slate"],
     )
 
-    ax_bot.plot([bs_d0, dir_d0], [1.0, 1.0], color="#CBD5E1", lw=1.4, zorder=1)
+    arr_rec = {
+        "arrowstyle": "-|>,head_length=0.45,head_width=0.25",
+        "color": PALETTE["bsau"], "lw": 1.6, "alpha": 0.80,
+    }
+    ax_bot.annotate("", xy=(bs_d0 + 0.65, 1.0), xytext=(dir_d0 - 0.55, 1.0), arrowprops=arr_rec)
     ax_bot.scatter(
-        [dir_d0], [1.0], s=48, c=PALETTE["slate"], marker="s",
+        [dir_d0], [1.0], s=50, c=PALETTE["slate"], marker="s",
         edgecolors="#FFFFFF", lw=0.8, zorder=5,
     )
     ax_bot.scatter(
-        [fs_d0], [1.0], s=66, c=PALETTE["free_sec"], marker="o",
+        [fs_d0], [1.0], s=68, c=PALETTE["free_sec"], marker="o",
         edgecolors="#FFFFFF", lw=0.9, zorder=6,
     )
     ax_bot.scatter(
-        [bs_d0], [1.0], s=220, c=PALETTE["bsau"], marker="*",
+        [bs_d0], [1.0], s=225, c=PALETTE["bsau"], marker="*",
         edgecolors="#FFFFFF", lw=1.0, zorder=8,
     )
     ax_bot.text(
-        fs_d0, 1.19, f"Free-SEC {fs_d0:.2f}%", ha="center", va="bottom",
-        fontsize=7.5, fontweight="bold", color=PALETTE["free_sec"],
+        fs_d0, 1.21, f"Free-SEC {fs_d0:.1f}%", ha="center", va="bottom",
+        fontsize=7.8, fontweight="bold", color=PALETTE["free_sec"],
     )
     ax_bot.text(
-        bs_d0 - 0.5, 1.0, f"BSAU\n{bs_d0:.2f}%", ha="right", va="center",
-        fontsize=7.5, fontweight="bold", color=PALETTE["bsau"],
+        bs_d0 - 0.6, 1.0, f"BSAU\n{bs_d0:.1f}%", ha="right", va="center",
+        fontsize=7.8, fontweight="bold", color=PALETTE["bsau"],
     )
 
-    ax_bot.plot(
-        [truth, fs_df], [0.0, 0.0], color=PALETTE["free_sec"], ls="--",
-        lw=1.6, alpha=0.75, zorder=3,
-    )
+    arr_drift = {
+        "arrowstyle": "-|>,head_length=0.48,head_width=0.26",
+        "color": PALETTE["free_sec"], "lw": 1.7, "ls": "--", "alpha": 0.85,
+    }
+    ax_bot.annotate("", xy=(fs_df - 0.55, 0.0), xytext=(truth + 0.70, 0.0), arrowprops=arr_drift)
     ax_bot.scatter(
-        [fs_df], [0.0], s=66, c=PALETTE["free_sec"], marker="o",
+        [fs_df], [0.0], s=68, c=PALETTE["free_sec"], marker="o",
         edgecolors="#FFFFFF", lw=0.9, zorder=6,
     )
     ax_bot.scatter(
-        [bs_df], [0.0], s=220, c=PALETTE["bsau"], marker="*",
+        [bs_df], [0.0], s=225, c=PALETTE["bsau"], marker="*",
         edgecolors="#FFFFFF", lw=1.0, zorder=8,
     )
     ax_bot.text(
-        39.2, 0.21, f"Free-SEC drifts {fs_df:.2f}% (+14.1 pp)", ha="center", va="bottom",
-        fontsize=7.3, fontweight="bold", color=PALETTE["free_sec"],
+        39.2, 0.23, f"Free-SEC drifts {fs_df:.1f}% (+14.1 pp)", ha="center", va="bottom",
+        fontsize=7.6, fontweight="bold", color=PALETTE["free_sec"],
     )
     ax_bot.text(
-        bs_df + 0.7, -0.24, "BSAU locked (0.00 pp shift)", ha="left", va="top",
-        fontsize=7.4, fontweight="bold", color=PALETTE["bsau"],
+        bs_df + 0.7, -0.25, "BSAU locked (0.0 pp shift)", ha="left", va="top",
+        fontsize=7.7, fontweight="bold", color=PALETTE["bsau"],
     )
 
     ax_bot.set_yticks([0.0, 1.0])
     ax_bot.set_yticklabels(
         [r"Complete $D^*$", r"Incomplete $D_0$"],
-        fontsize=8.3, fontweight="bold", color=PALETTE["ink"],
+        fontsize=8.6, fontweight="bold", color=PALETTE["ink"],
     )
     ax_bot.set_xlabel("Post-R3 Valuation Haircut (%)")
     ax_bot.set_xlim(24.0, 50.2)
-    ax_bot.set_ylim(-0.52, 1.52)
+    ax_bot.set_ylim(-0.62, 1.54)
     ax_bot.grid(True, axis="x")
 
 

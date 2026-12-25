@@ -15,7 +15,7 @@ DEFAULT_HTML = pathlib.Path("papers/sec-omission/figures/fig1_hero.html")
 DEFAULT_PDF = pathlib.Path("papers/sec-omission/figures/fig1_hero.pdf")
 DEFAULT_PNG = pathlib.Path("papers/sec-omission/figures/fig1_hero.png")
 CANVAS_WIDTH = 1280
-CANVAS_HEIGHT = 496
+CANVAS_HEIGHT = 580
 
 
 def build_parser() -> argparse.ArgumentParser:

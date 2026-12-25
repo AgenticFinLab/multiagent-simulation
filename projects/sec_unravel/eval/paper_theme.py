@@ -2,7 +2,7 @@
 
 Provides the unified print-safe editorial palette, STIX-sans mathematical
 typography, vector export settings, and deterministic data loaders for
-Figures 2 through 4.
+Figures 2 through 5.
 """
 
 import json
@@ -18,6 +18,7 @@ import matplotlib.pyplot as plt
 PALETTE = {
     "bsau": "#1D4E89",
     "bsau_light": "#E8F0FA",
+    "bsau_soft": "#B7D0EC",
     "bsau_mid": "#4A89C7",
     "bsau_dark": "#143763",
     "nodistill": "#4A89C7",
@@ -29,9 +30,9 @@ PALETTE = {
     "free_sec": "#B83227",
     "free_sec_light": "#FCEBE9",
     "rule_ledger": "#7F1D1D",
-    "short_seller": "#C04A3E",
-    "checklist": "#D96B52",
-    "sell_side": "#DE8F6E",
+    "short_seller": "#C44D40",
+    "checklist": "#D66853",
+    "sell_side": "#E08E79",
     "slate": "#475569",
     "slate_muted": "#94A3B8",
     "slate_light": "#F8FAFC",
@@ -67,15 +68,15 @@ def apply_theme() -> None:
             "axes.spines.top": False,
             "axes.spines.right": False,
             "axes.titleweight": "bold",
-            "axes.titlesize": 11.2,
-            "axes.labelsize": 10.0,
+            "axes.titlesize": 11.4,
+            "axes.labelsize": 10.2,
             "axes.labelcolor": PALETTE["ink"],
             "xtick.color": PALETTE["subink"],
             "ytick.color": PALETTE["subink"],
-            "xtick.labelsize": 9.0,
-            "ytick.labelsize": 9.0,
+            "xtick.labelsize": 9.2,
+            "ytick.labelsize": 9.2,
             "grid.linestyle": "-",
-            "grid.alpha": 0.75,
+            "grid.alpha": 0.65,
             "grid.color": PALETTE["grid"],
             "grid.linewidth": 0.65,
             "figure.facecolor": "#FFFFFF",

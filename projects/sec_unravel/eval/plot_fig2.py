@@ -55,7 +55,10 @@ def draw_raincloud(ax: Any, gaps: np.ndarray) -> None:
         PALETTE["oracle"] if c <= -5.0 else (PALETTE["free_sec"] if c >= 5.0 else "#94A3B8")
         for c in centers
     ]
-    ax.bar(centers, counts, width=4.2, color=colors, edgecolor="#FFFFFF", lw=0.6, zorder=3)
+    ax.bar(
+        centers, counts, width=4.2, color=colors, alpha=0.84,
+        edgecolor="#FFFFFF", lw=0.7, zorder=3,
+    )
 
     # Compute KDE on raw unclipped gaps so boundary tails decay cleanly to zero
     xs = np.linspace(-58.0, 58.0, 360)
@@ -75,53 +78,61 @@ def draw_raincloud(ax: Any, gaps: np.ndarray) -> None:
     ax.plot([0.0, 0.0], [-6.6, 26.8], color=PALETTE["ink"], ls="--", lw=1.1, alpha=0.65, zorder=2)
 
     q25, q50, q75 = np.percentile(gaps, [25, 50, 75])
-    ax.plot([q25, q75], [-5.7, -5.7], color=PALETTE["ink"], lw=2.8, zorder=5)
-    ax.scatter([q50], [-5.7], s=30, color="#FFFFFF", edgecolor=PALETTE["ink"], lw=1.4, zorder=6)
+    ax.plot([q25, q75], [-5.8, -5.8], color=PALETTE["ink"], lw=2.6, zorder=5)
+    ax.scatter([q50], [-5.8], s=32, color="#FFFFFF", edgecolor=PALETTE["ink"], lw=1.4, zorder=6)
+    ax.text(
+        q75 + 2.2, -5.8, "Median & IQR", ha="left", va="center",
+        fontsize=7.4, fontweight="bold", color=PALETTE["subink"], zorder=6,
+    )
 
     bad_pct = 100.0 * np.mean(gaps >= 5.0)
     ben_pct = 100.0 * np.mean(gaps <= -5.0)
+    neu_pct = 100.0 - bad_pct - ben_pct
     mean_v = float(np.mean(gaps))
     mae_v = float(np.mean(np.abs(gaps)))
 
     ax.text(
         -53.5,
-        22.0,
+        23.5,
         f"Benign Clarification\n{ben_pct:.1f}%" + r" ($\leq -5$ pp)" + "\nOver-penalized in $D_0$",
         ha="left",
         va="top",
-        fontsize=8.0,
+        fontsize=8.3,
         fontweight="bold",
         color=PALETTE["oracle"],
     )
     ax.text(
         53.5,
-        22.0,
+        23.5,
         f"Hidden Bad News\n{bad_pct:.1f}%" + r" ($\geq +5$ pp)" + "\nUnder-penalized in $D_0$",
         ha="right",
         va="top",
-        fontsize=8.0,
+        fontsize=8.3,
         fontweight="bold",
         color=PALETTE["free_sec"],
     )
     sign_m = f"\u2212{abs(mean_v):.2f}" if mean_v < 0 else f"+{mean_v:.2f}"
     ax.text(
         0.0,
-        30.9,
-        f"Signed Mean = {sign_m} pp (opposing tails cancel)\n"
+        32.8,
+        f"Signed Mean = {sign_m} pp (tails cancel) · {neu_pct:.0f}% near zero\n"
         f"Bilateral MAE = {mae_v:.2f} pp ($n = {len(gaps)}$)",
         ha="center",
         va="top",
-        fontsize=8.1,
+        fontsize=8.3,
         fontweight="bold",
         color=PALETTE["ink"],
         zorder=7,
     )
 
     ax.set_title(r"(a) Stage-1 Bilateral Distortion (DeepSeek-V4.1, $n=164$)", loc="left", pad=26)
-    ax.set_xlabel(r"Counterfactual Gap, $Y(D^*) - Y(D_0)$ (pp)")
+    ax.set_xlabel(
+        r"Counterfactual Gap, $Y(D^*) - Y(D_0)$ (pp)  "
+        r"($\leftarrow$Over-penalized | Under-penalized$\rightarrow$)"
+    )
     ax.set_ylabel("Number of Paired Filings")
     ax.set_xlim(-56.5, 56.5)
-    ax.set_ylim(-7.0, 32.2)
+    ax.set_ylim(-7.3, 33.8)
     ax.set_yticks([0, 5, 10, 15, 20, 25])
     ax.grid(True, axis="y")
 
@@ -147,8 +158,9 @@ def draw_consistency(
         all_mae,
         height=bar_h,
         color=PALETTE["bsau"],
+        alpha=0.92,
         edgecolor="#FFFFFF",
-        lw=0.7,
+        lw=0.8,
         label=r"All paired filings ($n=164$)",
         zorder=3,
     )
@@ -156,9 +168,9 @@ def draw_consistency(
         y_pos - 0.5 * bar_h,
         anon_mae,
         height=bar_h,
-        color=PALETTE["bsau_light"],
-        edgecolor=PALETTE["bsau"],
-        lw=1.1,
+        color=PALETTE["bsau_soft"],
+        edgecolor="#FFFFFF",
+        lw=0.8,
         label=r"Strict anonymized subset ($n=47$)",
         zorder=3,
     )
@@ -193,23 +205,22 @@ def draw_consistency(
 
     box_txt = (
         "Cross-Model Signed-Gap Agreement\n"
-        f"DeepSeek \u2194 GLM-5.3:  $\\rho = {rho_dg:.2f}$ ($p < 10^{{-13}}$)\n"
-        f"GLM-5.3 \u2194 Gemma-4: $\\rho = {rho_ge:.2f}$ ($p < 10^{{-7}}$)\n"
-        f"DeepSeek \u2194 Gemma-4: $\\rho = {rho_de:.2f}$ ($p < 10^{{-5}}$)"
+        f"DeepSeek-V4.1 \u2194 GLM-5.3: $\\rho = {rho_dg:.2f}$ ($p < 10^{{-13}}$)\n"
+        f"GLM-5.3 \u2194 Gemma-4-26B: $\\rho = {rho_ge:.2f}$ ($p < 10^{{-7}}$)\n"
+        f"DeepSeek-V4.1 \u2194 Gemma-4-26B: $\\rho = {rho_de:.2f}$ ($p < 10^{{-5}}$)"
     )
     ax.text(
-        32.7,
-        -0.58,
+        34.0,
+        -0.56,
         box_txt,
         ha="right",
         va="bottom",
-        fontsize=6.8,
+        fontsize=7.3,
         color=PALETTE["ink"],
         bbox={
             "facecolor": PALETTE["slate_light"],
-            "edgecolor": "#CBD5E1",
-            "boxstyle": "round,pad=0.36",
-            "lw": 0.9,
+            "edgecolor": "none",
+            "boxstyle": "round,pad=0.42",
         },
         zorder=8,
     )
@@ -223,7 +234,7 @@ def draw_consistency(
     )
     ax.set_title("(b) Cross-Model Robustness & Shared Signal", loc="left", pad=26)
     ax.set_xlabel(r"Direct Bilateral MAE, $|Y(D^*) - Y(D_0)|$ (pp)")
-    ax.set_xlim(0.0, 33.4)
+    ax.set_xlim(0.0, 34.8)
     ax.set_ylim(-0.72, 4.72)
     ax.grid(True, axis="x")
     ax.legend(
