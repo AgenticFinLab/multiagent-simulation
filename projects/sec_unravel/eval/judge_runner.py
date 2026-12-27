@@ -27,9 +27,9 @@ def judge_tx(row: dict[str, Any]) -> str:
     """Reconstruct the exact intermediary evidence transcript delivered to Investor."""
     cond = str(row.get("condition", ""))
     turns = row.get("turns") or []
-    if cond == "bsau_full":
+    if cond in ("bsau_full", "freesec_filter"):
         return format_bsau(turns, distill=True)
-    if cond == "bsau_nodistill":
+    if cond in ("bsau_nodistill", "freesec_nodistill"):
         return format_bsau(turns, distill=False)
     if cond == "bsau_nofilter":
         return format_qa(turns)
