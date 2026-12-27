@@ -192,6 +192,46 @@ def build_mock(
         txt = json.dumps(obj)
         return txt, obj, tok_in, len(txt) // 4, {}
 
+    if "factual verification:" in sys_low:
+        stmt_sec = user_msg.split("### FACTUAL STATEMENTS TO VERIFY")[-1].split(
+            "### DISCLOSURE SUFFICIENCY TOPIC"
+        )[0]
+        has_supp = "### supplemental disclosures" in usr_low
+        answers = []
+        for raw_line in stmt_sec.splitlines():
+            line = raw_line.strip()
+            if line.startswith("[") and "]" in line:
+                idx_str, _ = line[1:].split("]", 1)
+                if idx_str.isdigit():
+                    sid = int(idx_str)
+                    answers.append(
+                        {
+                            "id": sid,
+                            "verdict": "true" if sid % 2 == 1 else "false",
+                            "confidence": 0.85 if has_supp else 0.65,
+                        }
+                    )
+        unres = not (has_supp or "doc_mode=dfull" in usr_low)
+        obj_q = {
+            "cot_trace": "Verified factual statements and disclosure sufficiency from text.",
+            "answers": answers,
+            "unresolved_gap": unres,
+            "gap_confidence": 0.82,
+        }
+        txt = json.dumps(obj_q)
+        return txt, obj_q, tok_in, len(txt) // 4, {}
+
+    if "topic-blind disclosure sufficiency audit:" in sys_low:
+        has_supp = "### supplemental disclosures" in usr_low
+        unres = not (has_supp or "doc_mode=dfull" in usr_low)
+        obj_b = {
+            "cot_trace": "Assessed overall filing and supplemental disclosure sufficiency.",
+            "unresolved_gap": unres,
+            "gap_confidence": 0.80,
+        }
+        txt = json.dumps(obj_b)
+        return txt, obj_b, tok_in, len(txt) // 4, {}
+
     if "independent financial judge" in sys_low:
         matched = (
             "verbatim supplemental" in usr_low
