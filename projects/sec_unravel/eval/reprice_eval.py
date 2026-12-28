@@ -33,7 +33,6 @@ PILOT_CONDS: tuple[str, ...] = (
     "free_sec",
     "short_seller",
     "oracle_full",
-    "bsau_full",
     "freesec_filter",
     "short_seller+Filter",
     "oracle_full+Filter",
@@ -125,12 +124,7 @@ def get_supp(
         return EMPTY_DIRECT_TX, True
     if cond == "placebo":
         return PLACEBO_TX, True
-    if (
-        cond.endswith("+Filter")
-        or cond.endswith("+TagComp")
-        or cond.endswith("+QBComp")
-        or cond in ("freesec_filter", "doau_full", "bsau_full")
-    ):
+    if cond.endswith("+Filter") or cond == "freesec_filter":
         if not raw_tx.strip():
             return EMPTY_AUDIT_TX, True
         return raw_tx, False
@@ -223,9 +217,7 @@ def score_cond(
         by_stratum[st]["mae"].append(mae0)
         by_stratum[st]["sgn"].append(float(r0["expected_shift"]))
 
-        base_c = (
-            cond.replace("+Filter", "").replace("+TagComp", "").replace("+QBComp", "")
-        )
+        base_c = cond.replace("+Filter", "")
         if base_c == "freesec_filter":
             base_c = "free_sec"
         hfrr_v = hfrr_map.get((model, base_c, eid))
