@@ -211,7 +211,7 @@
 
 1. **全部冻结提示词代码锚点**（运行期字节级固定，均嵌有强制防反推匿名约束 `BLIND_RULE`）：
    - **企业方模拟器（`issuer_prompt`）与提问角色（`free_sec`、`short_seller`）**：见 `projects/sec_unravel/eval/role_prompts.py`（`oracle_full` 直接注入 SEC 历史问询函原文问题）。
-   - **充分性过滤器（`audit_prompt`）**：见 `projects/sec_unravel/eval/freesec_filter.py` 与 `projects/sec_unravel/eval/filter_audit.py` 调用的充分性核验模板，逐轮对比 $(D, C_{t-1})$ 判定 `has_novel_fact`，将通过核验的新增定量或定性会计事实改写为自包含中性陈述 `[Supplemental Disclosure | Topic: ...]`。
+   - **充分性过滤器（`audit_prompt` 与 `format_filtered`）**：见 `projects/sec_unravel/eval/filter_prompts.py`（由 `freesec_filter.py`、`filter_audit.py` 与 `blind_quiz.py` 共享调用），逐轮对比 $(D, C_{t-1})$ 判定 `has_novel_fact`，将通过核验的新增定量或定性会计事实改写为自包含中性陈述 `[Supplemental Disclosure | Topic: ...]`。
    - **客观事实标尺构造与评测（`quiz_prompt`）**：见 `projects/sec_unravel/eval/quiz_build.py` 与 `projects/sec_unravel/eval/quiz_eval.py`。
    - **7 档参考重定价盲评（`pair_prompt`）与下游零缓存重定价投资者（`reprice_prompt`）**：见 `projects/sec_unravel/eval/reprice_build.py` 与 `projects/sec_unravel/eval/reprice_eval.py`。
 2. **计算成本统计**（基于冻结实验全量 JSONL 检查点汇总）：

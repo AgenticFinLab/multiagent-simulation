@@ -23,7 +23,8 @@ Research narrative, experimental protocol, and complete main + appendix tables l
 Core modules:
 - `eval/quiz_build.py`, `eval/quiz_eval.py`, & `eval/blind_quiz.py`: **Ruler 1 (585-Item Objective Fact Quiz)** measuring incomplete-filing true-fact recall and complete-filing false alarm rates.
 - `eval/reprice_build.py` & `eval/reprice_eval.py`: **Ruler 2 (Anchored 7-Level Ordinal Repricing Ruler)** building the cross-family order-swapped reference anchor ($\alpha = 0.7153$) and evaluating zero-cache Ranked Probability Score (`d0_RPS`, `dfull_RPS`, `sym_RPS`).
-- `eval/freesec_filter.py`, `eval/filter_audit.py`, & `eval/filter_stats.py`: **Interrogator-Agnostic Sufficiency Filter (`+Filter`)** auditing multi-round transcripts (`free_sec`, `short_seller`, `oracle_full`) relative to $(D, C_{t-1})$.
+- `eval/filter_prompts.py`, `eval/freesec_filter.py`, `eval/filter_audit.py`, & `eval/filter_stats.py`: **Interrogator-Agnostic Sufficiency Filter (`+Filter`)** auditing multi-round transcripts (`free_sec`, `short_seller`, `oracle_full`) relative to $(D, C_{t-1})$.
+- `archive/`: Quarantined archival exploratory scripts not imported by the frozen release pipeline or test suite.
 - `eval/freeze_tables.py`: Deterministic generator for `results/frozen_tables.json` (`5,000`-iteration CIK-clustered paired bootstrap with `3 x 3` Holm-Bonferroni corrections, strict blind `n=47`, historical evasion `n=58`, `30/134` dev/test split, non-empty supplement check, and order-consistent reference check).
 - `eval/build_fig1.py`, `eval/plot_fig2.py`, & `eval/plot_fig3.py`: Reproducible generators for Figures 1–3 under `docs/figures/`.
 
