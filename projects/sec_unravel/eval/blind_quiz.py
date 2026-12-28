@@ -14,11 +14,11 @@ import threading
 from typing import Any
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from .judge_runner import judge_tx
 from .fin_engine import safe_float
-from .qa_session import format_bsau
+from .judge_runner import judge_tx
 from .role_prompts import BLIND_RULE
 from .quiz_eval import PLACEBO_TX, eval_one
+from .filter_prompts import format_filtered
 from .agent_runner import EvalRunner, load_issues
 from .eval_config import EvalConfig, load_env, load_eval
 
@@ -106,7 +106,7 @@ def load_audit(
             continue
         cond = str(rec.get("filtered_condition") or f"{rec.get('source_condition', '')}+Filter")
         tx_map[(str(rec.get("model", "")), cond, eid, str(rec.get("doc_mode", "")))] = (
-            format_bsau(rec.get("turns") or [], distill=True)
+            format_filtered(rec.get("turns") or [], distill=True)
         )
     return tx_map
 

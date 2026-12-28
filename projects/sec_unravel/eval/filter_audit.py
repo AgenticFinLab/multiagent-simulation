@@ -1,8 +1,8 @@
-"""Apply BSAU Layer-2 evidence audit and distillation to saved trajectories.
+"""Apply sufficiency evidence audit and distillation to saved trajectories.
 
-Reuses saved Stage-2 and Stage-3 sim Q&A transcripts (oracle_full, unravel_full,
-and short_seller) across d0 and dfull without rerunning multi-turn Q&A, auditing
-each turn sequentially via bsau_prompts.audit_prompt and format_bsau.
+Reuses saved Stage-2 sim Q&A transcripts (oracle_full, short_seller, and
+free_sec) across d0 and dfull without rerunning multi-turn Q&A, auditing each
+turn sequentially via filter_prompts.audit_prompt and format_filtered.
 """
 
 import sys
@@ -14,22 +14,20 @@ import threading
 from typing import Any
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from .qa_session import format_bsau
-from .bsau_ctrl import VALID_STANCES
-from .bsau_prompts import audit_prompt
 from .agent_runner import EvalRunner, load_issues
 from .eval_config import EvalConfig, load_env, load_eval
+from .filter_prompts import VALID_STANCES, audit_prompt, format_filtered
 
 
 DEFAULT_TOPIC = "SEC accounting disclosure inquiry"
-TARGET_CONDS = ("oracle_full", "unravel_full", "short_seller")
+TARGET_CONDS = ("oracle_full", "short_seller")
 SOURCE_FILES = (
     ("oracle_full", "d0", "exp2_results.jsonl"),
     ("oracle_full", "dfull", "exp2_oracle_dfull.jsonl"),
-    ("unravel_full", "d0", "exp3_results.jsonl"),
-    ("unravel_full", "dfull", "exp3_results.jsonl"),
     ("short_seller", "d0", "exp2_results.jsonl"),
     ("short_seller", "dfull", "exp2_results.jsonl"),
+    ("free_sec", "d0", "exp2_results.jsonl"),
+    ("free_sec", "dfull", "exp2_results.jsonl"),
 )
 
 
@@ -189,7 +187,7 @@ def audit_row(runner: EvalRunner, row: dict[str, Any], issue: dict[str, Any]) ->
         "audit_key": akey, "source_condition": src_cond,
         "filtered_condition": f"{src_cond}+Filter", "model": model_alias,
         "eval_id": eval_id, "doc_mode": doc_mode, "replay_mode": replay_mode,
-        "turns": audited_turns, "distilled_tx": format_bsau(audited_turns, distill=True),
+        "turns": audited_turns, "distilled_tx": format_filtered(audited_turns, distill=True),
         "ledger_dict": build_ledger(trace, novel_n),
         "audit_tok_in": tok_in, "audit_tok_out": tok_out,
         "audit_cot_retries": ep.cot_retries, "audit_cot_hits": list(ep.cot_hits),

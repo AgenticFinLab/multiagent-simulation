@@ -1,7 +1,7 @@
-"""Apply BSAU Layer-2 sufficiency filtering to saved free_sec trajectories.
+"""Apply sufficiency filtering to saved free_sec trajectories.
 
 Reuses saved Stage-2 free_sec Q&A transcripts with zero new reviewer or issuer
-calls, audits turns via bsau_prompts.audit_prompt, evaluates the frozen Investor,
+calls, audits turns via filter_prompts.audit_prompt, evaluates the Investor,
 and scores d0 HFRR with the 2-family Judge Ensemble.
 """
 
@@ -15,15 +15,13 @@ import threading
 from typing import Any
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from .llm_client import ChatClient
 from .fin_engine import safe_float
-from .qa_session import format_bsau
-from .bsau_ctrl import VALID_STANCES
-from .bsau_prompts import audit_prompt
+from .llm_client import ChatClient
 from .role_prompts import judge_prompt
 from .judge_runner import row_id, judge_tx, load_ckpt
 from .eval_config import EvalConfig, load_env, load_eval
 from .agent_runner import EvalRunner, load_done, load_issues
+from .filter_prompts import VALID_STANCES, audit_prompt, format_filtered
 
 
 DEFAULT_TOPIC = "SEC accounting disclosure inquiry"
@@ -202,7 +200,7 @@ def score_variant(
     replay_mode = str(audit_rec["replay_mode"])
     filing_text = issue["d0_text"] if doc_mode == "d0" else issue["dfull_text"]
     turns = list(audit_rec["turns"])
-    tx_out = format_bsau(turns, distill=distill)
+    tx_out = format_filtered(turns, distill=distill)
     ledger_dict = dict(audit_rec["ledger_dict"])
     client = runner.get_client(model_alias)
 

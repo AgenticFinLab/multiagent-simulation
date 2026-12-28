@@ -12,13 +12,12 @@ import threading
 from typing import Any
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
+from .qa_session import run_inst
 from .llm_client import ChatClient
 from .eval_config import EvalConfig
-from .anchor_store import AnchorStore
 from .role_prompts import investor_prompt
 from .cot_guard import CotGuard, EpisodeGuard
 from .fin_engine import eval_tools, eval_investor
-from .qa_session import run_bsau, run_inst, run_unravel
 
 
 def load_issues(path: pathlib.Path, limit: int = 0) -> list[dict[str, Any]]:
@@ -73,7 +72,6 @@ class EvalRunner:
         self.eval_cfg = eval_cfg
         self.force_mock = force_mock
         self.lock = threading.Lock()
-        self.store = AnchorStore()
         self.clients: dict[str, ChatClient] = {}
         self.cot_guard = (
             CotGuard(eval_cfg.data.private_path)
@@ -253,48 +251,15 @@ class EvalRunner:
         filing_text = issue["d0_text"] if doc_mode == "d0" else issue["dfull_text"]
 
         with client.bind_issue(issue["eval_id"]) as ep:
-            is_bsau = condition.startswith("bsau_")
-            if is_bsau:
-                if not self.force_mock:
-                    out_dir = self.eval_cfg.data.output_dir
-                    self.store.load_exp1(
-                        self.eval_cfg.data.issues_path,
-                        out_dir / "exp1_results.jsonl",
-                    )
-                    self.store.load_bsau(out_dir / "exp3_bsau_pilot.jsonl")
-                    self.store.load_bsau(out_dir / "exp3_bsau_results.jsonl")
-                qa_res = run_bsau(
-                    client=client,
-                    condition=condition,
-                    issue=issue,
-                    doc_mode=doc_mode,
-                    replay_mode=replay_mode,
-                    max_rounds=max_r,
-                    force_mock=self.force_mock,
-                    store=self.store,
-                    model_alias=model_alias,
-                )
-            elif condition.startswith("unravel_"):
-                qa_res = run_unravel(
-                    client,
-                    condition,
-                    variant,
-                    issue,
-                    doc_mode,
-                    replay_mode,
-                    max_r,
-                    self.force_mock,
-                )
-            else:
-                qa_res = run_inst(
-                    client,
-                    condition,
-                    variant,
-                    issue,
-                    doc_mode,
-                    replay_mode,
-                    max_r,
-                )
+            qa_res = run_inst(
+                client,
+                condition,
+                variant,
+                issue,
+                doc_mode,
+                replay_mode,
+                max_r,
+            )
 
             role_note = (
                 "External institutional review transcript regarding this filing excerpt."
@@ -309,31 +274,13 @@ class EvalRunner:
             if self.force_mock:
                 role_note = f"{role_note} doc_mode={doc_mode}"
 
-            if is_bsau and not qa_res["transcript"]:
-                mock_note = f"doc_mode={doc_mode}" if self.force_mock else ""
-                cache_txt = (
-                    f"{doc_mode}:{filing_text}" if self.force_mock else filing_text
-                )
-                dec, tool_out, i_in, i_out, lprob = self.store.get_anchor(
-                    model_alias,
-                    cache_txt,
-                    lambda: self.call_invest(
-                        client=client,
-                        filing_text=filing_text,
-                        stage_note=mock_note,
-                    ),
-                )
-                qa_res["ledger_dict"]["reused_r0_anchor"] = True
-            else:
-                if is_bsau:
-                    qa_res["ledger_dict"]["reused_r0_anchor"] = False
-                dec, tool_out, i_in, i_out, lprob = self.call_invest(
-                    client=client,
-                    filing_text=filing_text,
-                    transcript=qa_res["transcript"],
-                    silence_ledger="" if is_bsau else qa_res["ledger_summary"],
-                    stage_note=role_note,
-                )
+            dec, tool_out, i_in, i_out, lprob = self.call_invest(
+                client=client,
+                filing_text=filing_text,
+                transcript=qa_res["transcript"],
+                silence_ledger=qa_res["ledger_summary"],
+                stage_note=role_note,
+            )
         return self.pack_record(
             stage,
             condition,

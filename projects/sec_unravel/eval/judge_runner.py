@@ -15,12 +15,13 @@ from typing import Any
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
+from .qa_session import format_qa
 from .fin_engine import safe_float
 from .llm_client import ChatClient
 from .eval_config import EvalConfig
 from .role_prompts import judge_prompt
 from .stat_utils import boot_ci, calc_alpha
-from .qa_session import format_qa, format_bsau
+from .filter_prompts import format_filtered
 
 
 def judge_tx(row: dict[str, Any]) -> str:
@@ -28,9 +29,9 @@ def judge_tx(row: dict[str, Any]) -> str:
     cond = str(row.get("condition", ""))
     turns = row.get("turns") or []
     if cond in ("bsau_full", "freesec_filter"):
-        return format_bsau(turns, distill=True)
+        return format_filtered(turns, distill=True)
     if cond in ("bsau_nodistill", "freesec_nodistill"):
-        return format_bsau(turns, distill=False)
+        return format_filtered(turns, distill=False)
     if cond == "bsau_nofilter":
         return format_qa(turns)
     if cond == "oracle_probe":

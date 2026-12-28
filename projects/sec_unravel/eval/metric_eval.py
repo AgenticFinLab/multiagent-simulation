@@ -16,7 +16,6 @@ from collections import defaultdict
 from .eval_config import EvalConfig
 from .judge_runner import run_judges
 from .fin_engine import calc_kl, safe_float
-from .bilateral_eval import voi_diag, add_exp1, add_multi
 from .stat_utils import boot_ci, ratio_ci, calc_alpha, calc_recov, spearman_r
 
 
@@ -151,7 +150,6 @@ def score_exp1(
 
         for tag in strata_tags(r0, meta):
             grp = buckets[(model, tag)]
-            add_exp1(grp, cik, val_gap)
             grp["val_haircut_gap_pct"].append((cik, val_gap))
             grp["cf_channel_gap_pct"].append((cik, cf_gap))
             grp["dr_channel_gap_pct"].append((cik, dr_gap))
@@ -248,8 +246,6 @@ def score_multi(
         y0 = d0_dec["dcf"]["val_haircut_pct"]
         yf = df_dec["dcf"]["val_haircut_pct"]
         ym = m_dec["dcf"]["val_haircut_pct"]
-        for tag in tags:
-            add_multi(groups[key][tag], cik, y0, yf, ym, row)
 
         if row["doc_mode"] == "d0":
             rec_v, ov_v = calc_recov(y0, yf, ym)
@@ -327,7 +323,6 @@ def score_multi(
                 grp["dfull_decision_flip_rate"].append((cik, df_flip))
                 grp["dfull_rounds_used"].append((cik, float(row["rounds_used"])))
 
-    v_diag = voi_diag(exp1_rows, multi_rows)
     out: dict[str, Any] = {}
     for key, tag_map in sorted(groups.items()):
         label = "|".join(key)
@@ -335,8 +330,6 @@ def score_multi(
         entry = summarize_group(all_metrics, ratio_data[key].get("all", []), iters, seed)
         xs, ys = round_pairs[key]
         entry["censored_rounds_spearman"] = spearman_r(xs, ys)
-        if label in v_diag:
-            entry["voi_diagnostics"] = v_diag[label]
         entry["strata"] = {
             tag: summarize_group(m_dict, ratio_data[key].get(tag, []), iters, seed)
             for tag, m_dict in sorted(tag_map.items())
@@ -347,7 +340,7 @@ def score_multi(
 
 
 def score_all(eval_cfg: EvalConfig, out_path: pathlib.Path) -> dict[str, Any]:
-    """Aggregate all saved Exp 1-3 checkpoint logs into one JSON report."""
+    """Aggregate saved Exp 1-2 checkpoint logs into one JSON summary report."""
     out_dir = eval_cfg.data.output_dir
     meta = load_meta(eval_cfg.data.metadata_path)
     issues = load_jsonl(eval_cfg.data.issues_path)
@@ -355,10 +348,6 @@ def score_all(eval_cfg: EvalConfig, out_path: pathlib.Path) -> dict[str, Any]:
 
     exp1_rows = load_jsonl(out_dir / "exp1_results.jsonl")
     exp2_rows = load_jsonl(out_dir / "exp2_results.jsonl")
-    exp3_rows = load_jsonl(out_dir / "exp3_results.jsonl")
-    pilot_rows = load_jsonl(out_dir / "exp3_minimax_pilot.jsonl")
-    bsau_pilot = load_jsonl(out_dir / "exp3_bsau_pilot.jsonl")
-    bsau_full = load_jsonl(out_dir / "exp3_bsau_results.jsonl")
 
     iters = eval_cfg.experiment.bootstrap_iters
     seed = eval_cfg.experiment.seed
@@ -366,37 +355,12 @@ def score_all(eval_cfg: EvalConfig, out_path: pathlib.Path) -> dict[str, Any]:
         "counts": {
             "exp1_rows": len(exp1_rows),
             "exp2_rows": len(exp2_rows),
-            "exp3_rows": len(exp3_rows),
-            "exp3_minimax_pilot_rows": len(pilot_rows),
-            "exp3_bsau_pilot_rows": len(bsau_pilot),
-            "exp3_bsau_rows": len(bsau_full),
         },
         "exp1": score_exp1(exp1_rows, meta, iters=iters, seed=seed),
         "exp2": score_multi(
             exp1_rows, exp2_rows, issues_by_id, meta=meta, iters=iters, seed=seed
         ),
-        "exp3": score_multi(
-            exp1_rows, exp3_rows, issues_by_id, meta=meta, iters=iters, seed=seed
-        ),
     }
-    if pilot_rows:
-        pilot_ids = {r["eval_id"] for r in pilot_rows}
-        sub_e1 = [r for r in exp1_rows if r["eval_id"] in pilot_ids]
-        report["exp3_minimax_pilot"] = score_multi(
-            sub_e1, pilot_rows, issues_by_id, meta=meta, iters=iters, seed=seed
-        )
-    if bsau_pilot:
-        bsau_ids = {r["eval_id"] for r in bsau_pilot}
-        sub_b1 = [r for r in exp1_rows if r["eval_id"] in bsau_ids]
-        report["exp3_bsau_pilot"] = score_multi(
-            sub_b1, bsau_pilot, issues_by_id, meta=meta, iters=iters, seed=seed
-        )
-    if bsau_full:
-        full_ids = {r["eval_id"] for r in bsau_full}
-        sub_f1 = [r for r in exp1_rows if r["eval_id"] in full_ids]
-        report["exp3_bsau"] = score_multi(
-            sub_f1, bsau_full, issues_by_id, meta=meta, iters=iters, seed=seed
-        )
     out_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     logging.info("Wrote aggregated evaluation report to %s", str(out_path))
     return report

@@ -28,22 +28,20 @@ from projects.sec_unravel.eval.metric_eval import (
     extract_rules,
 )
 from projects.sec_unravel.eval.role_prompts import (
-    STATUTORY_SLOTS,
     issuer_prompt,
     investor_prompt,
 )
-from projects.sec_unravel.eval.slot_control import UnravelControl
+from projects.sec_unravel.eval.qa_session import call_issuer, run_inst
 from projects.sec_unravel.eval.llm_client import ChatClient, parse_json
 from projects.sec_unravel.eval.eval_config import ModelProfile, load_eval
 from projects.sec_unravel.eval.agent_runner import EvalRunner, load_issues
-from projects.sec_unravel.eval.qa_session import call_issuer, run_inst, run_unravel
 
 
 CONFIG_PATH = pathlib.Path(__file__).resolve().parents[1] / "configs" / "eval.yml"
 
 
 class TestEvalSuite(unittest.TestCase):
-    """This class verifies fin_engine, UnravelControl, metrics, and offline runs."""
+    """This class verifies fin_engine, prompts, metrics, and offline runs."""
 
     def test_fin_engine(self) -> None:
         """Verify Tool-1 ratio math, Gordon Growth DCF, Black-Litterman, and KL."""
@@ -120,19 +118,6 @@ class TestEvalSuite(unittest.TestCase):
         )
         self.assertTrue(iss_rep["replay_applied"])
         self.assertIn("existing disclosure is sufficient", iss_rep["reply"])
-
-        # Verify unravel_nogate activates all 7 statutory slots.
-        ctrl_ng = UnravelControl(mock_cli, use_gating=False, use_ledger=True)
-        led_ng, _, _ = ctrl_ng.run_gate("Any filing text.")
-        self.assertEqual(len(led_ng.entries), len(STATUTORY_SLOTS))
-
-        # Verify unravel_noledger keeps probing gated slots in R2/R3 without ledger summary.
-        res_nl = run_unravel(
-            mock_cli, "unravel_noledger", "v1", fake_issue, "d0", "sim", 3, True
-        )
-        self.assertEqual(res_nl["ledger_summary"], "")
-        self.assertGreaterEqual(len(res_nl["turns"]), 2)
-        self.assertTrue(all(t["target_slot_ids"] for t in res_nl["turns"]))
 
         # Verify debate_only produces Bull/Bear turns with zero Issuer refusals.
         res_deb = run_inst(mock_cli, "debate_only", "v1", fake_issue, "d0", "sim", 3)
@@ -239,17 +224,10 @@ class TestEvalSuite(unittest.TestCase):
                 "exp2",
                 issues,
                 ("mock_llm",),
-                ("sell_side", "short_seller", "free_sec", "debate_only", "oracle_probe"),
+                ("short_seller", "free_sec", "debate_only", "oracle_full"),
                 ("v1",),
             )
-            p3 = runner.run_multi(
-                "exp3",
-                issues,
-                ("mock_llm",),
-                ("unravel_full", "unravel_nogate", "unravel_noledger"),
-                ("v1",),
-            )
-            self.assertTrue(p1.exists() and p2.exists() and p3.exists())
+            self.assertTrue(p1.exists() and p2.exists())
 
             before_lines = len(p1.read_text(encoding="utf-8").splitlines())
             runner.run_exp1(issues, ("mock_llm",))
@@ -268,7 +246,7 @@ class TestEvalSuite(unittest.TestCase):
             by_id = {r["eval_id"]: r for r in issues}
             judge_res = run_judges(
                 cfg,
-                [row for row in load_issues(p3) if row["doc_mode"] == "d0"][:2],
+                [row for row in load_issues(p2) if row["doc_mode"] == "d0"][:2],
                 by_id,
                 force_mock=True,
                 control_n=2,

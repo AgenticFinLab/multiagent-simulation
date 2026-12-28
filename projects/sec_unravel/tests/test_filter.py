@@ -13,7 +13,6 @@ from projects.sec_unravel.eval import filter_audit
 from projects.sec_unravel.eval import filter_stats
 from projects.sec_unravel.eval.eval_config import load_eval
 from projects.sec_unravel.eval.llm_client import ChatClient
-from projects.sec_unravel.eval.anchor_store import AnchorStore
 from projects.sec_unravel.eval.agent_runner import EvalRunner, load_issues
 
 
@@ -69,7 +68,7 @@ class TestFilterEval(unittest.TestCase):
         rows = filter_audit.load_sources(
             cfg.data.output_dir, models, eids, set(filter_audit.TARGET_CONDS)
         )
-        self.assertEqual(len(rows), 2952)
+        self.assertEqual(len(rows), 1968)
 
         counts = {c: [0, 0, 0] for c in filter_audit.TARGET_CONDS}
         for row in rows:
@@ -83,9 +82,8 @@ class TestFilterEval(unittest.TestCase):
             entry[2] += 0 if turns else 1
 
         self.assertEqual(counts["oracle_full"], [984, 1560, 0])
-        self.assertEqual(counts["unravel_full"], [984, 2019, 212])
         self.assertEqual(counts["short_seller"], [984, 2813, 4])
-        self.assertEqual(sum(v[2] for v in counts.values()), 216)
+        self.assertEqual(sum(v[2] for v in counts.values()), 4)
 
     def test_blindprompt(self) -> None:
         """Verify topic_phrase and quiz markers are absent from blind_prompt."""
@@ -110,14 +108,15 @@ class TestFilterEval(unittest.TestCase):
             write_jsonl(iss_p, [make_issue("EVAL-M1"), make_issue("EVAL-M2")])
             t_nov = [{"round": 1, "question": "Q1", "issuer_reply": "Adjusted cost is $12M."}]
             write_jsonl(
-                tmp_p / "exp2_results.jsonl", [make_row("oracle_full", "EVAL-M1", "d0", t_nov)]
+                tmp_p / "exp2_results.jsonl",
+                [
+                    make_row("oracle_full", "EVAL-M1", "d0", t_nov),
+                    make_row("short_seller", "EVAL-M2", "d0", []),
+                ],
             )
             write_jsonl(
                 tmp_p / "exp2_oracle_dfull.jsonl",
                 [make_row("oracle_full", "EVAL-M1", "dfull", t_nov)],
-            )
-            write_jsonl(
-                tmp_p / "exp3_results.jsonl", [make_row("unravel_full", "EVAL-M2", "d0", [])]
             )
             t_cfg = replace(
                 cfg, data=replace(cfg.data, issues_path=iss_p, output_dir=tmp_p),
@@ -128,7 +127,7 @@ class TestFilterEval(unittest.TestCase):
                 ChatClient, "complete", autospec=True, wraps=ChatClient.complete
             ) as sp:
                 failed = filter_audit.run_audit(
-                    t_cfg, out_p, {"mock_llm"}, {"oracle_full", "unravel_full"}, force_mock=True
+                    t_cfg, out_p, {"mock_llm"}, {"oracle_full", "short_seller"}, force_mock=True
                 )
             self.assertEqual(failed, 0)
             # Only the 2 non-empty episodes invoke ChatClient.complete (0 calls for EVAL-M2).
@@ -136,7 +135,7 @@ class TestFilterEval(unittest.TestCase):
             cache = filter_audit.load_cache(out_p)
             d0_r = cache["oracle_full|mock_llm|EVAL-M1|d0|sim"]
             df_r = cache["oracle_full|mock_llm|EVAL-M1|dfull|sim"]
-            z_r = cache["unravel_full|mock_llm|EVAL-M2|d0|sim"]
+            z_r = cache["short_seller|mock_llm|EVAL-M2|d0|sim"]
             self.assertTrue(d0_r["turns"][0]["has_novel_fact"])
             self.assertIn("[Supplemental Disclosure | Topic:", d0_r["distilled_tx"])
             self.assertFalse(df_r["turns"][0]["has_novel_fact"])
@@ -144,7 +143,7 @@ class TestFilterEval(unittest.TestCase):
             self.assertEqual((z_r["turns"], z_r["audit_tok_in"], z_r["audit_tok_out"]), ([], 0, 0))
 
     def test_resume(self) -> None:
-        """Verify corrupted-line checkpoint resume and zero AnchorStore cache calls."""
+        """Verify corrupted-line checkpoint resume and strict zero-cache LLM calls."""
         cfg = load_eval(CONFIG_PATH)
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_p = pathlib.Path(tmp_dir)
@@ -189,15 +188,13 @@ class TestFilterEval(unittest.TestCase):
             runner = EvalRunner(t_cfg, force_mock=True)
             by_id = {i["eval_id"]: i for i in issues}
             with patch.object(
-                AnchorStore, "get_anchor", side_effect=AssertionError("Anchor used")
-            ) as mock_anc, patch.object(
                 ChatClient, "complete", autospec=True, wraps=ChatClient.complete
             ) as spy_cmp:
                 fq = blind_quiz.run_quiz(runner, ("mock_llm",), cases, by_id, audit_p, q_out, 2)
                 fb = blind_quiz.run_blind(
                     runner, ("mock_llm",), cases, by_id, tmp_p, audit_p, b_out, 2
                 )
-            self.assertEqual((fq, fb, mock_anc.call_count), (0, 0, 0))
+            self.assertEqual((fq, fb), (0, 0))
             # 11 pending quiz calls + 21 pending blind calls = 32 fresh calls even for tx == "".
             self.assertEqual(spy_cmp.call_count, 32)
             self.assertEqual(len(blind_quiz.load_ckpt(q_out, "qkey")), 12)
