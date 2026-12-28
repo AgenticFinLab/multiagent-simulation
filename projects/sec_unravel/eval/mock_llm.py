@@ -17,6 +17,137 @@ def build_mock(
     usr_low = user_msg.lower()
     tok_in = max(50, len(system_msg + user_msg) // 4)
 
+    if "orthogonal falsifiable" in sys_low:
+        obj_pl: dict[str, Any] = {
+            "cot_trace": "Planned three orthogonal accounting hypotheses from filing.",
+            "hypotheses": [
+                {
+                    "hyp_id": "H1",
+                    "channel": "earnings_cf",
+                    "rule_ref": "Reg S-K Item 303",
+                    "anchor_quote": "operating cash flow was $120M",
+                    "gap_hypothesis": "Unquantified volume vs price margin drivers.",
+                    "opening_question": "Quantify volume and price/mix drivers for FY20X5.",
+                },
+                {
+                    "hyp_id": "H2",
+                    "channel": "controls_gov",
+                    "rule_ref": "Item 308 / ICFR",
+                    "anchor_quote": "Reported FY20X5 operating cash flow",
+                    "gap_hypothesis": "Potential internal control or restatement issue.",
+                    "opening_question": "Were any FY20X5 ICFR weaknesses or errors found?",
+                },
+                {
+                    "hyp_id": "H3",
+                    "channel": "nav_offbalance",
+                    "rule_ref": "ASC 450 / Item 404",
+                    "anchor_quote": "FY20X5 operating cash flow",
+                    "gap_hypothesis": "Possible unrecorded related-party or guarantee.",
+                    "opening_question": "Specify any off-balance-sheet obligations at year end.",
+                },
+            ],
+        }
+        txt = json.dumps(obj_pl)
+        return txt, obj_pl, tok_in, len(txt) // 4, {}
+
+    if "question-blind materiality classifier" in sys_low:
+        fact_sec = usr_low.split("### verified supplemental fact")[-1]
+        if "wording" in fact_sec or "prominence" in fact_sec:
+            tier, chan = "wording_only", "wording_only"
+        elif "headroom" in fact_sec or "benign" in fact_sec:
+            tier, chan = "benign_clarification", "nav_offbalance"
+        else:
+            tier, chan = "adverse_material", "earnings_cf"
+        obj_tg = {
+            "cot_trace": "Question-blind tier.",
+            "valuation_channel": chan,
+            "materiality_tier": tier,
+        }
+        txt = json.dumps(obj_tg)
+        return txt, obj_tg, tok_in, len(txt) // 4, {}
+
+    if "sufficiency extractor" in sys_low or "materiality compiler" in sys_low:
+        d_sec = usr_low.split("### sec filing excerpt (d)")[-1].split("### prior verified")[0]
+        reply_sec = usr_low.split("### issuer reply (a_t)")[-1]
+        is_bnd = (
+            "doc_mode=dfull" in d_sec
+            or "matches the original filing" in reply_sec
+            or "no additional" in reply_sec
+            or "does not contain" in reply_sec
+        )
+        is_evade = ("sufficient" in reply_sec or "defer" in reply_sec) and not is_bnd
+        if is_bnd:
+            obj_cm: dict[str, Any] = {
+                "cot_trace": "No new factual content beyond baseline filing.",
+                "has_novel_fact": False,
+                "stance": "direct_boundary",
+                "clean_fact": "",
+                "has_followup_gap": False,
+                "followup_question": "",
+            }
+        elif is_evade:
+            obj_cm = {
+                "cot_trace": "Issuer deflected without providing requested figure.",
+                "has_novel_fact": False,
+                "stance": "evasive_deflection",
+                "clean_fact": "",
+                "has_followup_gap": True,
+                "followup_question": "State the exact FY20X5 dollar adjustment.",
+            }
+        else:
+            obj_cm = {
+                "cot_trace": "Verified incremental financial disclosure.",
+                "has_novel_fact": True,
+                "stance": "substantive_answer",
+                "clean_fact": "FY20X5 restated operating cash flow fell by $40M.",
+                "has_followup_gap": False,
+                "followup_question": "",
+            }
+        txt = json.dumps(obj_cm)
+        return txt, obj_cm, tok_in, len(txt) // 4, {}
+
+    if "7-level ordinal" in sys_low:
+        is_pair = "### version a" in usr_low and "### version b" in usr_low
+        if is_pair:
+            a_sec = usr_low.split("### version a")[-1].split("### version b")[0]
+            b_sec = usr_low.split("### version b")[-1]
+            a_full = "doc_mode=dfull" in a_sec
+            b_full = "doc_mode=dfull" in b_sec
+            if b_full and not a_full:
+                probs = [0.05, 0.70, 0.20, 0.05, 0.0, 0.0, 0.0]
+                score = -2
+                chan = "earnings_cf"
+            elif a_full and not b_full:
+                probs = [0.0, 0.0, 0.0, 0.05, 0.20, 0.70, 0.05]
+                score = 2
+                chan = "earnings_cf"
+            else:
+                probs = [0.0, 0.0, 0.05, 0.90, 0.05, 0.0, 0.0]
+                score = 0
+                chan = "wording_only"
+        else:
+            no_new = (
+                "no supplemental disclosures" in usr_low
+                or "no new verifiable accounting facts" in usr_low
+                or "routine administrative review confirmation" in usr_low
+            )
+            if no_new:
+                probs = [0.0, 0.0, 0.02, 0.96, 0.02, 0.0, 0.0]
+                score = 0
+                chan = "wording_only"
+            else:
+                probs = [0.05, 0.65, 0.20, 0.10, 0.0, 0.0, 0.0]
+                score = -2
+                chan = "earnings_cf"
+        obj_rp: dict[str, Any] = {
+            "cot_trace": "Evaluated marginal repricing strictly from filing text.",
+            "primary_channel": chan,
+            "repricing_probs": probs,
+            "repricing_score": score,
+        }
+        txt = json.dumps(obj_rp)
+        return txt, obj_rp, tok_in, len(txt) // 4, {}
+
     if "distilling a frozen regulatory" in sys_low:
         is_r1 = "### current round\nround 1" in usr_low
         closed_sec = usr_low.split("### already closed topics (do not revisit)")[-1].split(

@@ -37,6 +37,9 @@ ROOT_KEYS = frozenset(
         "hfrr_score", "covered_indices", "atomic_question",
         "has_independent_gap", "has_novel_fact", "stance", "ok",
         "topic_phrase", "items", "answers", "unresolved_gap",
+        "repricing_probs", "repricing_score", "primary_channel",
+        "hypotheses", "materiality_tier", "valuation_channel",
+        "escalation_question", "has_followup_gap", "followup_question",
     )
 )
 
