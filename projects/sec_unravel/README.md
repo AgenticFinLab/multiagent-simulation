@@ -1,56 +1,43 @@
-# SEC-Unravel Data Cleaning, Blind Masking, and Multi-Agent Unraveling Suite
+# SEC-Unravel: Data Cleaning, Blind Masking, and Dual-Ruler Evaluation Suite
 
-Domain-isolated data pipeline and three-stage multi-agent evaluation suite for **SEC-Unravel** on top of `multiagent-simulation`. All project code, documentation, and aggregated evaluation summaries live under `projects/sec_unravel/` without modifying the domain-agnostic `masim/` core.
+Domain-isolated data pipeline and zero-cache dual-ruler evaluation suite for **SEC-Unravel** on top of `multiagent-simulation`. All project code, documentation, figures, and frozen statistical summaries live under `projects/sec_unravel/` without modifying the domain-agnostic `masim/` core.
 
 ## 1. Data Cleaning and Anti-Lookahead Masking Pipeline (`pipeline/`)
 
-1. **High-Yield EDGAR Discovery** (`edgar_client.py`, `thread_cleaner.py`):
-   - Queries SEC EDGAR EFTS across six periodic-filing omission themes (`item303_trends`, `nongaap_q100`, `goodwill_headroom`, `amend_restatement`, `contingency_liquidity`, `segment_agg`).
-   - Reads lossless `UPLOAD` and `CORRESP` plain text without truncation caps.
-2. **Thread Hygiene and Filing Alignment** (`thread_cleaner.py`):
-   - Excludes `Form S-1/S-3/S-4` registration-statement threads and separates substantive comment rounds from closure or extension notices.
-   - Links reviewed `10-K`/`10-Q`/`20-F` filings ($D_0$) and subsequent amendments or verbatim correspondence disclosures ($D_{\text{full}}$).
-3. **Structured Extraction and Masking** (`section_extract.py`, `mask_entity.py`):
-   - Masks company names, tickers, CIKs, counsel signatures, and geographic cues, scales monetary figures by a constant positive factor preserving financial ratios, and shifts calendar years into relative masked periods (`20X4`, `20X5`).
-
-```bash
-python -X utf8 -m projects.sec_unravel.pipeline.run_pipeline \
-  --config projects/sec_unravel/configs/pipeline.yml \
-  --split post_cutoff \
-  --ciks 0000846475,0001385849
-```
-
-Generated raw datasets under `projects/sec_unravel/data/` and raw `*.jsonl` checkpoint streams are gitignored.
+1. **EDGAR Comment-Letter Discovery & Alignment** (`edgar_client.py`, `thread_cleaner.py`):
+   - Extracts periodic `10-K`, `10-Q`, and `20-F` comment-letter threads across six accounting omission themes, linking pre-inquiry filings ($D_0$) to subsequent `10-K/A` or `10-Q/A` amendments ($n=64$) or verbatim `CORRESP` supplemental disclosures ($n=100$) with zero LLM rewriting.
+2. **Blind Masking and Streaming CoT Guard** (`section_extract.py`, `mask_entity.py`, `eval/cot_guard.py`):
+   - Masks company names, tickers, CIKs, counsel signatures, and geographic identifiers, scales monetary figures by a constant positive factor preserving financial ratios, shifts calendar years to relative periods (`20X4`, `20X5`), and enforces mid-stream Chain-of-Thought look-ahead interception.
 
 ---
 
-## 2. Three-Stage Evaluation and BSAU Suite (`eval/`)
+## 2. Dual-Ruler Evaluation, Sufficiency Filter, and Frozen Tables (`eval/`)
 
-Full research motivation, bilateral empirical laws, and experiment specifications live in [`docs/01-research-idea.md`](docs/01-research-idea.md) and [`docs/02-experiment-design.md`](docs/02-experiment-design.md). Aggregated full-grid statistical summaries and Pareto frontier figures live in [`results/`](results/).
+Research narrative, experimental protocol, and complete main + appendix tables live in:
+- [`docs/01-research-idea.md`](docs/01-research-idea.md) — Research Questions and Core Evidence
+- [`docs/02-experiment-design.md`](docs/02-experiment-design.md) — Dual-Ruler Protocol and Pre-Freeze Statistical Design
+- [`docs/03-long-pitch.md`](docs/03-long-pitch.md) — Long Research Pitch with Figures 1–3 and Tables 1–3
+- [`docs/04-short-pitch.md`](docs/04-short-pitch.md) — Concise Five-Paragraph Research Pitch
+- [`docs/05-tables-and-appendix.md`](docs/05-tables-and-appendix.md) — Frozen Main Tables (Holm-Corrected) and Full Appendix Analyses
 
-- `eval/fin_engine.py`: Frozen deterministic financial pricing engine (Tool-1 forensic ratio calculator, Gordon Growth dual-channel DCF, Black-Litterman portfolio optimizer, and Log-Odds / KL / Entropy belief metrics).
-- `eval/role_prompts.py`: Frozen blind prompts for the CFA Investor, anti-fabrication Corporate Issuer, institutional Reviewers (`sell_side`, `short_seller`, `free_sec`, `checklist_sec`, `cot_only`, `debate_only`), 7-slot gate, and Judge Ensemble.
-- `eval/cot_guard.py` & `eval/llm_client.py`: Persistent Keep-Alive HTTP/SSE client with real-time Chain-of-Thought look-ahead guardrails linked to `private_mapping.csv`.
-- `eval/bsau_ctrl.py`, `eval/bsau_prompts.py`, & `eval/anchor_store.py`: **Bayesian-Sufficient Active Unraveling (`BSAU`)**, wrapping frozen `free_sec` and frozen Investor with multi-round atomic pivot exploration, relative-to-$(D, C_{t-1})$ semantic entailment sufficiency gating, and content-addressed Round-0 anchor reuse across `bsau_full`, `bsau_nodistill`, and `bsau_nofilter`.
-- `eval/slot_control.py`: Legacy 7-slot statutory gate and binary evasion ledger (`unravel_full`, `unravel_nogate`, `unravel_noledger`) retained as a rule-based diagnostic baseline.
-- `eval/metric_eval.py`, `eval/bilateral_eval.py`, & `eval/judge_runner.py`: Bilateral valuation MAE, bad-news and benign-clarification subset recovery, complete-filing `FP-Shift` and `Zero-Shift Rate`, 1,000-iteration CIK-clustered bootstrap 95% CIs, and isolated concurrent multi-family Judge Ensemble (`HFRR`, probe alignment, positive/negative controls, and Krippendorff's $\alpha$).
+Core modules:
+- `eval/quiz_build.py`, `eval/quiz_eval.py`, & `eval/blind_quiz.py`: **Ruler 1 (585-Item Objective Fact Quiz)** measuring incomplete-filing true-fact recall and complete-filing false alarm rates.
+- `eval/reprice_build.py` & `eval/reprice_eval.py`: **Ruler 2 (Anchored 7-Level Ordinal Repricing Ruler)** building the cross-family order-swapped reference anchor ($\alpha = 0.7153$) and evaluating zero-cache Ranked Probability Score (`d0_RPS`, `dfull_RPS`, `sym_RPS`).
+- `eval/freesec_filter.py`, `eval/filter_audit.py`, & `eval/filter_stats.py`: **Interrogator-Agnostic Sufficiency Filter (`+Filter`)** auditing multi-round transcripts (`free_sec`, `short_seller`, `oracle_full`) relative to $(D, C_{t-1})$.
+- `eval/freeze_tables.py`: Deterministic generator for `results/frozen_tables.json` (`5,000`-iteration CIK-clustered paired bootstrap with `3 x 3` Holm-Bonferroni corrections, strict blind `n=47`, historical evasion `n=58`, `30/134` dev/test split, non-empty supplement check, and order-consistent reference check).
+- `eval/build_fig1.py`, `eval/plot_fig2.py`, & `eval/plot_fig3.py`: Reproducible generators for Figures 1–3 under `docs/figures/`.
 
 ### Quickstart
 
-Configure model endpoints in [`configs/eval.yml`](configs/eval.yml) and place `OPENROUTER_API_KEY` in `.env`:
-
 ```bash
-# 1. Offline end-to-end unit and integration tests (zero API cost)
+# 1. Offline unit and integration tests (zero API cost)
 python -X utf8 -m unittest discover -s projects/sec_unravel/tests -p "test_*.py" -v
 
-# 2. Stratified 20-case BSAU smoke verification
-python -X utf8 -m projects.sec_unravel.eval.run_eval --stage pilot20
+# 2. Recompute frozen main + appendix statistical summary (5,000-iter bootstrap + Holm)
+python -X utf8 -m projects.sec_unravel.eval.freeze_tables --iters 5000
 
-# 3. Full Exp 1 / Exp 2 / Diagnostic Exp 3 / BSAU / Judge / Score stages
-python -X utf8 -m projects.sec_unravel.eval.run_eval --stage exp1
-python -X utf8 -m projects.sec_unravel.eval.run_eval --stage exp2
-python -X utf8 -m projects.sec_unravel.eval.run_eval --stage exp3
-python -X utf8 -m projects.sec_unravel.eval.run_eval --stage bsau
-python -X utf8 -m projects.sec_unravel.eval.run_eval --stage judge
-python -X utf8 -m projects.sec_unravel.eval.run_eval --stage score
+# 3. Regenerate publication Figures 1, 2, and 3
+python -X utf8 -m projects.sec_unravel.eval.build_fig1
+python -X utf8 -m projects.sec_unravel.eval.plot_fig2
+python -X utf8 -m projects.sec_unravel.eval.plot_fig3
 ```
