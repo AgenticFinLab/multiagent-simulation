@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Figure 1 — SEC-Unravel Overview</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1280px;
+    height: 500px;
+    overflow: hidden;
+    background: #FFFFFF;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  svg { display: block; width: 1280px; height: 500px; }
+  .serif-it { font-family: "Georgia", "Times New Roman", serif; font-style: italic; }
+  .mono { font-family: "Consolas", "SFMono-Regular", monospace; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 500" width="1280" height="500">
+  <defs>
+    <filter id="softShadow" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <marker id="arrSlate" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M 0 1.4 L 9 5 L 0 8.6 z" fill="#475569"/>
+    </marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M 0 1.4 L 9 5 L 0 8.6 z" fill="#B83227"/>
+    </marker>
+    <marker id="arrNavy" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M 0 1.4 L 9 5 L 0 8.6 z" fill="#1D4E89"/>
+    </marker>
+    <marker id="arrTeal" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M 0 1.4 L 9 5 L 0 8.6 z" fill="#0F766E"/>
+    </marker>
+  </defs>
+
+  <!-- Header Banner -->
+  <text x="28" y="34" font-size="16.5" font-weight="700" fill="#0F172A">
+    SEC-Unravel: Multi-Agent Financial Interrogation, Sufficiency Filtering, and Dual-Ruler Evaluation
+  </text>
+  <text x="28" y="54" font-size="12" fill="#475569">
+    164 Paired Zero-Rewrite SEC Periodic Filings (Unlabeled Ex Ante: Incomplete vs. Complete) · Strict Blind Masking &amp; Streaming CoT Guard
+  </text>
+  <line x1="28" y1="66" x2="1252" y2="66" stroke="#CBD5E1" stroke-width="1"/>
+
+  <!-- COLUMN 1: PAIRED FILINGS -->
+  <rect x="28" y="84" width="212" height="392" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="44" y="108" font-size="12.5" font-weight="700" fill="#0F172A">1. Periodic SEC Filing</text>
+  <text x="44" y="125" font-size="10.8" fill="#64748B">True state unknown to pipeline</text>
+
+  <!-- D0 Card -->
+  <rect x="42" y="142" width="184" height="144" rx="8" fill="#FFFFFF" stroke="#B83227" stroke-width="1.4" filter="url(#softShadow)"/>
+  <rect x="42" y="142" width="184" height="28" rx="7" fill="#FCEBE9"/>
+  <text x="54" y="160" font-size="12" font-weight="700" fill="#991B1B">Incomplete Filing (D₀)</text>
+  <text x="54" y="184" font-size="11" fill="#334155">Every sentence is true, yet</text>
+  <text x="54" y="200" font-size="11" fill="#334155">key facts are omitted:</text>
+  <text x="54" y="221" font-size="10.5" fill="#7F1D1D">• 38 Adverse shocks</text>
+  <text x="54" y="238" font-size="10.5" fill="#0F766E">• 19 Benign clarifications</text>
+  <text x="54" y="255" font-size="10.5" fill="#475569">• 107 Neutral / wording</text>
+  <text x="54" y="275" font-size="10.2" font-weight="600" fill="#991B1B">Direct Recall: only 5%–11%</text>
+
+  <!-- Dfull Card -->
+  <rect x="42" y="308" width="184" height="148" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.3" filter="url(#softShadow)"/>
+  <rect x="42" y="308" width="184" height="28" rx="7" fill="#F1F5F9"/>
+  <text x="54" y="326" font-size="12" font-weight="700" fill="#1E293B">Complete Filing (D_full)</text>
+  <text x="54" y="350" font-size="11" fill="#334155">All material disclosures</text>
+  <text x="54" y="366" font-size="11" fill="#334155">already present in filing.</text>
+  <text x="54" y="390" font-size="10.5" fill="#475569">• 64 10-K/A &amp; 10-Q/A</text>
+  <text x="54" y="407" font-size="10.5" fill="#475569">• 100 Verbatim CORRESP</text>
+  <text x="54" y="438" font-size="10.3" font-weight="700" fill="#1D4E89">True Marginal Shift = 0</text>
+
+  <!-- Arrow Col 1 -> Col 2 -->
+  <line x1="240" y1="214" x2="268" y2="214" stroke="#475569" stroke-width="1.8" marker-end="url(#arrSlate)"/>
+  <line x1="240" y1="382" x2="268" y2="382" stroke="#475569" stroke-width="1.8" marker-end="url(#arrSlate)"/>
+
+  <!-- COLUMN 2: INTERROGATOR <-> ISSUER -->
+  <rect x="272" y="84" width="244" height="392" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="288" y="108" font-size="12.5" font-weight="700" fill="#0F172A">2. Active Interrogation (K ≤ 3)</text>
+  <text x="288" y="125" font-size="10.8" fill="#64748B">Three frozen interrogator types</text>
+
+  <!-- Interrogator Card -->
+  <rect x="286" y="142" width="216" height="134" rx="8" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.4" filter="url(#softShadow)"/>
+  <rect x="286" y="142" width="216" height="27" rx="7" fill="#E2E8F0"/>
+  <text x="298" y="160" font-size="12" font-weight="700" fill="#0F172A">Interrogator</text>
+  <text x="298" y="184" font-size="10.8" class="mono" fill="#B83227">• free_sec</text>
+  <text x="382" y="184" font-size="10.3" fill="#475569">(Regulatory)</text>
+  <text x="298" y="205" font-size="10.8" class="mono" fill="#C96A16">• short_seller</text>
+  <text x="396" y="205" font-size="10.3" fill="#475569">(Adversarial)</text>
+  <text x="298" y="226" font-size="10.8" class="mono" fill="#0F766E">• oracle_full</text>
+  <text x="392" y="226" font-size="10.3" fill="#475569">(Human SEC)</text>
+  <text x="298" y="254" font-size="10.3" fill="#475569">Probes latent accounting gaps</text>
+
+  <!-- Bidirectional Q/A Arrows -->
+  <line x1="364" y1="278" x2="364" y2="322" stroke="#1E293B" stroke-width="1.8" marker-end="url(#arrSlate)"/>
+  <text x="310" y="304" font-size="10.5" font-weight="600" fill="#334155">Probes q_t</text>
+  <line x1="424" y1="322" x2="424" y2="278" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arrTeal)"/>
+  <text x="433" y="304" font-size="10.5" font-weight="600" fill="#0F766E">Replies a_t</text>
+
+  <!-- Corporate Issuer Card -->
+  <rect x="286" y="326" width="216" height="130" rx="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.4" filter="url(#softShadow)"/>
+  <rect x="286" y="326" width="216" height="27" rx="7" fill="#E4F4F2"/>
+  <text x="298" y="344" font-size="12" font-weight="700" fill="#0F766E">Corporate Issuer</text>
+  <text x="298" y="368" font-size="10.7" fill="#334155">• Bound by anti-fraud rules</text>
+  <text x="298" y="387" font-size="10.7" fill="#334155">• 58 real Round-1 evasions</text>
+  <text x="298" y="406" font-size="10.7" fill="#334155">• Discloses verbatim facts on D₀</text>
+  <text x="298" y="425" font-size="10.7" fill="#334155">• Confirms boundary on D_full</text>
+
+  <!-- COLUMN 3: RAW VS SUFFICIENCY FILTER -->
+  <!-- Top Path: Raw Transcript -->
+  <path d="M 516 205 L 548 175" fill="none" stroke="#B83227" stroke-width="2" marker-end="url(#arrRed)"/>
+  <rect x="552" y="92" width="250" height="162" rx="10" fill="#FFF8F7" stroke="#B83227" stroke-width="1.6" filter="url(#softShadow)"/>
+  <rect x="552" y="92" width="250" height="30" rx="9" fill="#FCEBE9"/>
+  <text x="566" y="112" font-size="12.2" font-weight="700" fill="#991B1B">3a. Unfiltered Q&amp;A (Raw)</text>
+  <text x="566" y="138" font-size="10.8" fill="#334155">Passes full dialogue directly:</text>
+  <text x="566" y="158" font-size="10.5" fill="#7F1D1D">✗ Accusatory probe framing</text>
+  <text x="566" y="176" font-size="10.5" fill="#7F1D1D">✗ Zero-info boundary replies</text>
+  <text x="566" y="194" font-size="10.5" fill="#0F766E">✓ Uncovered D₀ facts (46%–76%)</text>
+  <rect x="566" y="210" width="222" height="32" rx="5" fill="#FCEBE9"/>
+  <text x="574" y="230" font-size="10.5" font-weight="700" fill="#991B1B">Pollution: High D_full False Alarms</text>
+
+  <!-- Bottom Path: Sufficiency Filter -->
+  <path d="M 516 355 L 548 372" fill="none" stroke="#1D4E89" stroke-width="2.2" marker-end="url(#arrNavy)"/>
+  <rect x="552" y="276" width="250" height="196" rx="10" fill="#F4F8FD" stroke="#1D4E89" stroke-width="1.8" filter="url(#softShadow)"/>
+  <rect x="552" y="276" width="250" height="30" rx="9" fill="#DCEBFC"/>
+  <text x="566" y="296" font-size="12.2" font-weight="700" fill="#143763">3b. Sufficiency Filter (+Filter)</text>
+  <text x="566" y="322" font-size="10.8" fill="#1E293B">Audits a_t against (D, C_t-1):</text>
+  <text x="566" y="342" font-size="10.5" fill="#143763">✓ Keeps strict novel facts (~90%)</text>
+  <text x="566" y="360" font-size="10.5" fill="#143763">✓ Strips questions &amp; neutralizes</text>
+  <text x="566" y="378" font-size="10.5" fill="#143763">✓ Blocks zero-info confirmations</text>
+  <text x="566" y="396" font-size="10.4" fill="#475569">• Empty output → structural 0 shift</text>
+  <rect x="566" y="414" width="222" height="44" rx="5" fill="#E2EEFC"/>
+  <text x="574" y="432" font-size="10.5" font-weight="700" fill="#143763">FA back to noise floor; RPS beats</text>
+  <text x="574" y="448" font-size="10.5" font-weight="700" fill="#143763">Direct on DeepSeek &amp; GLM</text>
+
+  <!-- COLUMN 4: INVESTOR -->
+  <path d="M 802 175 L 838 242" fill="none" stroke="#B83227" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arrRed)"/>
+  <path d="M 802 372 L 838 305" fill="none" stroke="#1D4E89" stroke-width="2.2" marker-end="url(#arrNavy)"/>
+
+  <rect x="842" y="186" width="166" height="186" rx="10" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6" filter="url(#softShadow)"/>
+  <rect x="842" y="186" width="166" height="30" rx="9" fill="#1E293B"/>
+  <text x="858" y="206" font-size="12.2" font-weight="700" fill="#FFFFFF">4. Investor LLM</text>
+  <text x="856" y="234" font-size="10.8" fill="#334155">Zero-cache evaluation</text>
+  <text x="856" y="250" font-size="10.8" fill="#334155">of (D, Supplement):</text>
+  <line x1="856" y1="263" x2="994" y2="263" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="856" y="283" font-size="10.6" font-weight="600" fill="#0F172A">• DeepSeek-V4.1</text>
+  <text x="856" y="303" font-size="10.6" font-weight="600" fill="#0F172A">• GLM-5.3</text>
+  <text x="856" y="323" font-size="10.6" font-weight="600" fill="#0F172A">• Gemma-4-26B</text>
+  <text x="856" y="352" font-size="10.1" fill="#64748B">+ Direct &amp; Placebo</text>
+
+  <!-- Arrows Investor -> Two Rulers -->
+  <path d="M 1008 248 L 1044 185" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arrSlate)"/>
+  <path d="M 1008 310 L 1044 370" fill="none" stroke="#1D4E89" stroke-width="2" marker-end="url(#arrNavy)"/>
+
+  <!-- COLUMN 5: TWO EVALUATION RULERS -->
+  <rect x="1048" y="84" width="204" height="392" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="1062" y="108" font-size="12.5" font-weight="700" fill="#0F172A">5. Two Evaluation Rulers</text>
+  <text x="1062" y="125" font-size="10.6" fill="#64748B">Fact Extraction &amp; Repricing</text>
+
+  <!-- Ruler 1: Objective Quiz -->
+  <rect x="1060" y="140" width="180" height="146" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.4" filter="url(#softShadow)"/>
+  <rect x="1060" y="140" width="180" height="27" rx="7" fill="#E2E8F0"/>
+  <text x="1070" y="158" font-size="11.5" font-weight="700" fill="#0F172A">Ruler 1: Objective Quiz</text>
+  <text x="1070" y="182" font-size="10.6" fill="#334155">585 verified binary items</text>
+  <text x="1070" y="198" font-size="10.6" fill="#334155">(322 True · 263 False)</text>
+  <line x1="1070" y1="210" x2="1228" y2="210" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="1070" y="230" font-size="10.6" font-weight="600" fill="#0F766E">• D₀ True-Item Recall ↑</text>
+  <text x="1070" y="250" font-size="10.6" font-weight="600" fill="#B83227">• D_full False Alarm ↓</text>
+  <text x="1070" y="272" font-size="10" fill="#64748B">(Fig. 3 Arrow Frontier)</text>
+
+  <!-- Ruler 2: 7-Level Repricing -->
+  <rect x="1060" y="302" width="180" height="160" rx="8" fill="#FFFFFF" stroke="#1D4E89" stroke-width="1.6" filter="url(#softShadow)"/>
+  <rect x="1060" y="302" width="180" height="27" rx="7" fill="#DCEBFC"/>
+  <text x="1070" y="320" font-size="11.5" font-weight="700" fill="#143763">Ruler 2: Repricing RPS</text>
+  <text x="1070" y="343" font-size="10.5" fill="#334155">7-level ordinal scale</text>
+  <text x="1070" y="359" font-size="10.5" class="mono" fill="#1E293B">S ∈ {-3,-2,-1,0,+1,+2,+3}</text>
+  <text x="1070" y="378" font-size="10.3" fill="#475569">Cross-family anchor α=0.715</text>
+  <line x1="1070" y1="389" x2="1228" y2="389" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="1070" y="408" font-size="10.6" font-weight="700" fill="#1D4E89">• Primary: sym_RPS ↓</text>
+  <text x="1070" y="426" font-size="10.3" fill="#334155">• d0_RPS &amp; dfull_RPS</text>
+  <text x="1070" y="446" font-size="10" fill="#64748B">(Holm-adjusted 9-cell test)</text>
+</svg>
+</body>
+</html>

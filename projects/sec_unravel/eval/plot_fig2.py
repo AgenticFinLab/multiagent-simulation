@@ -1,11 +1,10 @@
-"""Generate Figure 2: Stage-1 Bilateral Distortion and Cross-Model Consistency.
+"""Render Figure 2: Real-Market CAR External Validity and Reference Anchor Distribution.
 
-Panel (a) plots the DeepSeek-V4.1 paired valuation gap raincloud distribution
-with unclipped KDE tails. Panel (b) compares bilateral MAE across all five
-Stage-1 models on the full and strict anonymized subsets alongside cross-model
-rank agreement, ruling out undirected output noise.
+Combines (a) cumulative abnormal returns for hard omissions versus soft
+wording and (b) the 164-case cross-family reference repricing distribution.
 """
 
+import json
 import logging
 import pathlib
 import argparse
@@ -13,259 +12,180 @@ from typing import Any
 
 import numpy as np
 import matplotlib.pyplot as plt
-from scipy.stats import spearmanr, gaussian_kde
 
-from .paper_theme import (
-    PALETTE,
-    save_fig,
-    apply_theme,
-    load_stage1,
-    load_summaries,
-)
-
-
-DEFAULT_RESULTS = pathlib.Path("papers/sec-omission/results")
-DEFAULT_OUTDIR = pathlib.Path("papers/sec-omission/figures")
-
-STAGE1_MODELS = (
-    ("deepseek_v41_flash", "DeepSeek-V4.1"),
-    ("glm53_flash", "GLM-5.3"),
-    ("gemma4_26b_a4b", "Gemma-4-26B"),
-    ("gemma3_12b", "Gemma-3-12B"),
-    ("gemma3_4b", "Gemma-3-4B"),
-)
+from .paper_theme import PALETTE, save_fig, apply_theme
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Create CLI parser for Figure 2 generation."""
-    parser = argparse.ArgumentParser(description="Generate SEC-Unravel Figure 2.")
-    parser.add_argument("--results-dir", type=pathlib.Path, default=DEFAULT_RESULTS)
-    parser.add_argument("--out-dir", type=pathlib.Path, default=DEFAULT_OUTDIR)
+    """Create CLI argument parser for Figure 2 external validity plot."""
+    parser = argparse.ArgumentParser(description="Render Figure 2 external validity.")
+    parser.add_argument("--results-dir", default="../papers/sec-omission/results")
+    parser.add_argument("--out-dir", default="projects/sec_unravel/docs/figures")
     return parser
 
 
-def draw_raincloud(ax: Any, gaps: np.ndarray) -> None:
-    """Draw Panel (a): Stage-1 bilateral distortion raincloud with smooth KDE."""
-    bins = np.linspace(-55.0, 55.0, 23)
-    in_range = gaps[(gaps >= -55.0) & (gaps <= 55.0)]
-    counts, edges = np.histogram(in_range, bins=bins)
-    centers = 0.5 * (edges[:-1] + edges[1:])
-
-    colors = [
-        PALETTE["oracle"] if c <= -5.0 else (PALETTE["free_sec"] if c >= 5.0 else "#94A3B8")
-        for c in centers
+def draw_car(ax: Any, panels: dict[str, Any]) -> None:
+    """Plot Panel (a) comparing hard disclosure CAR against soft prospective wording."""
+    rows = [
+        (
+            "Hard: Liquid Inst.\n(ADV ≥ $1M/d, n=11)",
+            panels["Hard (NYSE/Nasdaq, ADV >= $1M/d)"]["carff6_m1p3"],
+            PALETTE["free_sec"],
+        ),
+        (
+            "Hard: All NYSE/Nasdaq\n(FF6 [-1,+3], n=25)",
+            panels["Hard (NYSE/Nasdaq, All)"]["carff6_m1p3"],
+            PALETTE["free_sec"],
+        ),
+        (
+            "Hard: All NYSE/Nasdaq\n(3F [-1,+1], n=25)",
+            panels["Hard (NYSE/Nasdaq, All)"]["car3f_m1p1"],
+            PALETTE["short_seller"],
+        ),
+        (
+            "Hard: No ±4d Earnings\n(FF6 [-1,+3], n=19)",
+            panels["Hard (NYSE/Nasdaq, No +/-4d Earnings)"]["carff6_m1p3"],
+            PALETTE["free_sec"],
+        ),
+        (
+            "Soft Wording: All\n(FF6 [-1,+3], n=69)",
+            panels["Soft EDGAR Dissem (NYSE/Nasdaq, All)"]["carff6_m1p3"],
+            PALETTE["slate"],
+        ),
+        (
+            "Soft Wording: Liquid\n(ADV ≥ $1M/d, n=63)",
+            panels["Soft EDGAR Dissem (NYSE/Nasdaq, ADV >= $1M/d)"]["carff6_m1p3"],
+            PALETTE["slate"],
+        ),
     ]
-    ax.bar(
-        centers, counts, width=4.2, color=colors, alpha=0.84,
-        edgecolor="#FFFFFF", lw=0.7, zorder=3,
-    )
 
-    # Compute KDE on raw unclipped gaps so boundary tails decay cleanly to zero
-    xs = np.linspace(-58.0, 58.0, 360)
-    kde = gaussian_kde(gaps, bw_method=0.32)
-    ys = kde(xs) * len(gaps) * 5.0
-    ax.plot(xs, ys, color=PALETTE["ink"], lw=1.65, alpha=0.84, zorder=4)
+    # Reverse order so top cohort renders at top of horizontal forest plot
+    rows = list(reversed(rows))
+    y_pos = np.arange(len(rows), dtype=float)
 
-    rng = np.random.default_rng(42)
-    clipped_dots = np.clip(gaps, -54.5, 54.5)
-    jitter = rng.uniform(-4.6, -1.3, size=len(gaps))
-    dot_cols = [
-        PALETTE["oracle"] if g <= -5.0 else (PALETTE["free_sec"] if g >= 5.0 else "#94A3B8")
-        for g in gaps
-    ]
-    ax.scatter(clipped_dots, jitter, s=13, c=dot_cols, alpha=0.68, edgecolors="none", zorder=3)
-    ax.axhline(0.0, color="#94A3B8", lw=0.9, zorder=2)
-    ax.plot([0.0, 0.0], [-6.6, 26.8], color=PALETTE["ink"], ls="--", lw=1.1, alpha=0.65, zorder=2)
+    ax.axvline(0.0, color=PALETTE["ink"], linestyle="--", linewidth=1.0, alpha=0.65, zorder=1)
+    ax.axhspan(1.5, 5.5, color="#FCEBE9", alpha=0.32, zorder=0)
+    ax.grid(axis="x", zorder=0)
 
-    q25, q50, q75 = np.percentile(gaps, [25, 50, 75])
-    ax.plot([q25, q75], [-5.8, -5.8], color=PALETTE["ink"], lw=2.6, zorder=5)
-    ax.scatter([q50], [-5.8], s=32, color="#FFFFFF", edgecolor=PALETTE["ink"], lw=1.4, zorder=6)
-    ax.text(
-        q75 + 2.2, -5.8, "Median & IQR", ha="left", va="center",
-        fontsize=7.4, fontweight="bold", color=PALETTE["subink"], zorder=6,
-    )
+    for idx, (_, stat, color) in enumerate(rows):
+        mean_v = float(stat["mean_pct"])
+        t_val = abs(float(stat["t_stat"]))
+        se_v = abs(mean_v) / t_val if t_val > 1e-6 else 1.0
+        ci_half = 1.96 * se_v
+        p_val = float(stat["p_val"])
 
-    bad_pct = 100.0 * np.mean(gaps >= 5.0)
-    ben_pct = 100.0 * np.mean(gaps <= -5.0)
-    neu_pct = 100.0 - bad_pct - ben_pct
-    mean_v = float(np.mean(gaps))
-    mae_v = float(np.mean(np.abs(gaps)))
-
-    ax.text(
-        -53.5,
-        23.5,
-        f"Benign Clarification\n{ben_pct:.1f}%" + r" ($\leq -5$ pp)" + "\nOver-penalized in $D_0$",
-        ha="left",
-        va="top",
-        fontsize=8.3,
-        fontweight="bold",
-        color=PALETTE["oracle"],
-    )
-    ax.text(
-        53.5,
-        23.5,
-        f"Hidden Bad News\n{bad_pct:.1f}%" + r" ($\geq +5$ pp)" + "\nUnder-penalized in $D_0$",
-        ha="right",
-        va="top",
-        fontsize=8.3,
-        fontweight="bold",
-        color=PALETTE["free_sec"],
-    )
-    sign_m = f"\u2212{abs(mean_v):.2f}" if mean_v < 0 else f"+{mean_v:.2f}"
-    ax.text(
-        0.0,
-        32.8,
-        f"Signed Mean = {sign_m} pp (tails cancel) · {neu_pct:.0f}% near zero\n"
-        f"Bilateral MAE = {mae_v:.2f} pp ($n = {len(gaps)}$)",
-        ha="center",
-        va="top",
-        fontsize=8.3,
-        fontweight="bold",
-        color=PALETTE["ink"],
-        zorder=7,
-    )
-
-    ax.set_title(r"(a) Stage-1 Bilateral Distortion (DeepSeek-V4.1, $n=164$)", loc="left", pad=26)
-    ax.set_xlabel(
-        r"Counterfactual Gap, $Y(D^*) - Y(D_0)$ (pp)  "
-        r"($\leftarrow$Over-penalized | Under-penalized$\rightarrow$)"
-    )
-    ax.set_ylabel("Number of Paired Filings")
-    ax.set_xlim(-56.5, 56.5)
-    ax.set_ylim(-7.3, 33.8)
-    ax.set_yticks([0, 5, 10, 15, 20, 25])
-    ax.grid(True, axis="y")
-
-
-def draw_consistency(
-    ax: Any,
-    metrics: dict[str, Any],
-    results_dir: pathlib.Path,
-) -> None:
-    """Draw Panel (b): 5-model bilateral MAE, anonymized check, and rank agreement."""
-    exp1 = metrics["exp1"]
-    y_pos = np.arange(len(STAGE1_MODELS))[::-1].astype(float)
-    bar_h = 0.34
-
-    all_mae = [float(exp1[m]["all"]["abs_val_error_pct"]["mean"]) for m, _ in STAGE1_MODELS]
-    anon_mae = [
-        float(exp1[m]["reid_pass_47"]["abs_val_error_pct"]["mean"]) for m, _ in STAGE1_MODELS
-    ]
-    flips = [100.0 * float(exp1[m]["all"]["decision_flip_rate"]["mean"]) for m, _ in STAGE1_MODELS]
-
-    ax.barh(
-        y_pos + 0.5 * bar_h,
-        all_mae,
-        height=bar_h,
-        color=PALETTE["bsau"],
-        alpha=0.92,
-        edgecolor="#FFFFFF",
-        lw=0.8,
-        label=r"All paired filings ($n=164$)",
-        zorder=3,
-    )
-    ax.barh(
-        y_pos - 0.5 * bar_h,
-        anon_mae,
-        height=bar_h,
-        color=PALETTE["bsau_soft"],
-        edgecolor="#FFFFFF",
-        lw=0.8,
-        label=r"Strict anonymized subset ($n=47$)",
-        zorder=3,
-    )
-
-    for idx, y in enumerate(y_pos):
-        ax.text(
-            all_mae[idx] + 0.35,
-            y + 0.5 * bar_h,
-            f"{all_mae[idx]:.1f} pp  ({flips[idx]:.0f}% flip)",
-            ha="left",
-            va="center",
-            fontsize=7.6,
-            fontweight="bold",
-            color=PALETTE["bsau_dark"],
+        ax.errorbar(
+            mean_v,
+            y_pos[idx],
+            xerr=ci_half,
+            fmt="o",
+            color=color,
+            ecolor=color,
+            elinewidth=2.0,
+            capsize=4.0,
+            markersize=7.5,
+            markeredgecolor="#FFFFFF",
+            markeredgewidth=1.0,
+            zorder=4,
         )
+        label_txt = f"{mean_v:+.2f}% (p={p_val:.3f})"
+        x_txt = mean_v + ci_half + 0.25 if mean_v >= -1.0 else 0.25
         ax.text(
-            anon_mae[idx] + 0.35,
-            y - 0.5 * bar_h,
-            f"{anon_mae[idx]:.1f} pp",
-            ha="left",
+            x_txt,
+            y_pos[idx],
+            label_txt,
             va="center",
-            fontsize=7.4,
-            color=PALETTE["subink"],
+            ha="left",
+            fontsize=8.9,
+            fontweight="bold" if p_val < 0.05 else "normal",
+            color=color if p_val < 0.05 else PALETTE["subink"],
         )
-
-    ds_g = load_stage1(results_dir, "deepseek_v41_flash")
-    gl_g = load_stage1(results_dir, "glm53_flash")
-    ge_g = load_stage1(results_dir, "gemma4_26b_a4b")
-    rho_dg, _ = spearmanr(ds_g, gl_g)
-    rho_ge, _ = spearmanr(gl_g, ge_g)
-    rho_de, _ = spearmanr(ds_g, ge_g)
-
-    box_txt = (
-        "Cross-Model Signed-Gap Agreement\n"
-        f"DeepSeek-V4.1 \u2194 GLM-5.3: $\\rho = {rho_dg:.2f}$ ($p < 10^{{-13}}$)\n"
-        f"GLM-5.3 \u2194 Gemma-4-26B: $\\rho = {rho_ge:.2f}$ ($p < 10^{{-7}}$)\n"
-        f"DeepSeek-V4.1 \u2194 Gemma-4-26B: $\\rho = {rho_de:.2f}$ ($p < 10^{{-5}}$)"
-    )
-    ax.text(
-        34.0,
-        -0.56,
-        box_txt,
-        ha="right",
-        va="bottom",
-        fontsize=7.3,
-        color=PALETTE["ink"],
-        bbox={
-            "facecolor": PALETTE["slate_light"],
-            "edgecolor": "none",
-            "boxstyle": "round,pad=0.42",
-        },
-        zorder=8,
-    )
 
     ax.set_yticks(y_pos)
-    ax.set_yticklabels(
-        [lbl for _, lbl in STAGE1_MODELS],
-        fontsize=9.1,
-        fontweight="bold",
+    ax.set_yticklabels([r[0] for r in rows], fontsize=9.0, color=PALETTE["ink"])
+    ax.set_xlim(-11.2, 4.8)
+    ax.set_ylim(-0.6, len(rows) - 0.35)
+    ax.set_xlabel("Cumulative Abnormal Return, CAR (%, Mean ± 95% CI)")
+    ax.set_title("(a) Stock Event Study: Hard Omissions vs. Soft Wording", loc="left", pad=10)
+
+
+def draw_anchor(ax: Any, anchor: dict[str, Any]) -> None:
+    """Plot Panel (b) distribution of cross-family reference repricing shifts."""
+    # Array with shape: [164] containing debiased reference shifts in [-3, +3]
+    shifts = np.array([float(c["gold_delta_s"]) for c in anchor["cases"]], dtype=float)
+    bins = np.linspace(-2.75, 2.25, 21)
+
+    adv_mask = shifts <= -0.5
+    neu_mask = (shifts > -0.5) & (shifts < 0.5)
+    ben_mask = shifts >= 0.5
+
+    ax.hist(
+        [shifts[adv_mask], shifts[neu_mask], shifts[ben_mask]],
+        bins=bins,
+        stacked=True,
+        color=[PALETTE["free_sec"], "#CBD5E1", PALETTE["oracle"]],
+        edgecolor="#FFFFFF",
+        linewidth=0.8,
+        label=[
+            f"Adverse (≤ -0.5, n={int(adv_mask.sum())})",
+            f"Neutral (|ΔS*| < 0.5, n={int(neu_mask.sum())})",
+            f"Benign (≥ +0.5, n={int(ben_mask.sum())})",
+        ],
+        zorder=3,
+    )
+    ax.axvline(-0.5, color=PALETTE["free_sec"], linestyle="--", linewidth=1.1, zorder=4)
+    ax.axvline(0.5, color=PALETTE["oracle"], linestyle="--", linewidth=1.1, zorder=4)
+    ax.axvline(0.0, color=PALETTE["ink"], linestyle=":", linewidth=0.9, alpha=0.6, zorder=4)
+    ax.grid(axis="y", zorder=0)
+
+    alpha_v = float(anchor["krippendorff_alpha"])
+    rho_v = float(anchor["spearman_r"])
+    ax.text(
+        0.025,
+        0.965,
+        f"Cross-family anchor (n=164)\nα = {alpha_v:.3f}, ρ = {rho_v:.3f}",
+        transform=ax.transAxes,
+        va="top",
+        ha="left",
+        fontsize=8.2,
         color=PALETTE["ink"],
+        bbox={
+            "boxstyle": "round,pad=0.30",
+            "facecolor": "#F8FAFC",
+            "edgecolor": "#CBD5E1",
+            "linewidth": 0.8,
+        },
     )
-    ax.set_title("(b) Cross-Model Robustness & Shared Signal", loc="left", pad=26)
-    ax.set_xlabel(r"Direct Bilateral MAE, $|Y(D^*) - Y(D_0)|$ (pp)")
-    ax.set_xlim(0.0, 34.8)
-    ax.set_ylim(-0.72, 4.72)
-    ax.grid(True, axis="x")
     ax.legend(
-        loc="lower center",
-        bbox_to_anchor=(0.48, 1.005),
-        ncol=2,
-        fontsize=7.5,
-        frameon=False,
-        columnspacing=1.0,
-        handletextpad=0.4,
+        loc="upper right",
+        frameon=True,
+        facecolor="#FFFFFF",
+        edgecolor="#CBD5E1",
+        fontsize=8.1,
     )
+    ax.set_xlim(-2.85, 2.35)
+    ax.set_ylim(0.0, 56.0)
+    ax.set_xlabel("Reference Repricing Score ΔS* (7-Level Ordinal Scale, -3 to +3)")
+    ax.set_ylabel("Number of Filing Pairs")
+    ax.set_title("(b) Cross-Family Reference Repricing Distribution", loc="left", pad=10)
 
 
 def main() -> None:
-    """Load Stage-1 SEC-Unravel results and export Figure 2 vector and raster outputs."""
+    """Load CAR and anchor JSONs and export Figure 2 in PDF, SVG, and PNG."""
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     args = build_parser().parse_args()
     apply_theme()
-    metrics, _ = load_summaries(args.results_dir)
-    gaps = load_stage1(args.results_dir, "deepseek_v41_flash")
+    res_dir = pathlib.Path(args.results_dir)
+    car_data = json.loads((res_dir / "dataset_car_validity.json").read_text(encoding="utf-8"))
+    anchor = json.loads((res_dir / "full164_reprice_static.json").read_text(encoding="utf-8"))
 
     fig, (ax_l, ax_r) = plt.subplots(
-        1,
-        2,
-        figsize=(13.4, 4.75),
-        gridspec_kw={"width_ratios": [1.08, 1.0], "wspace": 0.25},
+        1, 2, figsize=(11.8, 4.4), gridspec_kw={"width_ratios": [1.12, 1.0], "wspace": 0.24}
     )
-    draw_raincloud(ax_l, gaps)
-    draw_consistency(ax_r, metrics, args.results_dir)
-    save_fig(fig, args.out_dir, "fig2_distortion")
-    logging.info("Saved Figure 2 to %s", str(args.out_dir))
+    draw_car(ax_l, car_data["panels"])
+    draw_anchor(ax_r, anchor)
+    save_fig(fig, pathlib.Path(args.out_dir), "fig2_validity")
+    logging.info("Saved Figure 2 to %s", args.out_dir)
 
 
 if __name__ == "__main__":
